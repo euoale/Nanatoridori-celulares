@@ -1,8 +1,8 @@
-/* Nanatoridori online v5 — P2P estado replicado, MQTT AES-GCM,
-   código 3 letras/QR. Regras folheto MeepleBR (link do Alexandre):
-   básico 3-6, duelo 2, pontos opcional. Mão nunca reorganiza. */
+/* Nanatoridori online v10 — P2P estado replicado, MQTT AES-GCM,
+   código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
+   frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=9,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=10,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414' },
@@ -189,7 +189,7 @@ function err(m){return{ok:false,error:m};}
     return arr;
   }
 
-function novoJogador(id,name,color){return{id:id,name:name,color:color,hand:[],front:[],penguins:2,points:0,out:false};}
+function novoJogador(id,name,color){return{id:id,name:name,color:color,hand:[],penguins:2,points:0,out:false};}
 function findPlayer(s,id){return s.players.filter(function(p){return p.id===id;})[0]||null;}
 function playerIndex(s,id){for(var i=0;i<s.players.length;i++)if(s.players[i].id===id)return i;return-1;}
 function currentPlayer(s){return s.players[s.currentIdx]||null;}
@@ -198,7 +198,7 @@ function createGame(name,seed,id,color,pontos){
  var s={phase:'lobby',seq:0,players:[],round:0,starterIdx:0,currentIdx:0,
   deck:[],discard:[],active:null,pending:null,passes:0,outOrder:[],
   roundLoserId:null,matchLoserId:null,matchWinnerIds:[],pontos:!!pontos,
-  duel:false,lastEvent:null,rngState:0};
+  lastEvent:null,rngState:0};
  if(Array.isArray(seed)&&seed.length)s.rngState=seed[0]>>>0;
  else if(typeof seed==='number')s.rngState=seed>>>0;
  else s.rngState=Math.floor(Math.random()*4294967296)>>>0;
@@ -207,13 +207,12 @@ function createGame(name,seed,id,color,pontos){
 function dealRound(s,starterIdx){
  var cards=[],uid=0,n,v,i;
  for(v=1;v<=7;v++)for(i=0;i<9;i++)cards.push({uid:'c'+(uid++),value:v});
- shuffle(s,cards);s.duel=s.players.length===2;s.discard=[];s.active=null;
+ shuffle(s,cards);s.discard=[];s.active=null;
  s.pending=null;s.passes=0;s.outOrder=[];s.roundLoserId=null;
- s.players.forEach(function(p){p.out=false;p.hand=[];p.front=[];});
- n=s.duel?11:8;
+ s.players.forEach(function(p){p.out=false;p.hand=[];delete p.front;});
+ n=8; /* regra básica também com 2: 8 cartas + baralho de compras */
  s.players.forEach(function(p){p.hand=cards.splice(0,n);});
- if(s.duel)s.players.forEach(function(p){p.front=cards.splice(0,2);});
- s.deck=s.duel?[]:cards;s.starterIdx=starterIdx;s.currentIdx=starterIdx;
+ s.deck=cards;s.starterIdx=starterIdx;s.currentIdx=starterIdx;
  s.phase='playing';}
 function activePlayers(s){return s.players.filter(function(p){return!p.out;});}
 function nextActiveIdx(s,from){for(var k=1;k<=s.players.length;k++){var i=(from+k)%s.players.length;if(!s.players[i].out)return i;}return from;}
@@ -298,23 +297,14 @@ function applyAction(s,actorId,a){
     return err('As cartas precisam estar juntas na mão.');
    if(p.hand[idx[i]].value!==p.hand[idx[0]].value)
     return err('As cartas precisam ter o mesmo número.');}
-  var frontIdx=Array.isArray(a.frontIndices)?a.frontIndices.slice():[];
-  if(frontIdx.length&&!s.duel)return err('Cartas da frente só no duelo.');
-  var seen={};
-  for(var j=0;j<frontIdx.length;j++){
-   if(seen[frontIdx[j]]||frontIdx[j]<0||frontIdx[j]>=p.front.length)
-    return err('Carta da frente inválida.');
-   seen[frontIdx[j]]=true;
-   if(p.front[frontIdx[j]].value!==p.hand[idx[0]].value)
-    return err('A carta da frente precisa ter o mesmo número.');}
-  var cards=idx.map(function(i){return p.hand[i];})
-   .concat(frontIdx.map(function(i){return p.front[i];}));
+  if(Array.isArray(a.frontIndices)&&a.frontIndices.length)
+   return err('Não há cartas da frente neste jogo.');
+  var cards=idx.map(function(i){return p.hand[i];});
   var nova={ownerId:p.id,value:cards[0].value,cards:cards};
   if(!stronger(nova,s.active))
    return err('Precisa ser mais forte: mesmo tanto e número maior, ou mais cartas.');
   var previous=s.active;
   p.hand=p.hand.filter(function(_,i){return idx.indexOf(i)<0;});
-  p.front=p.front.filter(function(_,i){return frontIdx.indexOf(i)<0;});
   s.active=nova;s.lastEvent={kind:'jogou',actorId:p.id,value:nova.value,count:cards.length};
   afterPlay(s,p,previous);return OK;}
  case 'pass':{
@@ -322,20 +312,6 @@ function applyAction(s,actorId,a){
   if(!p||currentPlayer(s).id!==actorId)return err('Não é a sua vez.');
   if(!s.active)return err('Área vazia: precisa jogar um bando.');
   s.lastEvent={kind:'passou',actorId:p.id};
-  if(s.duel){
-   if(!p.front.length){ // terceira passagem: perde a rodada
-    var outro=s.players.filter(function(x){return x.id!==p.id;})[0];
-    if(s.outOrder.indexOf(outro.id)<0)s.outOrder.push(outro.id);
-    finishRound(s,p);return OK;}
-   var fi=(typeof a.frontIndex==='number')?a.frontIndex:0;
-   if(fi<0||fi>=p.front.length)return err('Escolha uma carta da frente.');
-   var fc=p.front.splice(fi,1)[0];
-   s.discard=s.discard.concat(s.active.cards);
-   var dono=findPlayer(s,s.active.ownerId);
-   s.active=null;s.passes=0;s.currentIdx=playerIndex(s,dono.id);
-   s.pending={playerId:p.id,cards:[fc],kind:'drawAllPass'};
-   s.lastEvent={kind:'todosPassaram',actorId:dono.id};
-   return OK;}
   s.passes++;
   var owner=findPlayer(s,s.active.ownerId);
   var needed=activePlayers(s).length-(owner&&!owner.out?1:0);
@@ -373,14 +349,14 @@ function applyAction(s,actorId,a){
  case 'newMatch':{
   if(s.phase!=='matchEnd'&&s.phase!=='roundEnd')return err('A partida não acabou.');
   s.phase='lobby';s.round=0;s.active=null;s.pending=null;s.deck=[];s.discard=[];
-  s.players.forEach(function(x){x.hand=[];x.front=[];x.out=false;x.penguins=2;x.points=0;});
+  s.players.forEach(function(x){x.hand=[];delete x.front;x.out=false;x.penguins=2;x.points=0;});
   s.lastEvent={kind:'novaPartida',actorId:actorId};return OK;}
  }
  return err('Ação desconhecida.');}
 function viewFor(s,playerId,presence){
  presence=presence||{};
  var me=findPlayer(s,playerId);
- return{phase:s.phase,round:s.round,pontos:s.pontos,duel:s.duel,
+ return{phase:s.phase,round:s.round,pontos:s.pontos,
   deckCount:s.deck.length,discard:s.discard.slice(),
   active:s.active?{ownerId:s.active.ownerId,value:s.active.value,cards:s.active.cards.slice()}:null,
   pending:s.pending?{playerId:s.pending.playerId,kind:s.pending.kind,
@@ -388,16 +364,23 @@ function viewFor(s,playerId,presence){
   currentId:currentPlayer(s)?currentPlayer(s).id:null,
   roundLoserId:s.roundLoserId,matchLoserId:s.matchLoserId,
   matchWinnerIds:s.matchWinnerIds.slice(),lastEvent:s.lastEvent,
-  you:me?{id:me.id,hand:me.hand.slice(),front:me.front.slice()}:null,
+  you:me?{id:me.id,hand:me.hand.slice()}:null,
   players:s.players.map(function(p){return{id:p.id,name:p.name,color:p.color,
    penguins:p.penguins,points:p.points,out:p.out,handCount:p.hand.length,
-   front:p.front.slice(),connected:presence[p.id]!==false};})};}
+   connected:presence[p.id]!==false};})};}
 function sanitizeState(state){
  var copy=JSON.parse(JSON.stringify(state||{}));
  if(typeof copy.seq!=='number'||isNaN(copy.seq))copy.seq=0;
  if(!Array.isArray(copy.players))copy.players=[];
+ if(!Array.isArray(copy.deck))copy.deck=[];
+ /* partida salva/snapshot da v9 ou anterior pode trazer o duelo
+    removido: as cartas da frente voltam ao baralho (nenhuma some)
+    e a rodada segue na regra básica; próxima rodada já é 8 cada */
+ delete copy.duel;
  copy.players.forEach(function(p){
-  if(!Array.isArray(p.hand))p.hand=[];if(!Array.isArray(p.front))p.front=[];
+  if(!Array.isArray(p.hand))p.hand=[];
+  if(Array.isArray(p.front)&&p.front.length)copy.deck=copy.deck.concat(p.front);
+  delete p.front;
   if(typeof p.penguins!=='number')p.penguins=2;
   if(typeof p.points!=='number')p.points=0;p.out=!!p.out;});
  ensurePlayerColors(copy);
@@ -1034,7 +1017,7 @@ var $app=document.getElementById('app'),$modal=document.getElementById('modal'),
 var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatus:null,
  pendingInvite:null,scanner:null,nomeDigitado:null,codigoDigitado:'',inicioAberto:null,
  corInicial:null,corInicialManual:false,qrAberto:false,conviteAberto:false,
- selecionadas:[],frenteSelecionadas:[],placarVisivel:false,buscaCodigo:null,codigoCandidatos:null,
+ selecionadas:[],placarVisivel:false,buscaCodigo:null,codigoCandidatos:null,
  ultimoEventoSeq:-1,vezDesde:0,
  pontosCriar:(function(){try{return localStorage.getItem('nanatoridori-pontos')==='1';}catch(e){return false;}})()};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
@@ -2309,7 +2292,7 @@ function voltarAoInicio(){
  stopRelay();
  ui.role=null;ui.view=null;ui.myId=null;ui.state=null;ui.peer=null;
  ui.pendingInvite=null;ui.inicioAberto=null;ui.codigoDigitado='';
- ui.selecionadas=[];ui.frenteSelecionadas=[];ui.qrAberto=false;
+ ui.selecionadas=[];ui.qrAberto=false;
  ui.ultimoEventoSeq=-1;ui.criandoSala=false;
  limparHashConvite();closeModal();renderHome();
  verificarAtualizacao(true);}
@@ -2414,23 +2397,21 @@ function renderLobby(){var v=ui.view;if(!v)return renderHome();
  '<button class="btn-grande criar'+(pode?'':' cinza')+'" data-action="comecar"'+
  (pode?'':' disabled')+'>Começar'+
  '<small>'+(v.players.length<2?'Precisa de 2 a 6 jogadores'
-  :v.players.length===2?'Duelo: 11 cartas + 2 na frente'
-  :'3 a 6: 8 cartas para cada um')+'</small></button>'+
+  :'8 cartas para cada um')+'</small></button>'+
  '<button class="btn-texto" data-action="sair">Sair</button></section>'+
  '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></main>';
  atualizarBolinhaStatus();}
-function jogadoresHtml(v){return '<div class="jogadores-faixa">'+v.players.map(function(p){
+/* topo da mesa discreto (v10): só a bolinha da cor e quantas
+   cartas cada um tem — sem nomes nem pinguins (ficam no Placar) */
+function contagensHtml(v){return '<div class="contagens-faixa">'+v.players.map(function(p){
  var vez=v.currentId===p.id&&v.phase==='playing';
- return '<span class="jogador-chip'+(vez?' vez':'')+(p.out?' fora':'')+'">'+
-  colorDotHtml(p,v)+nomeDeHtml(p)+
-  '<small>'+(p.out?'saiu da rodada':p.handCount+' cartas')+
-  (v.pontos?' · '+p.points+' pts':' · '+'🐧'.repeat(p.penguins))+'</small></span>';}).join('')+'</div>';}
+ return '<span class="contagem'+(vez?' vez':'')+(p.out?' fora':'')+'"'+
+  ' title="'+esc(p.name)+'">'+colorDotHtml(p,v)+p.handCount+'</span>';}).join('')+'</div>';}
 function selecaoValida(v){var hand=v.you.hand,idx=ui.selecionadas;
  if(!idx.length)return false;var val=hand[idx[0]].value;
- return idx.every(function(i,k){return hand[i]&&hand[i].value===val&&(!k||i===idx[k-1]+1);})&&
-  ui.frenteSelecionadas.every(function(i){return v.you.front[i]&&v.you.front[i].value===val;});}
+ return idx.every(function(i,k){return hand[i]&&hand[i].value===val&&(!k||i===idx[k-1]+1);});}
 function podeJogar(v){if(!selecaoValida(v))return false;
- var cards=ui.selecionadas.length+ui.frenteSelecionadas.length;
+ var cards=ui.selecionadas.length;
  var val=v.you.hand[ui.selecionadas[0]].value;
  return stronger({value:val,cards:new Array(cards)},v.active);}
 function renderMesa(){var v=ui.view;if(!v)return renderHome();
@@ -2439,8 +2420,8 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
  var atual=v.players.filter(function(p){return p.id===v.currentId;})[0];
  var html='<main class="tela mesa">'+headerHtml(
   '<button class="btn-pequeno" data-action="placar">Placar</button>')+
-  '<div class="dentinho">Rodada '+v.round+(v.duel?' · Duelo':'')+'</div>'+
-  jogadoresHtml(v)+
+  '<div class="dentinho">Rodada '+v.round+'</div>'+
+  contagensHtml(v)+
   '<div class="vez-linha">'+(v.phase==='playing'
     ?(minhaVez||pendenteMeu?'<span class="sua-vez">Sua vez</span>'
       :'<span>Vez de '+nomeDeHtml(atual)+'</span>')
@@ -2473,18 +2454,6 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
    '<button class="btn-grande criar" data-action="nova-rodada">Nova rodada</button>';}
   html+='</section>';
  }
- /* frente do duelo */
- if(v.duel&&v.you.front.length){
-  var selVal=ui.selecionadas.length?v.you.hand[ui.selecionadas[0]].value:null;
-  var dicaFrente=minhaVez&&selVal!=null&&!podeJogar(v);
-  html+='<section class="frente"><div class="frente-topo"><b>Suas cartas da frente</b>'+
-   '<span>abertas — todo mundo vê</span></div><div class="frente-cartas">'+
-   v.you.front.map(function(c,i){var sel=ui.frenteSelecionadas.indexOf(i)>=0;
-    return cartaHtml(c,{classe:sel?'sel':(dicaFrente&&c.value===selVal?'dica':''),
-    attrs:'data-action="frente" data-i="'+i+'"'});}).join('')+
-   '</div><p class="frente-legenda">'+(dicaFrente&&v.you.front.some(function(c){return c.value===selVal;})
-    ?'Toque na carta dourada pra <b>reforçar</b> o bando'
-    :'Reforçam bando do mesmo número · ao passar, você pega uma')+'</p></section>';}
  /* pendente: inserir ou descartar */
  if(pendenteMeu){
   html+='<section class="pendente"><p>'+(v.pending.kind==='collect'
@@ -2515,9 +2484,12 @@ function render(){
  if(ui.view.phase==='lobby')renderLobby();else renderMesa();}
 function openPlacar(){var v=ui.view;if(!v)return;
  openModal('<h2>Placar</h2><ul class="jogadores">'+v.players.map(function(p){
-  return '<li>'+colorDotHtml(p,v)+nomeDeHtml(p)+' — '+
-  (v.pontos?p.points+' pontos':'🐧'.repeat(p.penguins)+' ('+p.penguins+' de 2)')+
-  '</li>';}).join('')+'</ul><p>'+(v.pontos
+  return '<li>'+colorDotHtml(p,v)+nomeDeHtml(p)+
+  '<small class="placar-status">'+
+  (p.penguins?'🐧'.repeat(p.penguins):'sem pinguim')+
+  ' · '+p.handCount+(p.handCount===1?' carta':' cartas')+
+  (v.pontos?' · '+p.points+(p.points===1?' ponto':' pontos'):'')+
+  (p.out?' · saiu da rodada':'')+'</small></li>';}).join('')+'</ul><p>'+(v.pontos
    ?'Primeiro a zerar: 4 pts · meio: 2 · último: 0. Quem fizer 10+ vence.'
    :'Quem ficar por último com cartas perde um pinguim. Perder os dois perde o jogo.')+
   '</p><button class="btn-grande criar" data-action="fechar-modal">Fechar</button>');}
@@ -2531,14 +2503,13 @@ function openComoJogar(aba){aba=aba||'regras';
  '<p><b>Jogar:</b> área vazia, qualquer bando. Área ocupada, precisa ser mais forte: mesmo tanto e número maior, ou <b>mais cartas</b> (quatro 1 vencem três 7).</p>'+
  '<p>Depois de jogar, recolha o bando anterior <b>inteiro</b> para qualquer posição da mão, ou descarte.</p>'+
  '<p><b>Passar:</b> compre 1 carta e insira onde quiser, ou descarte. Se todos passarem, o bando da mesa é descartado e quem o jogou abre de novo.</p>'+
- '<p><b>3 a 6 jogadores:</b> 8 cartas cada. <b>Duelo (2):</b> 11 na mão + 2 abertas na frente; passar pega uma da frente; passar sem carta na frente perde a rodada. Cartas da frente podem reforçar um bando do mesmo número, nunca sozinhas.</p>'+
+ '<p><b>2 a 6 jogadores:</b> 8 cartas cada, também com 2 — sem cartas da frente. O resto do baralho fica para comprar ao passar.</p>'+
  '<p><b>Pontos (opcional):</b> primeiro a zerar 4, meio 2, último 0; 10+ vence.</p>';
  var mexer='<div class="passos">'+
   [['Toque nas cartas iguais e juntas','Elas sobem selecionadas. Toque de novo para desfazer.'],
    ['JOGAR','Só acende quando o bando supera o da mesa.'],
    ['PASSAR A VEZ','Compra uma carta: toque num vão + da mão para inserir, ou descarte.'],
    ['Recolher','Ao superar, escolha onde o bando anterior entra na mão, ou descarte.'],
-   ['Suas cartas da frente (duelo)','Ficam abertas na prateleira: todo mundo vê. Toque numa do mesmo número pra reforçar seu bando; ao passar, você pega uma delas pra mão.'],
    ['Placar e Convite','Pinguins/pontos e código/QR da sala ficam no topo.'],
    ['Tela em pé','No celular, jogue com a tela em pé. No iPad/tablet, deitado pode.']]
   .map(function(p,i){return '<div class="passo"><span class="passo-n">'+(i+1)+'</span><div><b>'+p[0]+'</b><p>'+p[1]+'</p></div></div>';}).join('')+'</div>';
@@ -2557,15 +2528,12 @@ function tocarCarta(i){var v=ui.view;if(!v||!v.you)return;
    (i===sel[0]-1||i===sel[sel.length-1]+1)){sel.push(i);sel.sort(function(a,b){return a-b;});}
  else sel=[i];
  ui.selecionadas=sel;
- ui.frenteSelecionadas=ui.frenteSelecionadas.filter(function(f){
-  return v.you.front[f]&&sel.length&&v.you.front[f].value===hand[sel[0]].value;});
  render();}
 /* Tela fixa (checklist Pipoca v70): arrastar não move nem quica a
    página; só rolam por dentro Como jogar, janelas e lista de quem
    entrou. */
 var toqueRolagemY=null;
 function rolagemInternaPermitida(ev,deltaY){
- if(ev.target&&ev.target.closest&&ev.target.closest('.jogadores-faixa'))return true;
  var el=ev.target&&ev.target.closest?ev.target.closest('.como-corpo,.modal,.jogadores'):null;
  while(el){
   if(el.scrollHeight>el.clientHeight+1){
@@ -2624,13 +2592,10 @@ document.addEventListener('click',function(ev){
   case 'placar':openPlacar();break;
   case 'descarte':openDescarte();break;
   case 'carta':tocarCarta(+el.getAttribute('data-i'));break;
-  case 'frente':{var i=+el.getAttribute('data-i'),pos=ui.frenteSelecionadas.indexOf(i);
-   if(pos>=0)ui.frenteSelecionadas.splice(pos,1);else ui.frenteSelecionadas.push(i);
-   render();break;}
   case 'jogar':if(podeJogar(ui.view)){doAction({type:'play',
-    indices:ui.selecionadas.slice(),frontIndices:ui.frenteSelecionadas.slice()});
-    ui.selecionadas=[];ui.frenteSelecionadas=[];render();}break;
-  case 'passar':doAction({type:'pass'});ui.selecionadas=[];ui.frenteSelecionadas=[];break;
+    indices:ui.selecionadas.slice()});
+    ui.selecionadas=[];render();}break;
+  case 'passar':doAction({type:'pass'});ui.selecionadas=[];break;
   case 'inserir':doAction({type:'insert',position:+el.getAttribute('data-pos')});break;
   case 'descartar-pendente':doAction({type:'discardPending'});break;
   case 'nova-rodada':doAction({type:'nextRound'});break;

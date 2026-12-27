@@ -44,14 +44,15 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
 .codigo-grande button{vertical-align:middle}.selo{color:#ffd23e;font-weight:800}
 .jogadores{list-style:none;padding:0;text-align:left;overflow-y:auto;overscroll-behavior:contain;min-height:0}
 .jogadores li{padding:10px 12px;background:#083039;border-radius:12px;margin:7px 0;font-weight:700}
+.placar-status{display:block;color:#bfe8ec;font-weight:600;font-size:13px;margin-top:3px}
 .cor-bolinha{display:inline-block;width:15px;height:15px;border-radius:50%;border:2px solid #fff;vertical-align:-2px;margin-right:7px}
 .cor-bolinha.grande{width:30px;height:30px}
 .dentinho{align-self:center;background:linear-gradient(#1b6a78,#124e5a);color:#ffd23e;font-style:italic;font-size:12px;padding:3px 16px;border-radius:0 0 12px 12px;box-shadow:0 3px 6px #0006}
-.jogadores-faixa{display:flex;gap:8px;overflow-x:auto;overscroll-behavior:contain;padding:6px 0 2px;scrollbar-width:none}
-.jogador-chip{flex:1 0 auto;background:#083039cc;border-radius:14px;padding:7px 11px;font-weight:800;font-size:15px;box-shadow:inset 0 1px 0 #ffffff22}
-.jogador-chip small{display:block;color:#bfe8ec;font-weight:600;font-size:12px}
-.jogador-chip.vez{outline:2px solid #ffd23e;box-shadow:0 0 14px #ffd23e55}
-.jogador-chip.fora{opacity:.55}
+.contagens-faixa{display:flex;gap:6px;justify-content:center;padding:5px 0 0}
+.contagem{display:inline-flex;align-items:center;background:#08303999;border-radius:99px;padding:3px 10px 3px 7px;font-size:12.5px;font-weight:700;color:#bfe8ec}
+.contagem .cor-bolinha{width:11px;height:11px;margin-right:5px}
+.contagem.vez{outline:2px solid #ffd23e;color:#fff}
+.contagem.fora{opacity:.45}
 .vez-linha{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:19px;font-weight:800;padding-top:2px}
 .sua-vez{color:#ff3b2f;font-size:26px;font-weight:900;animation:pulsa 1.7s infinite;text-shadow:0 0 16px #ff3b2f99,0 0 3px #ff3b2f}
 @keyframes pulsa{50%{opacity:.5}}
@@ -98,18 +99,7 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
 .verso-pontos{position:absolute;top:7%;left:0;right:0;text-align:center;color:#ffd23e;font-size:7px;letter-spacing:4px;text-shadow:0 0 6px #ffd23e}
 .verso img{position:absolute;left:50%;top:50%;width:76%;height:auto;object-fit:contain;transform:translate(-50%,-54%);filter:drop-shadow(0 5px 7px #000b)}
 .verso-marca{position:absolute;bottom:6%;left:0;right:0;text-align:center;color:#ffd23e;font-weight:900;font-size:5.5px;letter-spacing:1.2px;text-shadow:0 1px 3px #000}
-/* prateleira das cartas da frente (duelo) */
-.frente,.pendente,.fim{text-align:center;background:linear-gradient(#0d4750,#09363f);border-radius:18px;padding:8px 12px 10px;margin-top:8px;box-shadow:inset 0 1px 0 #ffffff26,0 5px 14px #0007}
-.frente-topo{display:flex;align-items:baseline;gap:8px;text-align:left}
-.frente-topo b{color:#ffd23e;font-size:15px}
-.frente-topo span{color:#bfe8ec;font-size:12.5px;font-weight:600}
-.frente-cartas{display:flex;justify-content:center;gap:26px;margin-top:6px;position:relative}
-.frente .carta{width:min(58px,10.5svh);z-index:1;transition:transform .18s,box-shadow .18s}
-.frente .carta.dica{animation:dica 1.5s infinite}
-@keyframes dica{50%{box-shadow:0 0 0 3px #ffd23e,0 0 20px #ffd23e}}
-.frente .carta.sel{transform:translateY(-12px);outline:3px solid #ffd23e;box-shadow:0 0 20px #ffd23e99,0 8px 14px #0009}
-.frente-legenda{color:#d8f2f4;font-size:12.5px;font-weight:600;margin:9px 0 0;line-height:1.35}
-.frente-legenda b{color:#ffd23e}
+.pendente,.fim{text-align:center;background:linear-gradient(#0d4750,#09363f);border-radius:18px;padding:8px 12px 10px;margin-top:8px;box-shadow:inset 0 1px 0 #ffffff26,0 5px 14px #0007}
 .pinguim-fim{height:110px}.aguardando{text-align:center;color:#bfe8ec;font-weight:700}
 /* mão em leque, como no Pipoca */
 .mao-area{padding-top:2px}
@@ -147,8 +137,8 @@ canvas.qr{display:block;margin:12px auto;background:#fff;border-radius:14px;max-
 body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animation:gira 1.6s infinite}
 @keyframes gira{50%{transform:rotate(90deg)}}
 @media(min-width:700px){.tela{max-width:680px}.mao .carta{width:min(88px,12svh)}.bando .carta{width:min(104px,16svh)}}
-@media(max-height:760px){.bando .carta{width:min(62px,13svh)}.frente .carta{width:min(44px,9svh)}
+@media(max-height:760px){.bando .carta{width:min(62px,13svh)}
  .mao{padding-top:10px}.mao .carta{width:min(54px,13vw,10.5svh)}
- .btn-jogar{padding:9px;font-size:18px}.frente-legenda{font-size:11.5px;margin-top:5px}
+ .btn-jogar{padding:9px;font-size:18px}
  .pinguim-logo{height:min(110px,16svh)}}
-@media(prefers-reduced-motion:reduce){.sua-vez,.vire-celular-icone,.frente .carta.dica{animation:none}}
+@media(prefers-reduced-motion:reduce){.sua-vez,.vire-celular-icone{animation:none}}

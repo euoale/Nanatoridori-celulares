@@ -1,6 +1,16 @@
 # Nanatoridori celulares
 
-Versão 9 local (v8 publicada em https://euoale.github.io/Nanatoridori-celulares/; v9 sem push).
+Versão 10 local (v9 publicada em https://euoale.github.io/Nanatoridori-celulares/; v10 sem push).
+v10: sem modo duelo/cartas da frente (Alexandre nunca jogou assim
+e não quer) — 2 jogadores na regra básica: 8 cartas cada, baralho
+de compras (47), passar compra e insere onde quiser ou descarta;
+o único oponente passando descarta o bando e o dono abre de novo.
+Topo da mesa sem nomes/pinguins: só bolinha da cor + contagem de
+cartas discreta; Placar mostra status de cada pessoa
+(pinguins, cartas e pontos no modo pontos). Como jogar
+atualizado (2 a 6, 8 cartas). PROTO 2 (versão antiga na sala é
+avisada a recarregar). Partida salva da v9 com cartas da frente:
+elas voltam ao baralho na migração, nenhuma some.
 v9: mão não selecionava — tocarCarta mexia em cópia local `sel`
 (`sel=[i]`) sem guardar em `ui.selecionadas`; primeira seleção se
 perdia e JOGAR nunca acendia. Corrigido `ui.selecionadas=sel`
@@ -42,9 +52,9 @@ código de 3 letras ou QR Code, nome + cor (8 cores), estado replicado
 peer-to-peer com mensagens AES-GCM por MQTT público, partida salva,
 celular em pé (tablet deitado pode), Como jogar / Como mexer na tela.
 
-Regras (folheto MeepleBR): 2–6 jogadores; duelo com 2 (11 cartas +
-2 abertas na frente, passar pega da frente, terceira passagem perde);
-3–6 com 8 cartas; mão nunca reorganiza; bando = mesmo número
+Regras (folheto MeepleBR, sem o duelo por decisão do Alexandre):
+2–6 jogadores, 8 cartas cada também com 2, baralho de compras;
+mão nunca reorganiza; bando = mesmo número
 adjacente (pode parte); mais forte = mais cartas, ou mesmo tanto e
 número maior; recolher bando anterior inteiro ou descartar; passar
 compra e insere onde quiser ou descarta; todos passam descarta o
