@@ -1,6 +1,10 @@
 # Nanatoridori celulares
 
-Versão 10 local (v9 publicada em https://euoale.github.io/Nanatoridori-celulares/; v10 sem push).
+Versão 11 local (v10 publicada em https://euoale.github.io/Nanatoridori-celulares/; v11 sem push).
+v11: removido o quadrado grande da área de jogo (feltro/moldura/
+sombra) e o texto "Área de jogo vazia — abra com qualquer bando";
+centro da mesa limpo, só o bando no meio (rótulo acima, baralho/
+descarte discretos nas laterais).
 v10: sem modo duelo/cartas da frente (Alexandre nunca jogou assim
 e não quer) — 2 jogadores na regra básica: 8 cartas cada, baralho
 de compras (47), passar compra e insere onde quiser ou descarta;

@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=10,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=11,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414' },
@@ -2428,12 +2428,11 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
     :'')+
   (v.phase==='playing'?'<button class="btn-passar" data-action="passar"'+
     (minhaVez&&v.active?'':' disabled')+'>PASSAR A VEZ</button>':'')+'</div>';
- /* área de jogo */
- html+='<section class="area-jogo">';
+ /* centro limpo: só o bando no meio, sem quadrado nem texto */
+ html+='<section class="centro-mesa">';
  if(v.active){var dono=v.players.filter(function(p){return p.id===v.active.ownerId;})[0];
   html+='<p class="bando-rotulo">'+v.active.cards.length+' × '+v.active.value+' · '+nomeDeHtml(dono)+'</p>'+
-   '<div class="bando">'+v.active.cards.map(function(c){return cartaHtml(c);}).join('')+'</div>';
- }else html+='<p class="area-vazia">Área de jogo vazia — abra com qualquer bando</p>';
+   '<div class="bando">'+v.active.cards.map(function(c){return cartaHtml(c);}).join('')+'</div>';}
  html+='<div class="pilhas"><span class="pilha"><span class="baralho-pilha">'+cartaHtml(null)+'</span>'+
   '<small>Baralho · '+v.deckCount+'</small></span>'+
   '<button class="pilha" data-action="descarte">'+
