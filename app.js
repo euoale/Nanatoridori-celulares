@@ -1,8 +1,8 @@
-/* Nanatoridori online v1 — P2P estado replicado, MQTT AES-GCM,
+/* Nanatoridori online v5 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Regras folheto MeepleBR (link do Alexandre):
    básico 3-6, duelo 2, pontos opcional. Mão nunca reorganiza. */
 (function(global){'use strict';
-var VERSAO_ATUAL=4,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=5,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414' },
@@ -1044,6 +1044,46 @@ function nomeDeHtml(p){return nomeCorHtml(p?p.name:'?',p&&p.color);}
 var toastTimer=null;
 function toast(msg,ms){$toast.textContent=msg;$toast.classList.add('show');
  clearTimeout(toastTimer);toastTimer=setTimeout(function(){$toast.classList.remove('show');},ms||4200);}
+/* Atualização automática (v5, igual Sea Salt/Pipoca): ao abrir, ao
+   voltar para a tela (no máximo 1x/min) e ao voltar ao início,
+   busca o index.html sem cache e compara a versão publicada
+   (?v=N) com a que está rodando. Mais nova: fora da partida
+   (início/convite/sala de espera) recarrega uma vez já nela,
+   preservando o #entrar= do QR; no meio da partida NÃO recarrega
+   — avisa uma vez e ela entra na próxima abertura fora da
+   partida. Anti-loop via sessionStorage. Sem internet: calado. */
+var atualizacaoUltimaChecagem=0;
+var atualizacaoAvisada=0;
+function emPartidaRolando(){
+ return !!(ui.role&&ui.view&&ui.view.phase!=='lobby');}
+function verificarAtualizacao(forcar){
+ var agora=Date.now();
+ if(!forcar&&agora-atualizacaoUltimaChecagem<60000)return;
+ if(typeof fetch!=='function')return;
+ atualizacaoUltimaChecagem=agora;
+ fetch('index.html?verificar='+agora,{cache:'no-store'})
+  .then(function(r){return r&&r.ok?r.text():null;})
+  .then(function(html){
+   if(!html)return;
+   var m=String(html).match(/app\.js\?v=(\d+)/)||
+    String(html).match(/styles\.css\?v=(\d+)/);
+   if(!m)return;
+   var publicada=Number(m[1]);
+   if(!(publicada>VERSAO_ATUAL))return;
+   if(emPartidaRolando()){
+    if(atualizacaoAvisada!==publicada){
+     atualizacaoAvisada=publicada;
+     toast('Há uma versão nova do jogo. Ela entra sozinha '+
+      'na próxima abertura fora da partida.',6000);}
+    return;}
+   var tentada=null;
+   try{tentada=sessionStorage.getItem('nanatoridori-atualizacao-tentada');}
+   catch(e){/* sem sessionStorage: segue sem guardar */}
+   if(tentada===String(publicada))return;
+   try{sessionStorage.setItem('nanatoridori-atualizacao-tentada',
+    String(publicada));}catch(e){/* ok */}
+   location.replace(location.pathname+'?v='+publicada+location.hash);})
+  .catch(function(){/* sem internet: segue na versão atual */});}
 function openModal(html,classe){$modal.innerHTML='<div class="modal-caixa">'+html+'</div>';
  $modal.className='modal aberto '+(classe||'');}
 function closeModal(){$modal.className='modal';$modal.innerHTML='';ui.qrAberto=false;}
@@ -1708,9 +1748,9 @@ function doAction(action){if(!ui.peer)return;
     }).catch(function () { /* sem suporte/permissão: segue sem */ });
   }
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible' && ui.role) {
-      requestWakeLock();
-    }
+    if (document.visibilityState !== 'visible') return;
+    if (ui.role) requestWakeLock();
+    verificarAtualizacao(false);
   });
 
   /* ---------- criar sala / entrar / continuar ---------- */
@@ -2198,7 +2238,7 @@ function doAction(action){if(!ui.peer)return;
   }
 
 function sairDaSala(){stopRelay();ui.peer=null;ui.role=null;ui.view=null;ui.state=null;ui.myId=null;
- apagarPartidaSalva();render();}
+ apagarPartidaSalva();render();verificarAtualizacao(true);}
 function headerHtml(extra){var v=ui.view;
  return '<header class="topo"><span class="logo-mini">Nanatoridori</span>'+
  '<span class="topo-botoes">'+(extra||'')+
@@ -2241,7 +2281,8 @@ function renderInviteLanding(){
  '<img class="pinguim-logo" src="'+cartasImg().pinguim+'" alt=""><h1>Nanatoridori</h1>'+
  '<p class="sub">Você foi convidado para uma sala</p></div>'+nomeCampoHtml()+
  '<button class="btn-grande entrar" data-action="aceitar-convite">Entrar na sala</button>'+
- '<p id="aviso-nome" class="aviso-nome">Preencha seu nome para entrar</p></main>';
+ '<p id="aviso-nome" class="aviso-nome">Preencha seu nome para entrar</p>'+
+ '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></main>';
  ligarCamposInicio();atualizarBotoesNome();}
 function ligarCamposInicio(){
  var nome=document.getElementById('nome');
@@ -2273,7 +2314,8 @@ function renderLobby(){var v=ui.view;if(!v)return renderHome();
  '<button class="btn-grande qr" data-action="mostrar-qr">Mostrar QR Code do convite</button>'+
  '<button class="btn-grande criar'+(pode?'':' cinza')+'" data-action="comecar">Começar'+
  '<small>'+(v.players.length===2?'Duelo: 11 cartas + 2 na frente':'3 a 6: 8 cartas para cada um')+'</small></button>'+
- '<button class="btn-texto" data-action="sair">Sair</button></section></main>';
+ '<button class="btn-texto" data-action="sair">Sair</button></section>'+
+ '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></main>';
  atualizarBolinhaStatus();}
 function jogadoresHtml(v){return '<div class="jogadores-faixa">'+v.players.map(function(p){
  var vez=v.currentId===p.id&&v.phase==='playing';
@@ -2470,5 +2512,5 @@ addEventListener('orientationchange',function(){setTimeout(conferirOrientacao,80
 /* convite por QR: #entrar=... */
 (function(){var m=location.hash.match(/entrar=([A-Za-z0-9\-_]+)/);
  if(m){var inv=decodeInvite(m[1]);if(inv)ui.pendingInvite=inv;}})();
-conferirOrientacao();render();
+conferirOrientacao();render();verificarAtualizacao(true);
 })(typeof window!=='undefined'?window:globalThis);

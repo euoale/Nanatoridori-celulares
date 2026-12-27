@@ -1,6 +1,12 @@
 # Nanatoridori celulares
 
-Versão 4 local (v3 publicada em https://euoale.github.io/Nanatoridori-celulares/; v4 sem push).
+Versão 5 local (v4 publicada em https://euoale.github.io/Nanatoridori-celulares/; v5 sem push).
+v5: auto-update igual Sea Salt/Pipoca — abrir/voltar para a tela
+(1x/min)/voltar ao início fora da partida recarrega a versão nova
+(preserva #entrar=, anti-loop); no meio da partida só avisa uma
+vez. Rodapé "Nanatoridori celulares · versão N" no início, no
+convite e na sala de espera. Quem está na v4 precisa recarregar
+uma vez para pegar a v5; da v5 em diante atualiza sozinho.
 v4: criar sala com nome morria em limparHashConvite/requestWakeLock
 chamadas mas nunca definidas (nada acontecia); definidas, e
 doAction da interface chamava peer.localAction inexistente — agora
