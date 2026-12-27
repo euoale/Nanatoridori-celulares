@@ -70,7 +70,23 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
 .bando-anterior:active{cursor:grabbing}
 .bando-anterior .carta{width:min(76px,13.5svh);pointer-events:none}
 .bando-anterior.arrastando{z-index:40;transition:none;filter:drop-shadow(0 14px 18px #000a)}
-.bando.quebra{max-height:50vh;overflow:auto}
+/* descarte à frente (v13): mesma animação das cartas de fora
+   da Panela no Pipoca — fundo apagado, leque igual ao da mão */
+.descarte-frente{position:fixed;inset:0;z-index:60;
+ background:rgba(3,25,30,.88);opacity:0;visibility:hidden;
+ pointer-events:none;transition:opacity .35s ease,visibility .35s}
+.descarte-frente.aberta{opacity:1;visibility:visible;pointer-events:auto}
+.descarte-dica{position:absolute;left:50%;top:calc(18px + env(safe-area-inset-top));
+ transform:translateX(-50%);font-weight:900;font-size:19px;color:#fff8e7;
+ text-shadow:0 2px 8px #000;white-space:nowrap}
+.descarte-fileiras{position:absolute;left:50%;bottom:9svh;
+ transform:translateX(-50%);width:min(100vw,520px);
+ padding-bottom:calc(var(--desc-w)*.42)}
+.descarte-fileira{position:relative;height:calc(var(--desc-w)*1.16)}
+.descarte-fileira .carta.descarte-frente-carta{position:absolute;left:50%;
+ bottom:6px;width:var(--desc-w);margin:0;transform-origin:50% 62%;
+ transition:transform .48s cubic-bezier(.22,1.15,.36,1),opacity .3s ease}
+.descarte-vazio{text-align:center;color:#bfe8ec;font-weight:700}
 .carta{display:inline-block;width:74px;aspect-ratio:360/558;border-radius:9px;overflow:hidden;flex:none;background:#fff;position:relative;box-shadow:0 6px 14px #0009,0 1px 3px #000a}
 .carta img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 /* bando em leque como no Pipoca: ângulo por carta, quantidade visível */
@@ -147,4 +163,5 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
  .mao{padding-top:10px}.mao .carta{width:min(54px,13vw,10.5svh)}
  .btn-jogar{padding:9px;font-size:18px}
  .pinguim-logo{height:min(110px,16svh)}}
-@media(prefers-reduced-motion:reduce){.sua-vez,.vire-celular-icone{animation:none}}
+@media(prefers-reduced-motion:reduce){.sua-vez,.vire-celular-icone{animation:none}
+ .descarte-frente,.descarte-fileira .carta.descarte-frente-carta{transition:none}}

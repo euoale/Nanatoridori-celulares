@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=12,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=13,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414' },
@@ -1017,7 +1017,7 @@ var $app=document.getElementById('app'),$modal=document.getElementById('modal'),
 var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatus:null,
  pendingInvite:null,scanner:null,nomeDigitado:null,codigoDigitado:'',inicioAberto:null,
  corInicial:null,corInicialManual:false,qrAberto:false,conviteAberto:false,
- selecionadas:[],placarVisivel:false,buscaCodigo:null,codigoCandidatos:null,
+ selecionadas:[],placarVisivel:false,descarteAberto:false,descarteAnimou:false,buscaCodigo:null,codigoCandidatos:null,
  ultimoEventoSeq:-1,vezDesde:0,
  pontosCriar:(function(){try{return localStorage.getItem('nanatoridori-pontos')==='1';}catch(e){return false;}})()};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
@@ -1072,7 +1072,8 @@ function verificarAtualizacao(forcar){
   .catch(function(){/* sem internet: segue na versão atual */});}
 function openModal(html,classe){$modal.innerHTML='<div class="modal-caixa">'+html+'</div>';
  $modal.className='modal aberto '+(classe||'');}
-function closeModal(){$modal.className='modal';$modal.innerHTML='';ui.qrAberto=false;}
+function closeModal(){$modal.className='modal';$modal.innerHTML='';ui.qrAberto=false;
+ if(ui.descarteAberto)fecharDescarte();}
 function cartasImg(){return global.NANATORIDORI_CARTAS||{};}
 function cartaHtml(card,opts){opts=opts||{};
  if(!card)return '<span class="carta verso-carta '+(opts.classe||'')+'" '+(opts.attrs||'')+
@@ -2512,10 +2513,83 @@ function openPlacar(){var v=ui.view;if(!v)return;
    ?'Primeiro a zerar: 4 pts · meio: 2 · último: 0. Quem fizer 10+ vence.'
    :'Quem ficar por último com cartas perde um pinguim. Perder os dois perde o jogo.')+
   '</p><button class="btn-grande criar" data-action="fechar-modal">Fechar</button>');}
-function openDescarte(){var v=ui.view;
- openModal('<h2>Descarte ('+v.discard.length+')</h2><div class="bando quebra">'+
-  (v.discard.length?v.discard.map(function(c){return cartaHtml(c);}).join(''):'<p>Vazio.</p>')+
-  '</div><button class="btn-grande criar" data-action="fechar-modal">Fechar</button>');}
+/* Descarte à frente (v13): mesma animação das cartas de fora
+   da Panela no Pipoca (foraFrenteHtml/animarAberturaFora) —
+   fundo apagado, cartas nascem pequenas embaixo no centro
+   (scale .52, opacity 0) e abrem em leque igual ao da mão,
+   .48s cubic-bezier(.22,1.15,.36,1) com atraso de 45ms por
+   carta. Descarte grande abre em fileiras de até 8, cada uma
+   em leque, pra continuar legível. Tocar fecha. */
+function geometriaLequeDescarte(n,cartaW){
+ var meio=(n-1)/2,largura=Math.min(innerWidth,520)-24;
+ var passoAng=n>1?Math.min(5.5,22/(n-1)):0;
+ var angMax=Math.abs(meio)*passoAng;
+ var giro=0.62*(cartaW*558/360)*Math.sin(angMax*Math.PI/180);
+ var passo=0;
+ if(n>1){var cabe=(largura/2-4-cartaW/2-giro)/Math.abs(meio);
+  passo=Math.max(18,Math.min(46,cabe));}
+ return {meio:meio,passo:passo,passoAng:passoAng};}
+function posicaoLequeDescarte(i,n,cartaW){
+ var g=geometriaLequeDescarte(n,cartaW),d=i-g.meio;
+ var sobe=Math.abs(d)*Math.abs(d)*2.2;
+ return 'translateX(calc(-50% + '+(d*g.passo).toFixed(1)+
+  'px)) translateY('+(-sobe).toFixed(1)+'px) rotate('+
+  (d*g.passoAng).toFixed(1)+'deg)';}
+function openDescarte(){var v=ui.view;if(!v)return;
+ fecharDescarte(true);
+ var cartas=v.discard,fileiras=[];
+ for(var k=0;k<cartas.length;k+=8)fileiras.push(cartas.slice(k,k+8));
+ var nFil=Math.max(fileiras.length,1);
+ var cartaW=Math.min(innerWidth*0.26,112,
+  innerHeight*(nFil>3?0.085:nFil>2?0.10:nFil>1?0.13:0.17));
+ var corpo=fileiras.length?fileiras.map(function(fil,f){
+  return '<div class="descarte-fileira">'+fil.map(function(c,i){
+   var d=i-(fil.length-1)/2;
+   var inicial='transition:none;opacity:0;transform:'+
+    'translateX(calc(-50% + '+(d*10).toFixed(1)+
+    'px)) translateY(86px) rotate('+(d*3).toFixed(1)+
+    'deg) scale(.52)';
+   return cartaHtml(c,{classe:'descarte-frente-carta',
+    attrs:'data-i="'+i+'" data-n="'+fil.length+
+     '" data-atraso="'+(f*90+i*45)+'"',
+    style:inicial+';z-index:'+(10+i)});}).join('')+'</div>';
+ }).join(''):'<p class="descarte-vazio">Descarte vazio.</p>';
+ var el=document.createElement('div');
+ el.className='descarte-frente';el.id='descarte-frente';
+ el.setAttribute('data-action','fechar-descarte');
+ el.setAttribute('role','dialog');
+ el.setAttribute('aria-label','Cartas do descarte');
+ el.innerHTML='<div class="descarte-dica">Descarte · '+
+  cartas.length+'</div><div class="descarte-fileiras" style="--desc-w:'+
+  cartaW.toFixed(0)+'px">'+corpo+'</div>';
+ document.body.appendChild(el);
+ ui.descarteAberto=true;ui.descarteAnimou=false;
+ requestAnimationFrame(function(){el.classList.add('aberta');});
+ animarAberturaDescarte(cartaW);}
+function animarAberturaDescarte(cartaW){
+ if(!ui.descarteAberto||ui.descarteAnimou)return;
+ ui.descarteAnimou=true;
+ var els=document.querySelectorAll('.descarte-frente-carta');
+ var reduzido=window.matchMedia&&
+  matchMedia('(prefers-reduced-motion: reduce)').matches;
+ requestAnimationFrame(function(){
+  requestAnimationFrame(function(){
+   Array.prototype.forEach.call(els,function(el){
+    var i=+el.getAttribute('data-i'),n=+el.getAttribute('data-n');
+    var atraso=+el.getAttribute('data-atraso');
+    el.style.transition=reduzido?'none':
+     'transform .48s cubic-bezier(.22,1.15,.36,1) '+atraso+
+     'ms,opacity .3s ease '+atraso+'ms';
+    el.style.opacity='1';
+    el.style.transform=posicaoLequeDescarte(i,n,cartaW);});
+  });});}
+function fecharDescarte(imediato){
+ var el=document.getElementById('descarte-frente');
+ ui.descarteAberto=false;ui.descarteAnimou=false;
+ if(!el)return;
+ if(imediato){el.remove();return;}
+ el.classList.remove('aberta');
+ setTimeout(function(){if(el.parentNode)el.remove();},360);}
 function openComoJogar(aba){aba=aba||'regras';
  var regras='<p><b>Objetivo:</b> livrar-se de todas as cartas. Quem ficar por último perde um pinguim; perder os dois perde o jogo e todos os outros vencem juntos.</p>'+
  '<p><b>Mão fixa:</b> nunca reorganize a ordem. Só jogam juntos números iguais <b>adjacentes</b> — pode jogar parte de um bando maior.</p>'+
@@ -2530,6 +2604,7 @@ function openComoJogar(aba){aba=aba||'regras';
    ['Bando na mesa em leque','O rótulo diz a quantidade: 2de6 são duas cartas de 6.'],
    ['Recolher arrastando','O bando anterior fica inclinado atrás do seu: arraste ele pra posição que quiser na mão, ou toque em Descartar.'],
    ['PASSAR A VEZ','Compra uma carta: toque num vão + da mão para inserir, ou descarte.'],
+   ['Descarte em leque','Toque na pilha do descarte: as cartas abrem em leque à frente. Toque para voltar.'],
    ['Placar e Convite','Pinguins/pontos e código/QR da sala ficam no topo.'],
    ['Tela em pé','No celular, jogue com a tela em pé. No iPad/tablet, deitado pode.']]
   .map(function(p,i){return '<div class="passo"><span class="passo-n">'+(i+1)+'</span><div><b>'+p[0]+'</b><p>'+p[1]+'</p></div></div>';}).join('')+'</div>';
@@ -2699,6 +2774,7 @@ document.addEventListener('click',function(ev){
   case 'fechar-modal':closeModal();break;
   case 'placar':openPlacar();break;
   case 'descarte':openDescarte();break;
+  case 'fechar-descarte':fecharDescarte();break;
   case 'carta':tocarCarta(+el.getAttribute('data-i'));break;
   case 'jogar':if(podeJogar(ui.view)){doAction({type:'play',
     indices:ui.selecionadas.slice()});

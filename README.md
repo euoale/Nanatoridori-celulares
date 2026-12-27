@@ -1,6 +1,11 @@
 # Nanatoridori celulares
 
-Versão 12 local (v11 publicada em https://euoale.github.io/Nanatoridori-celulares/; v12 sem push).
+Versão 13 local (v12 publicada em https://euoale.github.io/Nanatoridori-celulares/; v13 sem push).
+v13: tocar no descarte abre as cartas em leque à frente com a
+mesma animação das cartas de fora da Panela no Pipoca (fundo
+apagado, nascem pequenas embaixo no centro scale .52 e abrem
+.48s cubic-bezier(.22,1.15,.36,1), atraso 45ms por carta;
+descarte grande em fileiras de até 8). Tocar fecha.
 v12: prévias aprovadas implementadas — arrastar bando selecionado
 pra mesa joga (JOGAR continua), bando anterior em exibição atrás
 inclinado pra direita com pontinha tampada, recolher arrastando
