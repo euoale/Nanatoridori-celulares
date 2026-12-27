@@ -63,14 +63,23 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
 .centro-mesa{flex:1 1 auto;min-height:0;position:relative;
  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 8px 64px;text-align:center}
 .bando{display:flex;justify-content:center;flex-wrap:wrap;z-index:2}
+.bando-wrap{position:relative;width:min(350px,94vw);height:min(158px,25svh)}
+.bando-atual{position:absolute;left:6%;top:6px;z-index:3;flex-wrap:nowrap}
+.bando-anterior{position:absolute;right:1%;top:18px;z-index:1;flex-wrap:nowrap;
+ transform:rotate(11deg);transform-origin:50% 85%;touch-action:none;cursor:grab}
+.bando-anterior:active{cursor:grabbing}
+.bando-anterior .carta{width:min(76px,13.5svh);pointer-events:none}
+.bando-anterior.arrastando{z-index:40;transition:none;filter:drop-shadow(0 14px 18px #000a)}
 .bando.quebra{max-height:50vh;overflow:auto}
 .carta{display:inline-block;width:74px;aspect-ratio:360/558;border-radius:9px;overflow:hidden;flex:none;background:#fff;position:relative;box-shadow:0 6px 14px #0009,0 1px 3px #000a}
 .carta img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.bando .carta{width:min(84px,15svh);margin:0 -7px}
-.bando .carta:nth-child(1){transform:rotate(-4deg)}
-.bando .carta:nth-child(3){transform:rotate(4deg)}
-.bando .carta:nth-child(2){transform:translateY(-5px)}
-.bando-rotulo{font-size:14px;font-weight:800;color:#ffe9a8;text-shadow:0 1px 3px #000a;margin:0 0 6px;z-index:2}
+/* bando em leque como no Pipoca: ângulo por carta, quantidade visível */
+.bando .carta{width:min(84px,15svh);margin:0 -11px;transform-origin:50% 115%;
+ transform:rotate(var(--rot,0deg)) translateY(var(--dy,0px))}
+.bando-rotulo{font-size:clamp(22px,4.5svh,28px);font-weight:900;color:#cfeef2;
+ text-shadow:0 1px 3px #000a;margin:0 0 4px;z-index:2;letter-spacing:.5px}
+.bando-rotulo .de-min{font-size:.42em;font-weight:800;vertical-align:-.22em;margin:0 2px;opacity:.92}
+.bando-rotulo .bando-quem{font-size:15px;font-weight:800;opacity:.85}
 .pilhas{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:space-between;padding:0 20px;z-index:2}
 .pilha{background:none;border:0;color:#d8f2f4;text-align:center;font-size:12px;font-weight:700;padding:0}
 .pilha .carta{width:min(52px,9.5svh)}
@@ -81,27 +90,28 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
 .baralho-pilha:before{transform:translate(3px,-3px)}
 .baralho-pilha:after{transform:translate(6px,-6px)}
 .baralho-pilha .carta{position:relative;z-index:2}
-/* verso novo: pinguim atual do jogo, moldura dourada, sete pontinhos */
-.carta.verso-carta{background:none}
-.verso{display:block;width:100%;height:100%;border-radius:9px;overflow:hidden;position:relative;
- background:radial-gradient(90% 70% at 50% 34%,#1e7f8f 0%,#0e5566 52%,#07333f 100%);
- box-shadow:inset 0 0 0 2px #ffd23e,inset 0 0 0 5px #07333f,inset 0 0 0 6px #ffd23e88}
-.verso:before{content:'';position:absolute;inset:0;
- background:radial-gradient(circle at 22% 18%,#ffffff2e 0 2px,transparent 3px),
- radial-gradient(circle at 78% 26%,#ffffff24 0 2px,transparent 3px),
- radial-gradient(circle at 30% 78%,#ffffff1f 0 2px,transparent 3px),
- radial-gradient(circle at 70% 84%,#ffffff2e 0 2px,transparent 3px),
- linear-gradient(115deg,transparent 40%,#ffffff14 50%,transparent 60%)}
-.verso-pontos{position:absolute;top:7%;left:0;right:0;text-align:center;color:#ffd23e;font-size:7px;letter-spacing:4px;text-shadow:0 0 6px #ffd23e}
-.verso img{position:absolute;left:50%;top:50%;width:76%;height:auto;object-fit:contain;transform:translate(-50%,-54%);filter:drop-shadow(0 5px 7px #000b)}
-.verso-marca{position:absolute;bottom:6%;left:0;right:0;text-align:center;color:#ffd23e;font-weight:900;font-size:5.5px;letter-spacing:1.2px;text-shadow:0 1px 3px #000}
+/* verso oficial exato (imagem do Alexandre, 570x890): cover não
+   distorce, só apara o mínimo da diferença de proporção */
+.carta.verso-carta{background:#b9dc8a}
+.carta img.verso-oficial{object-fit:cover}
+.pendente-acoes{display:flex;align-items:center;justify-content:center;gap:12px;
+ padding:2px 6px 0;text-align:center}
+.pendente-dica{color:#ffe9a8;font-weight:700;font-size:14px;text-shadow:0 1px 2px #000}
+.btn-descartar{border:0;border-radius:12px;padding:11px 18px;font-weight:900;
+ background:linear-gradient(#2b7f8c,#175d68);color:#fff;box-shadow:0 3px 0 #0b3540}
+.btn-descartar:active{transform:translateY(2px)}
 .pendente,.fim{text-align:center;background:linear-gradient(#0d4750,#09363f);border-radius:18px;padding:8px 12px 10px;margin-top:8px;box-shadow:inset 0 1px 0 #ffffff26,0 5px 14px #0007}
 .pinguim-fim{height:110px}.aguardando{text-align:center;color:#bfe8ec;font-weight:700}
 /* mão em leque, como no Pipoca */
-.mao-area{padding-top:2px}
+.mao-area{padding-top:2px;position:relative}
+.marca-insercao{position:absolute;display:none;width:6px;height:104px;top:20px;
+ border-radius:99px;background:#ffd23e;box-shadow:0 0 14px #ffd23e;z-index:45;pointer-events:none}
 .mao{display:flex;justify-content:center;align-items:flex-end;padding:16px 2px 2px;min-height:0}
 .mao .carta{width:min(64px,14.5vw,12svh);margin:0 calc(-1*min(13px,3.1vw));transform-origin:50% 120%;
- transform:rotate(var(--rot,0deg)) translateY(var(--dy,0px));transition:transform .18s,box-shadow .18s}
+ transform:rotate(var(--rot,0deg)) translateY(var(--dy,0px));transition:transform .18s,box-shadow .18s;
+ touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.mao .carta.arrastando{transition:none;z-index:40!important;cursor:grabbing;
+ filter:drop-shadow(0 14px 18px #000a)}
 .mao .carta.sel{outline:3px solid #ff3b2f;box-shadow:0 0 20px #ff3b2f88,0 10px 16px #000a;
  transform:rotate(var(--rot,0deg)) translateY(-18px)}
 .vao{flex:none;width:24px;height:92px;margin:0 -2px;border:2px dashed #ffd23e;border-radius:10px;background:#ffd23e26;color:#ffd23e;font-size:19px;font-weight:900;z-index:40;align-self:center}

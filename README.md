@@ -1,6 +1,15 @@
 # Nanatoridori celulares
 
-Versão 11 local (v10 publicada em https://euoale.github.io/Nanatoridori-celulares/; v11 sem push).
+Versão 12 local (v11 publicada em https://euoale.github.io/Nanatoridori-celulares/; v12 sem push).
+v12: prévias aprovadas implementadas — arrastar bando selecionado
+pra mesa joga (JOGAR continua), bando anterior em exibição atrás
+inclinado pra direita com pontinha tampada, recolher arrastando
+ele pra posição na mão (marca dourada) ou botão Descartar, rótulo
+2de6 com "de" pequenininho embaixo, bando da mesa em leque como
+no Pipoca e mão em leque também arrastando. Verso do baralho =
+imagem oficial enviada pelo Alexandre, exata, em alta resolução
+(570x890 WebP q92, nitidez/cor leves, object-fit cover sem
+distorcer).
 v11: removido o quadrado grande da área de jogo (feltro/moldura/
 sombra) e o texto "Área de jogo vazia — abra com qualquer bando";
 centro da mesa limpo, só o bando no meio (rótulo acima, baralho/
