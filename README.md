@@ -1,6 +1,13 @@
 # Nanatoridori celulares
 
-Versão 13 local (v12 publicada em https://euoale.github.io/Nanatoridori-celulares/; v13 sem push).
+Versão 14 local (v13 publicada em https://euoale.github.io/Nanatoridori-celulares/; v14 sem push).
+v14: prévias aprovadas — rótulo 2de6 menor acima do topo do bando;
+sem PASSAR/JOGAR (passar = tocar no baralho, carta comprada flutua
+acima da mão e arrasta pra posição/descarte; jogar só arrastando);
+pinguins no topo acima do Sua vez, desenho do ícone tingido na cor
+do nome (também junto do nome no início e no Placar, com 'perdeu 1');
+baralho pisca 3x a cada 30s quando pode comprar; sem descrições
+óbvias; descarte só aparece após o primeiro descarte.
 v13: tocar no descarte abre as cartas em leque à frente com a
 mesma animação das cartas de fora da Panela no Pipoca (fundo
 apagado, nascem pequenas embaixo no centro scale .52 e abrem

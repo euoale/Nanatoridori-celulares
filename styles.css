@@ -56,9 +56,6 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
 .vez-linha{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:19px;font-weight:800;padding-top:2px}
 .sua-vez{color:#ff3b2f;font-size:26px;font-weight:900;animation:pulsa 1.7s infinite;text-shadow:0 0 16px #ff3b2f99,0 0 3px #ff3b2f}
 @keyframes pulsa{50%{opacity:.5}}
-.btn-passar{background:linear-gradient(#f08a2e,#c25e10);color:#fff;border:0;border-radius:14px;padding:11px 15px;font-weight:900;font-size:15px;box-shadow:0 3px 0 #7a3c06,0 5px 10px #0007;letter-spacing:.3px}
-.btn-passar:disabled{filter:grayscale(.85);opacity:.45;box-shadow:none}
-.btn-passar:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #7a3c06}
 /* centro limpo (v11): sem quadrado/moldura/feltro — só o bando no meio */
 .centro-mesa{flex:1 1 auto;min-height:0;position:relative;
  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 8px 64px;text-align:center}
@@ -92,10 +89,10 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
 /* bando em leque como no Pipoca: ângulo por carta, quantidade visível */
 .bando .carta{width:min(84px,15svh);margin:0 -11px;transform-origin:50% 115%;
  transform:rotate(var(--rot,0deg)) translateY(var(--dy,0px))}
-.bando-rotulo{font-size:clamp(22px,4.5svh,28px);font-weight:900;color:#cfeef2;
- text-shadow:0 1px 3px #000a;margin:0 0 4px;z-index:2;letter-spacing:.5px}
+.bando-rotulo{font-size:20px;font-weight:900;color:#fff8e7;
+ text-shadow:0 2px 8px #000c,0 0 3px #000;margin:0 0 2px;z-index:10;letter-spacing:.5px;position:relative}
 .bando-rotulo .de-min{font-size:.42em;font-weight:800;vertical-align:-.22em;margin:0 2px;opacity:.92}
-.bando-rotulo .bando-quem{font-size:15px;font-weight:800;opacity:.85}
+.bando-rotulo .bando-quem{font-size:13px;font-weight:800;opacity:.85}
 .pilhas{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:space-between;padding:0 20px;z-index:2}
 .pilha{background:none;border:0;color:#d8f2f4;text-align:center;font-size:12px;font-weight:700;padding:0}
 .pilha .carta{width:min(52px,9.5svh)}
@@ -110,7 +107,7 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
    distorce, só apara o mínimo da diferença de proporção */
 .carta.verso-carta{background:#b9dc8a}
 .carta img.verso-oficial{object-fit:cover}
-.pendente-acoes{display:flex;align-items:center;justify-content:center;gap:12px;
+.pendente-acoes{display:flex;align-items:center;justify-content:flex-end;gap:12px;
  padding:2px 6px 0;text-align:center}
 .pendente-dica{color:#ffe9a8;font-weight:700;font-size:14px;text-shadow:0 1px 2px #000}
 .btn-descartar{border:0;border-radius:12px;padding:11px 18px;font-weight:900;
@@ -130,10 +127,6 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
  filter:drop-shadow(0 14px 18px #000a)}
 .mao .carta.sel{outline:3px solid #ff3b2f;box-shadow:0 0 20px #ff3b2f88,0 10px 16px #000a;
  transform:rotate(var(--rot,0deg)) translateY(-18px)}
-.vao{flex:none;width:24px;height:92px;margin:0 -2px;border:2px dashed #ffd23e;border-radius:10px;background:#ffd23e26;color:#ffd23e;font-size:19px;font-weight:900;z-index:40;align-self:center}
-.btn-jogar{display:block;margin:4px auto 0;width:180px;padding:11px;border:0;border-radius:16px;font-size:21px;font-weight:900;letter-spacing:1px;background:#3d5a61;color:#a9c4c9;transition:.15s}
-.btn-jogar.aceso{background:linear-gradient(#ffd23e,#f08a2e);color:#4a2408;box-shadow:0 0 24px #ffd23e88,0 4px 0 #9a5a08}
-.btn-jogar:active.aceso{transform:translateY(2px)}
 .mao-vazia{margin:auto;color:#bfe8ec;font-weight:700}
 .modal{display:none;position:fixed;inset:0;background:#000a;z-index:50;padding:18px;overflow:auto;overscroll-behavior:contain}
 .modal.aberto{display:flex;align-items:flex-start;justify-content:center}
@@ -161,7 +154,29 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
 @media(min-width:700px){.tela{max-width:680px}.mao .carta{width:min(88px,12svh)}.bando .carta{width:min(104px,16svh)}}
 @media(max-height:760px){.bando .carta{width:min(62px,13svh)}
  .mao{padding-top:10px}.mao .carta{width:min(54px,13vw,10.5svh)}
- .btn-jogar{padding:9px;font-size:18px}
- .pinguim-logo{height:min(110px,16svh)}}
+  .pinguim-logo{height:min(110px,16svh)}}
 @media(prefers-reduced-motion:reduce){.sua-vez,.vire-celular-icone{animation:none}
  .descarte-frente,.descarte-fileira .carta.descarte-frente-carta{transition:none}}
+
+/* v14: pinguins no topo acima do Sua vez, cor do nome */
+.linha-pinguins{display:flex;align-items:flex-end;justify-content:flex-end;gap:2px;min-height:44px;padding:0 4px}
+.pinguim-cor{height:42px;filter:drop-shadow(0 4px 6px #000a)}
+.linha-pinguins .pinguim-cor:nth-child(2){height:36px;opacity:.92}
+.pinguim-cor.mini{height:26px;vertical-align:-7px}
+.nome-pinguins{display:flex;align-items:flex-end;gap:2px;flex:none}
+.nome-pinguins .pinguim-cor{height:40px}
+.nome-pinguins .pinguim-cor:nth-child(2){height:34px;opacity:.92}
+.perdeu{color:#ff8a80;font-size:12px;font-weight:800}
+/* baralho: tocar compra (passa); pisca 3x a cada 30s */
+.baralho-btn{cursor:pointer}
+.baralho-btn:disabled{cursor:default}
+.baralho-btn.pode .carta{outline:2px solid #ffd23e55;outline-offset:2px}
+#baralho-pilha.pisca .carta{animation:pisca-baralho .45s ease-in-out 3}
+@keyframes pisca-baralho{0%,100%{filter:drop-shadow(0 0 0 transparent);outline-color:#ffd23e55}50%{filter:drop-shadow(0 0 16px #ffd23e);outline-color:#ffd23e}}
+.pilha.alvo .carta{outline:3px solid #ffd23e;outline-offset:2px}
+/* carta comprada flutuando acima da mão, arrastável */
+.carta-comprada{position:absolute;left:50%;top:-118px;transform:translateX(-50%);z-index:46;touch-action:none;cursor:grab;animation:comprada-entra .65s cubic-bezier(.22,1,.36,1)}
+.carta-comprada .carta{width:min(76px,15vw,13svh);pointer-events:none;filter:drop-shadow(0 0 10px #ffd23e88)}
+.carta-comprada.arrastando{animation:none;cursor:grabbing}
+@keyframes comprada-entra{from{transform:translateX(-160%) translateY(-70px) scale(.55) rotate(-6deg);opacity:.4}to{transform:translateX(-50%);opacity:1}}
+@media(prefers-reduced-motion:reduce){#baralho-pilha.pisca .carta,.carta-comprada{animation:none}}
