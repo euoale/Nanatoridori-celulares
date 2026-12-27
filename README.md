@@ -1,6 +1,11 @@
 # Nanatoridori celulares
 
-Versão 15 local (v14 publicada em https://euoale.github.io/Nanatoridori-celulares/; v15 sem push).
+Versão 16 local (v15 publicada em https://euoale.github.io/Nanatoridori-celulares/; v16 sem push).
+v16: descarte na região superior da tela (longe da mão, pra não
+confundir arrastar pra descartar com recolher pra mão; alvo do
+1º descarte também em cima, descarte tem prioridade sobre a
+marca de inserção); deslizar o dedo sobre cartas iguais e juntas
+seleciona o bando e arrastar todas pra cima joga.
 v15: bando sempre no centro da mesa (meu ou do oponente), rótulo
 centralizado acima do bando; sem botão Descartar — tudo gestos
 (arrastar anterior/comprada pro descarte ou pra posição na mão).
