@@ -1,6 +1,17 @@
 # Nanatoridori celulares
 
-Versão 5 local (v4 publicada em https://euoale.github.io/Nanatoridori-celulares/; v5 sem push).
+Versão 6 local (v5 publicada em https://euoale.github.io/Nanatoridori-celulares/; v6 sem push).
+v6: criar sala alinhado ao Sea Salt/Pipoca após análise comparada —
+state.seq faltava (toda ação replicada virava NaN e ninguém aplicava:
+o convidado entrava só na própria tela), presenceMap tratava presença
+{last,offline} como número (todo mundo "desconectado", Começar sempre
+cinza), onPeerChange não chamava decidirEntrada (convidado nunca
+entrava de fato), persistGame sem joined/broker/código/ts/nome,
+sair sem avisar a sala nem limpar o código retido. Também: criar com
+guarda de toque duplo, "Criando a sala…" e falha avisada; Começar
+disabled até poder; aviso de nome visível. Fluxo completo provado em
+jsdom com dois aparelhos no mesmo barramento MQTT (criar → código →
+convidado entra → sair/reentrar → Começar duelo nos dois).
 v5: auto-update igual Sea Salt/Pipoca — abrir/voltar para a tela
 (1x/min)/voltar ao início fora da partida recarrega a versão nova
 (preserva #entrar=, anti-loop); no meio da partida só avisa uma

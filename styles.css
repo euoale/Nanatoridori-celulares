@@ -23,7 +23,7 @@ h1{margin:2px 0;font-size:42px;letter-spacing:.5px;color:#ffd23e;text-shadow:0 3
 .chave:after{content:'';position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
 .pontos-linha input:checked+.chave{background:#1faa59}.pontos-linha input:checked+.chave:after{left:25px}
 .entrar-caixa{background:#083039;border-radius:18px;padding:12px;margin-top:-4px}
-.aviso-nome{color:#ffd23e;font-weight:700;visibility:hidden}.aviso-nome.oculta{visibility:hidden}
+.aviso-nome{color:#ffd23e;font-weight:700}.aviso-nome.oculta{visibility:hidden}
 .aviso-nome.brilha{visibility:visible;animation:brilha .8s}
 @keyframes brilha{50%{text-shadow:0 0 18px #ffd23e;transform:scale(1.06)}}
 .icones-inicio{margin:18px}.icones-inicio button{background:none;border:0;color:#fff;font-weight:700}

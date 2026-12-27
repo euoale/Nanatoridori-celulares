@@ -2,7 +2,7 @@
    código 3 letras/QR. Regras folheto MeepleBR (link do Alexandre):
    básico 3-6, duelo 2, pontos opcional. Mão nunca reorganiza. */
 (function(global){'use strict';
-var VERSAO_ATUAL=5,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=6,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414' },
@@ -195,7 +195,7 @@ function playerIndex(s,id){for(var i=0;i<s.players.length;i++)if(s.players[i].id
 function currentPlayer(s){return s.players[s.currentIdx]||null;}
 function canStart(s){return s.phase==='lobby'&&s.players.length>=2&&s.players.length<=6;}
 function createGame(name,seed,id,color,pontos){
- var s={phase:'lobby',players:[],round:0,starterIdx:0,currentIdx:0,
+ var s={phase:'lobby',seq:0,players:[],round:0,starterIdx:0,currentIdx:0,
   deck:[],discard:[],active:null,pending:null,passes:0,outOrder:[],
   roundLoserId:null,matchLoserId:null,matchWinnerIds:[],pontos:!!pontos,
   duel:false,lastEvent:null,rngState:0};
@@ -394,6 +394,7 @@ function viewFor(s,playerId,presence){
    front:p.front.slice(),connected:presence[p.id]!==false};})};}
 function sanitizeState(state){
  var copy=JSON.parse(JSON.stringify(state||{}));
+ if(typeof copy.seq!=='number'||isNaN(copy.seq))copy.seq=0;
  if(!Array.isArray(copy.players))copy.players=[];
  copy.players.forEach(function(p){
   if(!Array.isArray(p.hand))p.hand=[];if(!Array.isArray(p.front))p.front=[];
@@ -1044,6 +1045,8 @@ function nomeDeHtml(p){return nomeCorHtml(p?p.name:'?',p&&p.color);}
 var toastTimer=null;
 function toast(msg,ms){$toast.textContent=msg;$toast.classList.add('show');
  clearTimeout(toastTimer);toastTimer=setTimeout(function(){$toast.classList.remove('show');},ms||4200);}
+function toastHtml(html,ms){$toast.innerHTML=html;$toast.classList.add('show');
+ clearTimeout(toastTimer);toastTimer=setTimeout(function(){$toast.classList.remove('show');},ms||4200);}
 /* Atualização automática (v5, igual Sea Salt/Pipoca): ao abrir, ao
    voltar para a tela (no máximo 1x/min) e ao voltar ao início,
    busca o index.html sem cache e compara a versão publicada
@@ -1327,26 +1330,72 @@ function cartaHtml(card,opts){opts=opts||{};
     });
   }
 
-function presenceMap(){var m={};if(ui.peer)Object.keys(ui.peer.presence).forEach(function(id){
- m[id]=Date.now()-ui.peer.presence[id]<15000;});return m;}
-function refreshView(){ui.state=ui.peer?ui.peer.state:null;
- ui.view=ui.state?viewFor(ui.state,ui.myId,presenceMap()):null;
- if(ui.view&&ui.view.you){var max=ui.view.you.hand.length;
-  ui.selecionadas=ui.selecionadas.filter(function(i){return i<max;});}}
-function persistGame(){try{if(ui.relay&&ui.peer&&ui.peer.state&&ui.myId){
- localStorage.setItem('nanatoridori-partida-v1',JSON.stringify({
-  secret:bytesToB64url(ui.relay.secret),brokerIndex:ui.relay.brokerIndex,
-  roomCode:ui.relay.roomCode||null,myId:ui.myId,state:ui.peer.state,
-  seq:ui.peer.seq,ts:Date.now()}));}}catch(e){}}
+function presenceMap() {
+    var map = {};
+    if (ui.myId) map[ui.myId] = true;
+    if (ui.peer) {
+      var now = Date.now();
+      Object.keys(ui.peer.presence).forEach(function (id) {
+        var p = ui.peer.presence[id];
+        if (!p.offline && now - p.last < 15000) map[id] = true;
+      });
+    }
+    return map;
+  }
+function refreshView(){
+ if(ui.peer&&ui.peer.state&&ui.myId&&findPlayer(ui.peer.state,ui.myId)){
+  ui.state=ui.peer.state;
+  ui.view=viewFor(ui.state,ui.myId,presenceMap());
+  if(ui.view&&ui.view.you){var max=ui.view.you.hand.length;
+   ui.selecionadas=ui.selecionadas.filter(function(i){return i<max;});}}}
+function persistGame() {
+    if (!ui.peer || !ui.peer.state || !ui.peer.joined || !ui.relay) return;
+    try {
+      localStorage.setItem('nanatoridori-partida-v1', JSON.stringify({
+        state: sanitizeState(ui.peer.state),
+        myId: ui.myId,
+        peerId: ui.relay.peerId,
+        secret: bytesToB64url(ui.relay.secret),
+        brokerIndex: ui.relay.brokerIndex,
+        roomCode: ui.relay.roomCode || null,
+        roomCodeTs: ui.relay.roomCodeTs || 0,
+        name: ui.peer.name,
+        seq: ui.peer.seq, ts: Date.now()
+      }));
+    } catch (e) { /* armazenamento cheio/indisponível */ }
+  }
 function savedGame(){try{var raw=localStorage.getItem('nanatoridori-partida-v1');
  if(!raw)return null;var s=JSON.parse(raw);
- if(!s||!s.secret||!s.state||!s.myId)return null;s.state=sanitizeState(s.state);return s;
+ if(!s||!s.secret||!s.state||!s.myId||!s.state.players||
+  !s.state.players.length)return null;s.state=sanitizeState(s.state);return s;
  }catch(e){return null;}}
 function apagarPartidaSalva(){try{localStorage.removeItem('nanatoridori-partida-v1');}catch(e){}}
-function onPeerChange(state,cause){refreshView();persistGame();render();}
-function doAction(action){if(!ui.peer)return;
- var r=ui.peer.doAction(action);
- if(r&&!r.ok)toast(r.error||'Não deu.');refreshView();persistGame();render();}
+function onPeerChange(state, cause) {
+    ui.state = state;
+    if (ui.relay && ui.relay.joining && cause.kind === 'snapshot') {
+      decidirEntrada();
+    }
+    refreshView();
+    if (cause.kind === 'action' && cause.action &&
+        cause.action.type === 'addPlayer' && cause.actor !== ui.myId) {
+      var np = findPlayer(state, cause.actor);
+      if (np) toastHtml(nomeCorHtml(np.name, np.color) +
+        ' entrou na sala!');
+    }
+    persistGame();
+    if (ui.view) render();
+  }
+function doAction(action) {
+    if (!ui.peer || !ui.peer.state || !ui.peer.joined) {
+      toast('Ainda sincronizando com a sala…');
+      return false;
+    }
+    var result = ui.peer.doAction(action);
+    if (!result.ok) { toast(result.error); return false; }
+    refreshView();
+    render();
+    return true;
+  }
   /* ---------- transporte das mensagens (MQTT criptografado) ---------- */
   function statusConexaoAtual() {
     if (!ui.role || !ui.relay) return null;
@@ -1755,8 +1804,11 @@ function doAction(action){if(!ui.peer)return;
 
   /* ---------- criar sala / entrar / continuar ---------- */
   function criarSala() {
+    if (ui.criandoSala) return;
     var name = saveName();
     if (!name) { avisarFaltaNome(); return; }
+    ui.criandoSala = true;
+    renderHome();
     ui.pendingInvite = null;
     limparHashConvite();
     var secret = randomBytes(16);
@@ -1779,8 +1831,15 @@ function doAction(action){if(!ui.peer)return;
         conferirCodigoLivre(relay, 0);
         persistGame();
         requestWakeLock();
+        ui.criandoSala = false;
         render();
-      }).catch(function () { setRelayStatus('falhou'); });
+      }).catch(function () {
+        ui.criandoSala = false;
+        setRelayStatus('falhou');
+        toast('Não consegui criar a sala neste navegador. ' +
+          'Confira a internet e tente de novo.');
+        renderHome();
+      });
   }
   function continuarSalva() {
     ui.pendingInvite = null;
@@ -1804,7 +1863,11 @@ function doAction(action){if(!ui.peer)return;
         render();
         toast('Partida restaurada. Sincronizando com quem estiver ' +
           'na sala…');
-      }).catch(function () { setRelayStatus('falhou'); });
+      }).catch(function () {
+        setRelayStatus('falhou');
+        toast('Não consegui retomar a partida neste navegador.');
+        renderHome();
+      });
   }
   function entrarNaSala(invite, codigoDigitado) {
     if (ui.relay && ui.relay.joining && ui.relay.secret && invite.secret &&
@@ -2237,8 +2300,36 @@ function doAction(action){if(!ui.peer)return;
     acceptInvite(resultado.salas[0].invite, code);
   }
 
-function sairDaSala(){stopRelay();ui.peer=null;ui.role=null;ui.view=null;ui.state=null;ui.myId=null;
- apagarPartidaSalva();render();verificarAtualizacao(true);}
+function voltarAoInicio(){
+ cancelCodeLookup();
+ if(ui.buscaCodigo)ui.buscaCodigo.cancelada=true;
+ stopRelay();
+ ui.role=null;ui.view=null;ui.myId=null;ui.state=null;ui.peer=null;
+ ui.pendingInvite=null;ui.inicioAberto=null;ui.codigoDigitado='';
+ ui.selecionadas=[];ui.frenteSelecionadas=[];ui.qrAberto=false;
+ ui.ultimoEventoSeq=-1;ui.criandoSala=false;
+ limparHashConvite();closeModal();renderHome();
+ verificarAtualizacao(true);}
+function sairDaSala() {
+    var relay = ui.relay;
+    var view = ui.view;
+    var outrosPresentes = view && view.players.some(function (p) {
+      return p.id !== ui.myId && p.connected;
+    });
+    if (ui.peer && ui.peer.joined && view && view.phase === 'lobby') {
+      if (view.players.length > 1) {
+        ui.peer.doAction({ type: 'removePlayer', targetId: ui.myId });
+      }
+      apagarPartidaSalva();
+    }
+    if (ui.peer) ui.peer.announceLeave();
+    if (!outrosPresentes) clearRoomCode(relay);
+    openModal('<h2>Saindo…</h2><p class="legenda">Um instante.</p>');
+    setTimeout(function () {
+      voltarAoInicio();
+      toast('Você saiu da sala. Os outros continuam jogando.');
+    }, relay && relay.mqtt && relay.mqtt.connected ? 600 : 50);
+  }
 function headerHtml(extra){var v=ui.view;
  return '<header class="topo"><span class="logo-mini">Nanatoridori</span>'+
  '<span class="topo-botoes">'+(extra||'')+
@@ -2260,8 +2351,11 @@ function renderHome(){
   html+='<button class="btn-grande continuar" data-action="continuar">Continuar partida salva'+
    '<small>'+esc(ps)+(saved.state.round?' · Rodada '+saved.state.round:' · Sala aberta')+'</small></button>'+
    '<button class="btn-texto" data-action="apagar-salva">Apagar partida salva</button>';}
- html+='<div class="criar-bloco"><button class="btn-grande criar'+(nomeOk?'':' cinza')+
-  '" data-action="criar" '+attrsExigeNome()+'>Criar uma sala</button>'+
+ html+='<div class="criar-bloco"><button class="btn-grande criar'+
+  ((nomeOk&&!ui.criandoSala)?'':' cinza')+
+  '" data-action="criar" '+attrsExigeNome()+
+  (ui.criandoSala?' disabled':'')+'>'+
+  (ui.criandoSala?'Criando a sala…':'Criar uma sala')+'</button>'+
   '<label class="pontos-linha"><span>Regras de pontos (10+ vence)</span>'+
   '<input type="checkbox" id="pontos" '+(ui.pontosCriar?'checked':'')+'><span class="chave"></span></label></div>';
  var aberto=ui.inicioAberto==='entrar';
@@ -2287,7 +2381,9 @@ function renderInviteLanding(){
 function ligarCamposInicio(){
  var nome=document.getElementById('nome');
  if(nome){nome.addEventListener('input',function(){ui.nomeDigitado=nome.value;
-   saveName();atualizarBotoesNome();});
+   saveName();atualizarBotoesNome();
+   if(!ui.corInicialManual){var bolinha=document.querySelector('.nome-linha .cor-dot');
+    if(bolinha)bolinha.style.background=playerColorInfo(corParaEntrar()).hex;}});
   nome.addEventListener('keydown',function(ev){if(ev.key==='Enter'){
    if(ui.pendingInvite)aceitarConviteTela();}});}
  var codigo=document.getElementById('codigo');
@@ -2312,8 +2408,11 @@ function renderLobby(){var v=ui.view;if(!v)return renderHome();
  v.players.map(function(p){return '<li>'+colorDotHtml(p,v)+nomeDeHtml(p)+
   (p.id===ui.myId?' (você)':'')+(p.connected?'':' · desconectado')+'</li>';}).join('')+'</ul>'+
  '<button class="btn-grande qr" data-action="mostrar-qr">Mostrar QR Code do convite</button>'+
- '<button class="btn-grande criar'+(pode?'':' cinza')+'" data-action="comecar">Começar'+
- '<small>'+(v.players.length===2?'Duelo: 11 cartas + 2 na frente':'3 a 6: 8 cartas para cada um')+'</small></button>'+
+ '<button class="btn-grande criar'+(pode?'':' cinza')+'" data-action="comecar"'+
+ (pode?'':' disabled')+'>Começar'+
+ '<small>'+(v.players.length<2?'Precisa de 2 a 6 jogadores'
+  :v.players.length===2?'Duelo: 11 cartas + 2 na frente'
+  :'3 a 6: 8 cartas para cada um')+'</small></button>'+
  '<button class="btn-texto" data-action="sair">Sair</button></section>'+
  '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></main>';
  atualizarBolinhaStatus();}
