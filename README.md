@@ -1,6 +1,6 @@
 # Nanatoridori celulares
 
-Versão 1 local (sem repo/push ainda). Mesmo esquema Sea Salt/Pipoca:
+Versão 2 local (v1 publicada em https://euoale.github.io/Nanatoridori-celulares/; v2 sem push). Mesmo esquema Sea Salt/Pipoca:
 código de 3 letras ou QR Code, nome + cor (8 cores), estado replicado
 peer-to-peer com mensagens AES-GCM por MQTT público, partida salva,
 celular em pé (tablet deitado pode), Como jogar / Como mexer na tela.
@@ -16,3 +16,7 @@ perde o jogo. Opção regras de pontos (4/2/0, 10+ vence) ao criar.
 
 Cartas 1–7 e pinguim recortados da imagem enviada pelo Alexandre
 (`assets-src/`), embutidos em `cards-data.js`.
+
+Ícone v2: imagem enviada pelo Alexandre (leque 1–7 + pinguim,
+`assets-src/icone.jpg`) embutida como favicon, apple-touch 180 e
+manifest 192/512; `icon.svg` com a mesma arte embutida.
