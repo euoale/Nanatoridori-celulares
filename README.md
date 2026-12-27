@@ -1,6 +1,10 @@
 # Nanatoridori celulares
 
-Versão 3 local (v2 publicada em https://euoale.github.io/Nanatoridori-celulares/; v3 sem push). Mesmo esquema Sea Salt/Pipoca:
+Versão 4 local (v3 publicada em https://euoale.github.io/Nanatoridori-celulares/; v4 sem push).
+v4: criar sala com nome morria em limparHashConvite/requestWakeLock
+chamadas mas nunca definidas (nada acontecia); definidas, e
+doAction da interface chamava peer.localAction inexistente — agora
+peer.doAction. Fluxo nome+criar reproduzido em DOM (jsdom) antes/depois. Mesmo esquema Sea Salt/Pipoca:
 código de 3 letras ou QR Code, nome + cor (8 cores), estado replicado
 peer-to-peer com mensagens AES-GCM por MQTT público, partida salva,
 celular em pé (tablet deitado pode), Como jogar / Como mexer na tela.

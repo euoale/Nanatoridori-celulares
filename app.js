@@ -2,7 +2,7 @@
    código 3 letras/QR. Regras folheto MeepleBR (link do Alexandre):
    básico 3-6, duelo 2, pontos opcional. Mão nunca reorganiza. */
 (function(global){'use strict';
-var VERSAO_ATUAL=3,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=4,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414' },
@@ -1305,7 +1305,7 @@ function savedGame(){try{var raw=localStorage.getItem('nanatoridori-partida-v1')
 function apagarPartidaSalva(){try{localStorage.removeItem('nanatoridori-partida-v1');}catch(e){}}
 function onPeerChange(state,cause){refreshView();persistGame();render();}
 function doAction(action){if(!ui.peer)return;
- var r=ui.peer.localAction(action);
+ var r=ui.peer.doAction(action);
  if(r&&!r.ok)toast(r.error||'Não deu.');refreshView();persistGame();render();}
   /* ---------- transporte das mensagens (MQTT criptografado) ---------- */
   function statusConexaoAtual() {
@@ -1692,6 +1692,26 @@ function doAction(action){if(!ui.peer)return;
       return relay;
     });
   }
+
+  /* Tira o #entrar=... da barra de endereço depois de usar o convite,
+     para recarregar a página não tentar entrar de novo. */
+  function limparHashConvite() {
+    try {
+      history.replaceState(null, '', location.pathname + location.search);
+    } catch (e) { /* ok */ }
+  }
+  /* Mantém a tela acesa durante a partida onde o navegador permite. */
+  function requestWakeLock() {
+    if (!('wakeLock' in navigator)) return;
+    navigator.wakeLock.request('screen').then(function (lock) {
+      ui.wakeLock = lock;
+    }).catch(function () { /* sem suporte/permissão: segue sem */ });
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && ui.role) {
+      requestWakeLock();
+    }
+  });
 
   /* ---------- criar sala / entrar / continuar ---------- */
   function criarSala() {
