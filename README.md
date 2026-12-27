@@ -1,6 +1,6 @@
 # Nanatoridori celulares
 
-Versão 6 local (v5 publicada em https://euoale.github.io/Nanatoridori-celulares/; v6 sem push).
+Versão 7 local (v6 publicada em https://euoale.github.io/Nanatoridori-celulares/; v7 sem push).
 v6: criar sala alinhado ao Sea Salt/Pipoca após análise comparada —
 state.seq faltava (toda ação replicada virava NaN e ninguém aplicava:
 o convidado entrava só na própria tela), presenceMap tratava presença

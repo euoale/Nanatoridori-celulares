@@ -2,7 +2,7 @@
    código 3 letras/QR. Regras folheto MeepleBR (link do Alexandre):
    básico 3-6, duelo 2, pontos opcional. Mão nunca reorganiza. */
 (function(global){'use strict';
-var VERSAO_ATUAL=6,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=7,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414' },
