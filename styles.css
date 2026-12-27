@@ -60,10 +60,10 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
 .centro-mesa{flex:1 1 auto;min-height:0;position:relative;
  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 8px 64px;text-align:center}
 .bando{display:flex;justify-content:center;flex-wrap:wrap;z-index:2}
-.bando-wrap{position:relative;width:min(350px,94vw);height:min(158px,25svh)}
-.bando-atual{position:absolute;left:6%;top:6px;z-index:3;flex-wrap:nowrap}
-.bando-anterior{position:absolute;right:1%;top:18px;z-index:1;flex-wrap:nowrap;
- transform:rotate(11deg);transform-origin:50% 85%;touch-action:none;cursor:grab}
+.bando-wrap{position:relative;width:100%;height:min(158px,25svh)}
+.bando-atual{position:absolute;left:50%;top:6px;z-index:3;flex-wrap:nowrap;transform:translateX(-50%)}
+.bando-anterior{position:absolute;left:50%;top:18px;z-index:1;flex-wrap:nowrap;
+ transform:translateX(-32%) rotate(11deg);transform-origin:50% 85%;touch-action:none;cursor:grab}
 .bando-anterior:active{cursor:grabbing}
 .bando-anterior .carta{width:min(76px,13.5svh);pointer-events:none}
 .bando-anterior.arrastando{z-index:40;transition:none;filter:drop-shadow(0 14px 18px #000a)}
@@ -89,7 +89,7 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
 /* bando em leque como no Pipoca: ângulo por carta, quantidade visível */
 .bando .carta{width:min(84px,15svh);margin:0 -11px;transform-origin:50% 115%;
  transform:rotate(var(--rot,0deg)) translateY(var(--dy,0px))}
-.bando-rotulo{font-size:20px;font-weight:900;color:#fff8e7;
+.bando-rotulo{align-self:center;text-align:center;font-size:20px;font-weight:900;color:#fff8e7;
  text-shadow:0 2px 8px #000c,0 0 3px #000;margin:0 0 2px;z-index:10;letter-spacing:.5px;position:relative}
 .bando-rotulo .de-min{font-size:.42em;font-weight:800;vertical-align:-.22em;margin:0 2px;opacity:.92}
 .bando-rotulo .bando-quem{font-size:13px;font-weight:800;opacity:.85}
@@ -110,9 +110,6 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
 .pendente-acoes{display:flex;align-items:center;justify-content:flex-end;gap:12px;
  padding:2px 6px 0;text-align:center}
 .pendente-dica{color:#ffe9a8;font-weight:700;font-size:14px;text-shadow:0 1px 2px #000}
-.btn-descartar{border:0;border-radius:12px;padding:11px 18px;font-weight:900;
- background:linear-gradient(#2b7f8c,#175d68);color:#fff;box-shadow:0 3px 0 #0b3540}
-.btn-descartar:active{transform:translateY(2px)}
 .pendente,.fim{text-align:center;background:linear-gradient(#0d4750,#09363f);border-radius:18px;padding:8px 12px 10px;margin-top:8px;box-shadow:inset 0 1px 0 #ffffff26,0 5px 14px #0007}
 .pinguim-fim{height:110px}.aguardando{text-align:center;color:#bfe8ec;font-weight:700}
 /* mão em leque, como no Pipoca */
@@ -180,3 +177,5 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
 .carta-comprada.arrastando{animation:none;cursor:grabbing}
 @keyframes comprada-entra{from{transform:translateX(-160%) translateY(-70px) scale(.55) rotate(-6deg);opacity:.4}to{transform:translateX(-50%);opacity:1}}
 @media(prefers-reduced-motion:reduce){#baralho-pilha.pisca .carta,.carta-comprada{animation:none}}
+
+.descarte-alvo{visibility:hidden}.descarte-alvo.alvo{visibility:visible;outline:3px solid #ffd23e;outline-offset:3px;border-radius:10px}

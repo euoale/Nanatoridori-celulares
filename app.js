@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=14,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=15,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414', filtro: 'grayscale(1) brightness(.45)' },
@@ -2466,7 +2466,9 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
   ' aria-label="Comprar do baralho"><span class="baralho-pilha" id="baralho-pilha">'+
   cartaHtml(null)+'</span></button>'+
   (v.discard.length?'<button class="pilha" data-action="descarte" aria-label="Descarte">'+
-   cartaHtml(v.discard[v.discard.length-1])+'</button>':'')+
+   cartaHtml(v.discard[v.discard.length-1])+'</button>'
+   :(pendenteMeu?'<span class="pilha descarte-alvo" aria-hidden="true">'+
+     '<span class="carta"></span></span>':''))+
   '</div></section>';
  if(v.phase==='roundEnd'||v.phase==='matchEnd'){
   var perdedor=v.players.filter(function(p){return p.id===v.roundLoserId;})[0];
@@ -2484,13 +2486,7 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
   html+='</section>';
  }
  /* pendente: inserir ou descartar */
- if(pendenteMeu&&v.pending.kind==='collect'){
-  html+='<div class="pendente-acoes">'+
-   '<button class="btn-descartar" data-action="descartar-pendente">Descartar</button></div>';}
- else if(pendenteMeu){
-  html+='<div class="pendente-acoes">'+
-   '<button class="btn-descartar" data-action="descartar-pendente">Descartar</button></div>';}
- else if(v.pending){var pp=v.players.filter(function(p){return p.id===v.pending.playerId;})[0];
+ if(v.pending&&!pendenteMeu){var pp=v.players.filter(function(p){return p.id===v.pending.playerId;})[0];
   html+='<p class="aguardando">Aguardando '+nomeDeHtml(pp)+' decidir…</p>';}
  /* mão fixa, sem reorganizar */
  html+='<section class="mao-area"><div class="marca-insercao" id="marca-insercao"></div>';
@@ -2611,7 +2607,7 @@ function openComoJogar(aba){aba=aba||'regras';
   [['Toque nas cartas iguais e juntas','Elas sobem selecionadas na mão em leque. Toque de novo para desfazer.'],
    ['Arraste o bando pra mesa','Selecionou, arrastou pra frente e soltou: jogou.'],
    ['Bando na mesa em leque','O rótulo diz a quantidade: 2de6 são duas cartas de 6.'],
-   ['Recolher arrastando','O bando anterior fica inclinado atrás do seu: arraste ele pra posição que quiser na mão, ou toque em Descartar.'],
+   ['Recolher arrastando','O bando anterior fica inclinado atrás do seu: arraste ele pra posição que quiser na mão, ou arraste pro descarte.'],
    ['Comprar do baralho','Passar é tocar no baralho: a carta aparece acima da sua mão, arraste ela pra posição que quiser, ou descarte.'],
    ['Descarte em leque','Toque na pilha do descarte: as cartas abrem em leque à frente. Toque para voltar.'],
    ['Seus pinguins','Ficam no topo, na cor do seu nome. O Placar mostra os de todo mundo.'],
@@ -2663,12 +2659,18 @@ function mostrarMarcaInsercao(x,y){
 function esconderMarcaInsercao(){
  var marca=document.getElementById('marca-insercao');
  if(marca)marca.style.display='none';}
+function sobreDescarte(x,y){
+ var desc=document.querySelector('[data-action="descarte"],.descarte-alvo');
+ var rd=desc?desc.getBoundingClientRect():null;
+ var dentro=!!(rd&&x>rd.left-16&&x<rd.right+16&&y>rd.top-30&&y<rd.bottom+16);
+ if(desc)desc.classList.toggle('alvo',dentro);
+ return dentro;}
 document.addEventListener('pointerdown',function(ev){
  var v=ui.view;if(!v)return;
  var ant=ev.target.closest?ev.target.closest('[data-arrastar-anterior]'):null;
  if(ant&&v.pending&&v.pending.kind==='collect'&&v.pending.playerId===ui.myId){
   ev.preventDefault();
-  arrasto={tipo:'anterior',el:ant,x:ev.clientX,y:ev.clientY,idx:-1,moved:false};
+  arrasto={tipo:'anterior',el:ant,x:ev.clientX,y:ev.clientY,idx:-1,noDescarte:false,moved:false};
   ant.classList.add('arrastando');
   try{ant.setPointerCapture(ev.pointerId);}catch(e){}
   return;}
@@ -2697,16 +2699,13 @@ document.addEventListener('pointermove',function(ev){
  if(!arrasto.moved)return;
  ev.preventDefault();
  if(arrasto.tipo==='anterior'){
-  arrasto.el.style.transform='translate('+dx+'px,'+dy+'px) rotate(11deg)';
+  arrasto.el.style.transform='translate(calc(-32% + '+dx+'px),'+dy+'px) rotate(11deg)';
   arrasto.idx=mostrarMarcaInsercao(ev.clientX,ev.clientY);
+  arrasto.noDescarte=sobreDescarte(ev.clientX,ev.clientY);
  }else if(arrasto.tipo==='comprada'){
   arrasto.el.style.transform='translate('+dx+'px,'+dy+'px)';
   arrasto.idx=mostrarMarcaInsercao(ev.clientX,ev.clientY);
-  var desc=document.querySelector('[data-action="descarte"]');
-  var rd=desc?desc.getBoundingClientRect():null;
-  arrasto.noDescarte=!!(rd&&ev.clientX>rd.left-16&&ev.clientX<rd.right+16&&
-   ev.clientY>rd.top-30&&ev.clientY<rd.bottom+16);
-  if(desc)desc.classList.toggle('alvo',arrasto.noDescarte);
+  arrasto.noDescarte=sobreDescarte(ev.clientX,ev.clientY);
  }else{
   document.querySelectorAll('.mao .carta.sel').forEach(function(el){
    el.classList.add('arrastando');
@@ -2722,7 +2721,8 @@ document.addEventListener('pointerup',function(ev){
   else render();
   return;}
  if(a.tipo==='anterior'){
-  if(a.moved&&a.idx>=0){doAction({type:'insert',position:a.idx});}
+  if(a.moved&&a.noDescarte){doAction({type:'discardPending'});}
+  else if(a.moved&&a.idx>=0){doAction({type:'insert',position:a.idx});}
   else{a.el.classList.remove('arrastando');
    a.el.style.transition='transform .25s';a.el.style.transform='';
    setTimeout(function(){if(a.el)a.el.style.transition='';},280);}
@@ -2806,7 +2806,6 @@ document.addEventListener('click',function(ev){
   case 'fechar-descarte':fecharDescarte();break;
   case 'carta':tocarCarta(+el.getAttribute('data-i'));break;
   case 'comprar':doAction({type:'pass'});ui.selecionadas=[];break;
-  case 'descartar-pendente':doAction({type:'discardPending'});break;
   case 'nova-rodada':doAction({type:'nextRound'});break;
   case 'nova-partida':doAction({type:'newMatch'});break;
  }});

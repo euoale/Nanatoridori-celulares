@@ -1,6 +1,9 @@
 # Nanatoridori celulares
 
-Versão 14 local (v13 publicada em https://euoale.github.io/Nanatoridori-celulares/; v14 sem push).
+Versão 15 local (v14 publicada em https://euoale.github.io/Nanatoridori-celulares/; v15 sem push).
+v15: bando sempre no centro da mesa (meu ou do oponente), rótulo
+centralizado acima do bando; sem botão Descartar — tudo gestos
+(arrastar anterior/comprada pro descarte ou pra posição na mão).
 v14: prévias aprovadas — rótulo 2de6 menor acima do topo do bando;
 sem PASSAR/JOGAR (passar = tocar no baralho, carta comprada flutua
 acima da mão e arrasta pra posição/descarte; jogar só arrastando);
