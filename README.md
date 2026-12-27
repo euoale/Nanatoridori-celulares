@@ -1,6 +1,16 @@
 # Nanatoridori celulares
 
-Versão 16 local (v15 publicada em https://euoale.github.io/Nanatoridori-celulares/; v16 sem push).
+Versão 17 local (v16 publicada em https://euoale.github.io/Nanatoridori-celulares/; v17 sem push).
+v17: prévias aprovadas — bando em leque adequado à tela sem
+sobrepor o anterior (lado a lado, anterior inclinado à direita,
+rótulo sobre o bando atual); descartar pelo movimento em direção
+ao descarte (cima e direita, sem acertar a posição); antes do
+primeiro descarte, borda e escrita 'descarte' sutis piscam uma
+vez 2s depois de superar, só naquele momento; mão em leque
+cabendo em iPhone/iPad/Android/tablet (carta encolhe e leque
+fecha conforme a quantidade, nenhuma fora da tela, recalcula
+ao girar/redimensionar); descarte inclinado leve pra direita e
+baralho inclinado leve pra esquerda.
 v16: descarte na região superior da tela (longe da mão, pra não
 confundir arrastar pra descartar com recolher pra mão; alvo do
 1º descarte também em cima, descarte tem prioridade sobre a

@@ -1,8 +1,8 @@
-/* Nanatoridori online v14 — P2P estado replicado, MQTT AES-GCM,
+/* Nanatoridori online v17 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=16,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=17,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414', filtro: 'grayscale(1) brightness(.45)' },
@@ -630,7 +630,7 @@ function sanitizeState(state){
     return new TextEncoder().encode(from + '|' + to + '|' + seq);
   }
   /* Envelope: campos de roteamento em claro (from/to/seq), conteúdo
-     cifrado. from/to/seq também vão como dados autenticados: mexer
+     cifrado. from/to/seq também vao como dados autenticados: mexer
      neles invalida a mensagem. */
   function encryptEnvelope(key, from, to, seq, message) {
     var iv = randomBytes(12);
@@ -700,6 +700,72 @@ function sanitizeState(state){
     if (/iPhone|iPod/i.test(ua)) return true;
     return !!temToque && menor > 0;
   }
+
+  /* Geometria dos leques (v17, prévias aprovadas): bando atual
+     adequado à tela sem sobrepor o anterior; mão cabendo em
+     iPhone/iPad/Android/tablet, nenhuma carta fora da tela.
+     Funções puras pra testar a conta em qualquer aparelho. */
+  function encaixarLeque(n,disponivel,larguraMax,sobreposicao,passoMin){
+    n=Math.max(1,n|0);disponivel=Math.max(60,disponivel);
+    var w=Math.min(larguraMax,disponivel);
+    if(n===1)return{largura:w,passo:0,total:w};
+    var passo=w-sobreposicao;
+    if(w+(n-1)*passo>disponivel)passo=(disponivel-w)/(n-1);
+    if(passo<passoMin){passo=passoMin;w=disponivel-(n-1)*passo;
+      if(w<34){w=34;passo=Math.max(9,(disponivel-w)/(n-1));}}
+    return{largura:w,passo:passo,total:w+(n-1)*passo};}
+  function geometriaBandos(nAtual,nAnterior,largura,altura){
+    largura=Math.max(280,largura||360);altura=altura||700;
+    var comAnterior=nAnterior>0,vao=14;
+    var capAtual=Math.min(comAnterior?72:84,.15*altura,
+      largura>=660?104:84);
+    var capAnterior=Math.min(66,.12*altura);
+    var precisaAtual=encaixarLeque(nAtual,1e9,capAtual,
+      comAnterior?34:22,18).total;
+    var precisaAnterior=comAnterior?encaixarLeque(nAnterior,1e9,
+      capAnterior,20,16).total:0;
+    var dispAtual=largura-16,dispAnterior=0;
+    if(comAnterior){
+      var livre=largura-8-vao;
+      if(precisaAtual+precisaAnterior<=livre){
+        dispAtual=precisaAtual;dispAnterior=precisaAnterior;}
+      else{dispAnterior=Math.max(64,Math.min(livre*.52,
+          livre*precisaAnterior/(precisaAtual+precisaAnterior)));
+        dispAtual=livre-dispAnterior;}}
+    var atual=encaixarLeque(nAtual,dispAtual,capAtual,
+      comAnterior?34:22,18);
+    var anterior=comAnterior?encaixarLeque(nAnterior,dispAnterior,
+      capAnterior,20,16):null;
+    var grupo=atual.total+(anterior?vao+anterior.total:0);
+    var inicio=Math.max(4,(largura-grupo)/2);
+    return{atual:atual,anterior:anterior,
+      deslocamentoAtual:inicio+atual.total/2-largura/2,
+      direitaAnterior:anterior?Math.max(4,
+        largura-(inicio+atual.total+vao+anterior.total)):0,
+      vao:vao};}
+  function geometriaMao(n,largura,altura){
+    n=Math.max(1,n|0);largura=Math.max(280,largura||360);
+    altura=altura||700;
+    var u=largura/393;
+    var angTotal=Math.min(34,(n-1)*3);
+    var w=Math.min(84*u,124,largura-20);
+    if(largura>=660)w=Math.min(w,88);
+    else w=Math.min(w,64,.145*(largura+28));
+    if(altura<=760)w=Math.min(w,54);
+    w=Math.min(w,.12*altura>0?.12*altura:w);
+    var passoMin=17*Math.min(u,1.5),disponivel=largura-20;
+    for(var it=0;it<3;it++){
+      var angR=angTotal/2*Math.PI/180,alt=w*558/360;
+      var extra=Math.max(0,(w*Math.cos(angR)+alt*Math.sin(angR)-w)/2);
+      disponivel=largura-20-2*extra;
+      if(n>1&&(disponivel-w)/(n-1)<passoMin)
+        w=Math.max(40,disponivel-passoMin*(n-1));
+      else break;}
+    var passo=n>1?Math.min(w*.62,(disponivel-w)/(n-1)):0;
+    if(n>1&&passo<9){passo=9;w=Math.max(30,disponivel-(n-1)*passo);}
+    return{largura:w,passo:passo,total:w+(n-1)*passo,
+      angTotal:angTotal,disponivel:disponivel};}
+  function direcaoDescarte(dx,dy){return dy<-55&&dx>25;}
   function cloneJson(o) { return JSON.parse(JSON.stringify(o)); }
   function planJoin(state, myId, name) {
     var clean = String(name || '').trim().slice(0, 30);
@@ -1006,6 +1072,8 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  encryptEnvelope:encryptEnvelope,decryptEnvelope:decryptEnvelope,
  makeDeduper:makeDeduper,makeSeqGuard:makeSeqGuard,
  VERSAO_ATUAL:VERSAO_ATUAL,PROTO:PROTO,aparelhoCelular:aparelhoCelular,
+ geometriaBandos:geometriaBandos,geometriaMao:geometriaMao,
+ direcaoDescarte:direcaoDescarte,
  makePeer:makePeer,planJoin:planJoin,entryDestination:entryDestination,
  inviteMatchesCode:inviteMatchesCode,chooseCodeCandidates:chooseCodeCandidates,
  sanitizeState:sanitizeState,rand:rand,shuffle:shuffle};
@@ -1017,7 +1085,8 @@ var $app=document.getElementById('app'),$modal=document.getElementById('modal'),
 var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatus:null,
  pendingInvite:null,scanner:null,nomeDigitado:null,codigoDigitado:'',inicioAberto:null,
  corInicial:null,corInicialManual:false,qrAberto:false,conviteAberto:false,
- selecionadas:[],placarVisivel:false,descarteAberto:false,descarteAnimou:false,buscaCodigo:null,codigoCandidatos:null,
+ selecionadas:[],placarVisivel:false,descarteAberto:false,descarteAnimou:false,
+ descarteSutilChave:null,descarteSutilTimer:null,descarteSutilMostrou:false,buscaCodigo:null,codigoCandidatos:null,
  ultimoEventoSeq:-1,vezDesde:0,
  pontosCriar:(function(){try{return localStorage.getItem('nanatoridori-pontos')==='1';}catch(e){return false;}})()};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
@@ -2424,17 +2493,36 @@ function podeJogar(v){if(!selecaoValida(v))return false;
  return stronger({value:val,cards:new Array(cards)},v.active);}
 /* rótulo do bando: 2de6 = duas cartas de 6, "de" pequenininho
    embaixo (subscrito), nunca elevado */
-function rotuloBandoHtml(cards,value,dono){
- return '<p class="bando-rotulo">'+cards.length+
+function rotuloBandoHtml(cards,value,dono,deslocamento){
+ return '<p class="bando-rotulo"'+(deslocamento?
+  ' style="transform:translateX('+deslocamento.toFixed(1)+'px)"':'')+'>'+cards.length+
   '<span class="de-min">de</span>'+value+
   (dono?' <span class="bando-quem">· '+nomeDeHtml(dono)+'</span>':'')+'</p>';}
-/* bando na mesa em leque, como no Pipoca: quantidade visível */
-function bandoLequeHtml(cards,classe,attrs){
- var meio=(cards.length-1)/2;
- return '<div class="bando '+(classe||'')+'" '+(attrs||'')+'>'+
+/* bando na mesa em leque adequado à tela (v17): atual e anterior
+   lado a lado sem sobrepor, quantidade sempre visível */
+function larguraTelaMesa(){
+ var w=typeof innerWidth!=='undefined'?innerWidth:393;
+ return Math.min(w,w>=700?680:520)-28;}
+function bandoLequeHtml(cards,classe,attrs,geo,estilo){
+ var meio=(cards.length-1)/2,n=cards.length;
+ var passoAng=n>1?Math.min(8,24/(n-1)):0;
+ var margem=geo?-(geo.largura-geo.passo):-11;
+ return '<div class="bando '+(classe||'')+'" '+(attrs||'')+
+  (estilo?' style="'+estilo+'"':'')+'>'+
   cards.map(function(c,i){return cartaHtml(c,{
-   style:'--rot:'+((i-meio)*11).toFixed(1)+'deg;--dy:'+
-    Math.round(Math.abs(i-meio)*9)+'px;z-index:'+(i+1)});}).join('')+'</div>';}
+   style:(geo?'width:'+geo.largura.toFixed(1)+'px;':'')+
+    (i?'margin-left:'+margem.toFixed(1)+'px;':'margin-left:0;')+
+    '--rot:'+((i-meio)*passoAng).toFixed(1)+'deg;--dy:'+
+    Math.round(Math.abs(i-meio)*6)+'px;z-index:'+(i+1)});}).join('')+'</div>';}
+function agendarDescarteSutil(chave){
+ if(ui.descarteSutilChave===chave)return;
+ ui.descarteSutilChave=chave;ui.descarteSutilMostrou=false;
+ if(ui.descarteSutilTimer)clearTimeout(ui.descarteSutilTimer);
+ ui.descarteSutilTimer=setTimeout(function(){
+  var el=document.querySelector('.descarte-alvo');
+  if(!el)return;ui.descarteSutilMostrou=true;
+  el.classList.add('mostra','pisca-uma');
+  setTimeout(function(){el.classList.remove('pisca-uma');},2100);},2000);}
 function renderMesa(){var v=ui.view;if(!v)return renderHome();
  var minhaVez=v.currentId===ui.myId&&v.phase==='playing'&&!v.pending;
  var pendenteMeu=v.pending&&v.pending.playerId===ui.myId;
@@ -2454,19 +2542,33 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
     inclinado pra direita, pontinha tampada pelo bando novo */
  html+='<section class="centro-mesa">';
  if(v.active){var dono=v.players.filter(function(p){return p.id===v.active.ownerId;})[0];
-  html+=rotuloBandoHtml(v.active.cards,v.active.value,dono)+
+  var nAnterior=(pendenteMeu&&v.pending.kind==='collect')?
+   v.pending.cards.length:0;
+  var geoBandos=geometriaBandos(v.active.cards.length,nAnterior,
+   larguraTelaMesa(),typeof innerHeight!=='undefined'?innerHeight:800);
+  html+=rotuloBandoHtml(v.active.cards,v.active.value,dono,
+   geoBandos.deslocamentoAtual)+
    '<div class="bando-wrap">';
-  if(pendenteMeu&&v.pending.kind==='collect')
+  if(nAnterior)
    html+=bandoLequeHtml(v.pending.cards,'bando-anterior',
-    'data-arrastar-anterior="1" title="Arraste pra sua mão"');
-  html+=bandoLequeHtml(v.active.cards,'bando-atual')+'</div>';}
+    'data-arrastar-anterior="1" title="Arraste pra sua mão"',
+    geoBandos.anterior,'right:'+geoBandos.direitaAnterior.toFixed(1)+'px');
+  html+=bandoLequeHtml(v.active.cards,'bando-atual','',
+   geoBandos.atual,'left:calc(50% + '+
+   geoBandos.deslocamentoAtual.toFixed(1)+'px)')+'</div>';}
  var podeComprar=minhaVez&&!!v.active;
  /* descarte na região superior (v16): arrastar pra descartar é
     pra cima, longe da mão — não confunde com recolher pra mão */
+ var chaveSutil=(pendenteMeu&&!v.discard.length)?v.round+':'+
+  v.pending.kind+':'+
+  v.pending.cards.map(function(c){return c.value;}).join(',')+':'+
+  (v.active?v.active.ownerId+'/'+v.active.value+'/'+v.active.cards.length:''):null;
  html+=(v.discard.length?'<button class="pilha pilha-descarte" data-action="descarte" aria-label="Descarte">'+
    cartaHtml(v.discard[v.discard.length-1])+'</button>'
-   :(pendenteMeu?'<span class="pilha pilha-descarte descarte-alvo" aria-hidden="true">'+
-     '<span class="carta"></span></span>':''));
+   :(pendenteMeu?'<span class="pilha pilha-descarte descarte-alvo'+
+     (ui.descarteSutilMostrou&&ui.descarteSutilChave===chaveSutil?' mostra':'')+
+     '" aria-hidden="true">'+
+     '<span class="carta descarte-vazio-rotulo">descarte</span></span>':''));
  html+='<div class="pilhas"><button class="pilha baralho-btn'+(podeComprar?' pode':'')+
   '" data-action="comprar"'+(podeComprar?'':' disabled')+
   ' aria-label="Comprar do baralho"><span class="baralho-pilha" id="baralho-pilha">'+
@@ -2496,14 +2598,24 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
    cartaHtml(v.pending.cards[0])+'</div>';
  html+='<div class="mao">';
  var hand=v.you?v.you.hand:[];
+ var geoMao=geometriaMao(Math.max(1,hand.length),larguraTelaMesa(),
+  typeof innerHeight!=='undefined'?innerHeight:800);
  hand.forEach(function(c,i){
-  var meio=(hand.length-1)/2,dist=i-meio;
+  var meio=(hand.length-1)/2,frac=meio?(i-meio)/meio:0;
   html+=cartaHtml(c,{classe:ui.selecionadas.indexOf(i)>=0?'sel':'',
    attrs:'data-action="carta" data-i="'+i+'"',
-   style:'--rot:'+(dist*2.2).toFixed(1)+'deg;--dy:'+Math.round(Math.abs(dist)*2.5)+'px;z-index:'+(ui.selecionadas.indexOf(i)>=0?30:i+1)});});
+   style:'width:'+geoMao.largura.toFixed(1)+'px;'+
+    (i?'margin-left:'+(-(geoMao.largura-geoMao.passo)).toFixed(1)+'px;':'margin-left:0;')+
+    '--rot:'+(frac*geoMao.angTotal/2).toFixed(1)+'deg;--dy:'+
+    Math.round(frac*frac*14)+'px;z-index:'+
+    (ui.selecionadas.indexOf(i)>=0?30:i+1)});});
  if(!hand.length)html+='<p class="mao-vazia">Sem cartas na mão 🎉</p>';
  html+='</div></section></main>';
- $app.innerHTML=html;atualizarBolinhaStatus();}
+ $app.innerHTML=html;atualizarBolinhaStatus();
+ if(chaveSutil)agendarDescarteSutil(chaveSutil);
+ else{ui.descarteSutilChave=null;ui.descarteSutilMostrou=false;
+  if(ui.descarteSutilTimer){clearTimeout(ui.descarteSutilTimer);
+   ui.descarteSutilTimer=null;}}}
 function render(){
  if(!ui.view){renderHome();return;}
  if(ui.view.phase==='lobby')renderLobby();else renderMesa();}
@@ -2608,9 +2720,9 @@ function openComoJogar(aba){aba=aba||'regras';
   [['Deslize o dedo nas cartas iguais','Deslizar sobre cartas iguais e juntas seleciona o bando; elas sobem na mão em leque.'],
    ['Arraste todas pra cima','Selecionou deslizando, arrastou todas pra mesa e soltou: jogou.'],
    ['Bando na mesa em leque','O rótulo diz a quantidade: 2de6 são duas cartas de 6.'],
-   ['Recolher arrastando','O bando anterior fica inclinado atrás do seu: arraste ele pra posição que quiser na mão, ou arraste pra cima, pro descarte.'],
-   ['Comprar do baralho','Passar é tocar no baralho: a carta aparece acima da sua mão, arraste ela pra posição que quiser, ou pra cima, pro descarte.'],
-   ['Descarte em leque','O descarte fica em cima, longe da mão. Toque na pilha: as cartas abrem em leque à frente. Toque para voltar.'],
+   ['Recolher arrastando','O bando anterior fica inclinado ao lado do seu, sem sobrepor: arraste ele pra posição que quiser na mão, ou em direção ao descarte, em cima à direita.'],
+   ['Comprar do baralho','Passar é tocar no baralho: a carta aparece acima da sua mão, arraste ela pra posição que quiser, ou em direção ao descarte.'],
+   ['Descarte em leque','O descarte fica em cima, longe da mão; antes do primeiro, ele aparece sutil piscando uma vez. Toque na pilha: as cartas abrem em leque à frente. Toque para voltar.'],
    ['Seus pinguins','Ficam no topo, na cor do seu nome. O Placar mostra os de todo mundo.'],
    ['Tela em pé','No celular, jogue com a tela em pé. No iPad/tablet, deitado pode.']]
   .map(function(p,i){return '<div class="passo"><span class="passo-n">'+(i+1)+'</span><div><b>'+p[0]+'</b><p>'+p[1]+'</p></div></div>';}).join('')+'</div>';
@@ -2660,10 +2772,13 @@ function mostrarMarcaInsercao(x,y){
 function esconderMarcaInsercao(){
  var marca=document.getElementById('marca-insercao');
  if(marca)marca.style.display='none';}
-function sobreDescarte(x,y){
+function sobreDescarte(x,y,dx,dy){
  var desc=document.querySelector('[data-action="descarte"],.descarte-alvo');
  var rd=desc?desc.getBoundingClientRect():null;
- var dentro=!!(rd&&x>rd.left-16&&x<rd.right+16&&y>rd.top-30&&y<rd.bottom+16);
+ /* direção basta (v17): arrastar pra cima e pra direita, em
+    direção ao descarte, já descarta — sem acertar a posição */
+ var dentro=!!(rd&&((x>rd.left-16&&x<rd.right+16&&
+   y>rd.top-30&&y<rd.bottom+16)||direcaoDescarte(dx||0,dy||0)));
  if(desc)desc.classList.toggle('alvo',dentro);
  return dentro;}
 /* Deslizar o dedo (v16): deslizar sobre cartas iguais e juntas
@@ -2730,13 +2845,13 @@ document.addEventListener('pointermove',function(ev){
  if(!arrasto.moved)return;
  ev.preventDefault();
  if(arrasto.tipo==='anterior'){
-  arrasto.el.style.transform='translate(calc(-32% + '+dx+'px),'+dy+'px) rotate(11deg)';
-  arrasto.noDescarte=sobreDescarte(ev.clientX,ev.clientY);
+  arrasto.el.style.transform='translate('+dx+'px,'+dy+'px) rotate(11deg)';
+  arrasto.noDescarte=sobreDescarte(ev.clientX,ev.clientY,dx,dy);
   arrasto.idx=arrasto.noDescarte?-1:mostrarMarcaInsercao(ev.clientX,ev.clientY);
   if(arrasto.noDescarte)esconderMarcaInsercao();
  }else if(arrasto.tipo==='comprada'){
   arrasto.el.style.transform='translate('+dx+'px,'+dy+'px)';
-  arrasto.noDescarte=sobreDescarte(ev.clientX,ev.clientY);
+  arrasto.noDescarte=sobreDescarte(ev.clientX,ev.clientY,dx,dy);
   arrasto.idx=arrasto.noDescarte?-1:mostrarMarcaInsercao(ev.clientX,ev.clientY);
   if(arrasto.noDescarte)esconderMarcaInsercao();
  }else{
@@ -2860,6 +2975,11 @@ function conferirOrientacao(){
  var deitado=innerWidth>innerHeight;
  document.body.classList.toggle('vire-celular',!!(celular&&deitado));}
 addEventListener('resize',conferirOrientacao);
+var timerResize=null;
+addEventListener('resize',function(){
+ if(timerResize)clearTimeout(timerResize);
+ timerResize=setTimeout(function(){
+  if(!arrasto&&ui.view)render();},150);});
 addEventListener('orientationchange',function(){setTimeout(conferirOrientacao,80);});
 /* convite por QR: #entrar=... */
 (function(){var m=location.hash.match(/entrar=([A-Za-z0-9\-_]+)/);
