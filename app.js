@@ -2,7 +2,7 @@
    código 3 letras/QR. Regras folheto MeepleBR (link do Alexandre):
    básico 3-6, duelo 2, pontos opcional. Mão nunca reorganiza. */
 (function(global){'use strict';
-var VERSAO_ATUAL=2,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=3,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414' },
@@ -1075,8 +1075,6 @@ function cartaHtml(card,opts){opts=opts||{};
      uma vez e foca o campo do nome, sem executar a ação. */
   function avisarFaltaNome() {
     toast('Preencha seu nome para entrar');
-    var composto = document.querySelector('.criar-composto');
-    if (composto) composto.classList.toggle('cinza-sem-nome', !ok);
     var aviso = document.getElementById('aviso-nome');
     if (aviso) {
       aviso.classList.remove('brilha');
@@ -1092,10 +1090,12 @@ function cartaHtml(card,opts){opts=opts||{};
   function atualizarBotoesNome() {
     var ok = nomePreenchido();
     Array.prototype.forEach.call(
-      document.querySelectorAll('[data-exige-nome],[data-criar-sala],' +
-        '[data-entrar-sala],[data-ler-qr]'),
+      document.querySelectorAll('[data-exige-nome],' +
+        '[data-action="criar"],[data-action="abrir-entrar"],' +
+        '[data-action="ler-qr"],[data-action="aceitar-convite"]'),
       function (btn) {
         btn.classList.toggle('cinza-sem-nome', !ok);
+        btn.classList.toggle('cinza', !ok);
         if (ok) {
           btn.removeAttribute('aria-disabled');
           btn.removeAttribute('data-exige-nome');
