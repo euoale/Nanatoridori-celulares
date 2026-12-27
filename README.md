@@ -1,6 +1,12 @@
 # Nanatoridori celulares
 
-Versão 8 local (v7 publicada em https://euoale.github.io/Nanatoridori-celulares/; v8 sem push).
+Versão 9 local (v8 publicada em https://euoale.github.io/Nanatoridori-celulares/; v9 sem push).
+v9: mão não selecionava — tocarCarta mexia em cópia local `sel`
+(`sel=[i]`) sem guardar em `ui.selecionadas`; primeira seleção se
+perdia e JOGAR nunca acendia. Corrigido `ui.selecionadas=sel`
+antes de renderizar. Provado em jsdom com a mão da foto do
+Alexandre: trio de 4 adjacente seleciona, frente de 4 reforça,
+JOGAR acende e joga 4×4.
 v8: repaginada integral da prévia aprovada — mesa feltro verde-azulado
 com moldura dourada, rótulo do bando acima das cartas, baralho/descarte
 nas laterais, verso novo (pinguim atual do jogo, moldura dourada, sete
