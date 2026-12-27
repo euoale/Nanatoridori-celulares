@@ -1,6 +1,16 @@
 # Nanatoridori celulares
 
-Versão 7 local (v6 publicada em https://euoale.github.io/Nanatoridori-celulares/; v7 sem push).
+Versão 8 local (v7 publicada em https://euoale.github.io/Nanatoridori-celulares/; v8 sem push).
+v8: repaginada integral da prévia aprovada — mesa feltro verde-azulado
+com moldura dourada, rótulo do bando acima das cartas, baralho/descarte
+nas laterais, verso novo (pinguim atual do jogo, moldura dourada, sete
+pontinhos), prateleira "Suas cartas da frente" explicada com dica
+dourada pra reforçar, mão em leque como no Pipoca (selecionada sobe com
+borda vermelha), PASSAR A VEZ/JOGAR sempre visíveis (desabilitados
+esperando), tela fixa sem rolagem/bounce em qualquer celular/iPad/
+tablet (só Como jogar, janelas e lista rolam por dentro). Conferido
+contra o checklist Sea Salt/Pipoca (criar sala, seq, auto-update,
+nome obrigatório, portrait, Como jogar/mexer atualizado).
 v6: criar sala alinhado ao Sea Salt/Pipoca após análise comparada —
 state.seq faltava (toda ação replicada virava NaN e ninguém aplicava:
 o convidado entrava só na própria tela), presenceMap tratava presença

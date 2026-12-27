@@ -1,24 +1,28 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:#0b3b42;color:#fff8e7;font-family:system-ui,-apple-system,sans-serif}
+html,body{margin:0;height:100%;height:100svh;overflow:hidden;overscroll-behavior:none;
+ background:radial-gradient(120% 70% at 50% 0%,#14586a 0%,#0b3b42 55%,#072a31 100%);
+ color:#fff8e7;font-family:system-ui,-apple-system,sans-serif}
 button{font:inherit;cursor:pointer}input{font:inherit}
-.tela{max-width:520px;margin:0 auto;min-height:100dvh;padding:12px 16px calc(18px + env(safe-area-inset-bottom))}
-.inicial{text-align:center}
-.logo-area{margin:28px 0 18px}.pinguim-logo{height:150px;filter:drop-shadow(0 10px 18px #0008)}
-h1{margin:2px 0;font-size:42px;letter-spacing:.5px;color:#ffd23e;text-shadow:0 3px 0 #7a4a00}
+#app{height:100%}
+.tela{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;
+ padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
+.inicial{text-align:center;overflow:hidden}
+.logo-area{margin:2svh 0 1svh}.pinguim-logo{height:min(150px,21svh);filter:drop-shadow(0 10px 18px #0008)}
+h1{margin:2px 0;font-size:clamp(32px,6svh,42px);letter-spacing:.5px;color:#ffd23e;text-shadow:0 3px 0 #7a4a00}
 .sub{margin:0;color:#bfe8ec}
-.nome-rotulo{display:block;text-align:left;font-weight:700;margin:18px 2px 6px}
+.nome-rotulo{display:block;text-align:left;font-weight:700;margin:14px 2px 6px}
 .nome-linha{display:flex;gap:10px;align-items:center}
 .nome-linha input,#codigo{flex:1;min-width:0;padding:14px;border-radius:14px;border:2px solid #2b7f8c;background:#083039;color:#fff;font-size:18px}
 #codigo{text-transform:uppercase;letter-spacing:4px;text-align:center}
 .cor-dot{width:44px;height:44px;border-radius:50%;border:3px solid #fff;flex:none}
-.btn-grande{display:block;width:100%;margin:12px 0;padding:16px;border:0;border-radius:18px;font-size:19px;font-weight:800;color:#fff;box-shadow:0 4px 0 #0006}
+.btn-grande{display:block;width:100%;margin:10px 0;padding:15px;border:0;border-radius:18px;font-size:19px;font-weight:800;color:#fff;box-shadow:0 4px 0 #0006}
 .btn-grande small{display:block;font-size:13px;font-weight:600;opacity:.9;margin-top:3px}
 .criar{background:linear-gradient(#1faa59,#147a3e)}.entrar{background:linear-gradient(#e07b24,#b3540e)}
 .continuar{background:linear-gradient(#9c6a08,#755004)}.qr{background:linear-gradient(#2b7f8c,#175d68)}
 .cinza,.cinza-sem-nome{filter:grayscale(.8);opacity:.55}
 .btn-grande:disabled{opacity:.45}
 .btn-texto{background:none;border:0;color:#bfe8ec;text-decoration:underline;padding:8px}
-.criar-bloco{margin-top:8px}.pontos-linha{display:flex;justify-content:space-between;align-items:center;background:#083039;border-radius:14px;padding:10px 14px;font-weight:700}
+.criar-bloco{margin-top:6px}.pontos-linha{display:flex;justify-content:space-between;align-items:center;background:#083039;border-radius:14px;padding:9px 14px;font-weight:700}
 .pontos-linha input{display:none}.chave{width:52px;height:30px;border-radius:99px;background:#456;position:relative;flex:none}
 .chave:after{content:'';position:absolute;width:24px;height:24px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s}
 .pontos-linha input:checked+.chave{background:#1faa59}.pontos-linha input:checked+.chave:after{left:25px}
@@ -26,51 +30,100 @@ h1{margin:2px 0;font-size:42px;letter-spacing:.5px;color:#ffd23e;text-shadow:0 3
 .aviso-nome{color:#ffd23e;font-weight:700}.aviso-nome.oculta{visibility:hidden}
 .aviso-nome.brilha{visibility:visible;animation:brilha .8s}
 @keyframes brilha{50%{text-shadow:0 0 18px #ffd23e;transform:scale(1.06)}}
-.icones-inicio{margin:18px}.icones-inicio button{background:none;border:0;color:#fff;font-weight:700}
+.icones-inicio{margin:12px}.icones-inicio button{background:none;border:0;color:#fff;font-weight:700}
 .icone{display:flex;width:52px;height:52px;margin:0 auto 5px;border:2px solid #ffd23e;border-radius:50%;align-items:center;justify-content:center;font-size:26px;color:#ffd23e}
-footer{color:#8fc3c9;font-size:13px;margin-top:22px}
-.topo{display:flex;align-items:center;gap:8px;padding:4px 0 10px}
-.logo-mini{font-weight:900;color:#ffd23e;font-size:20px;margin-right:auto}
-.topo-botoes{display:flex;gap:6px}.btn-pequeno{background:#175d68;color:#fff;border:0;border-radius:99px;padding:8px 12px;font-weight:700}
+footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
+.topo{display:flex;align-items:center;gap:7px;padding:2px 0 6px}
+.logo-mini{font-weight:900;color:#ffd23e;font-size:20px;margin-right:auto;text-shadow:0 2px 0 #7a4a00}
+.topo-botoes{display:flex;gap:6px}.btn-pequeno{background:#175d68;color:#fff;border:0;border-radius:99px;padding:8px 12px;font-weight:700;box-shadow:inset 0 1px 0 #ffffff33,0 2px 5px #0007}
 .bolinha{width:11px;height:11px;border-radius:50%;background:#888;flex:none}
-.bolinha.on{background:#35d465}.bolinha.off{background:#e5392e}
-.lobby{text-align:center}.codigo-rotulo{color:#bfe8ec;margin-bottom:0}
-.codigo-grande{font-size:56px;font-weight:900;letter-spacing:8px;color:#ffd23e}
+.bolinha.on{background:#35d465;box-shadow:0 0 8px #35d465}.bolinha.off{background:#e5392e}
+.lobby{text-align:center;min-height:0;display:flex;flex-direction:column}
+.codigo-rotulo{color:#bfe8ec;margin:6px 0 0}
+.codigo-grande{font-size:54px;font-weight:900;letter-spacing:8px;color:#ffd23e;line-height:1.15}
 .codigo-grande button{vertical-align:middle}.selo{color:#ffd23e;font-weight:800}
-.jogadores{list-style:none;padding:0;text-align:left}.jogadores li{padding:10px 12px;background:#083039;border-radius:12px;margin:7px 0;font-weight:700}
+.jogadores{list-style:none;padding:0;text-align:left;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.jogadores li{padding:10px 12px;background:#083039;border-radius:12px;margin:7px 0;font-weight:700}
 .cor-bolinha{display:inline-block;width:15px;height:15px;border-radius:50%;border:2px solid #fff;vertical-align:-2px;margin-right:7px}
 .cor-bolinha.grande{width:30px;height:30px}
-.dentinho{width:max-content;margin:-8px auto 6px;background:#175d68;color:#ffd23e;font-style:italic;font-size:12px;padding:3px 12px;border-radius:0 0 10px 10px}
-.jogadores-faixa{display:flex;gap:6px;overflow-x:auto;padding:4px 0}
-.jogador-chip{flex:none;background:#083039;border-radius:12px;padding:6px 9px;font-weight:700;font-size:14px}
-.jogador-chip small{display:block;color:#bfe8ec}.jogador-chip.vez{outline:2px solid #ffd23e}
+.dentinho{align-self:center;background:linear-gradient(#1b6a78,#124e5a);color:#ffd23e;font-style:italic;font-size:12px;padding:3px 16px;border-radius:0 0 12px 12px;box-shadow:0 3px 6px #0006}
+.jogadores-faixa{display:flex;gap:8px;overflow-x:auto;overscroll-behavior:contain;padding:6px 0 2px;scrollbar-width:none}
+.jogador-chip{flex:1 0 auto;background:#083039cc;border-radius:14px;padding:7px 11px;font-weight:800;font-size:15px;box-shadow:inset 0 1px 0 #ffffff22}
+.jogador-chip small{display:block;color:#bfe8ec;font-weight:600;font-size:12px}
+.jogador-chip.vez{outline:2px solid #ffd23e;box-shadow:0 0 14px #ffd23e55}
 .jogador-chip.fora{opacity:.55}
-.vez-linha{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:19px;font-weight:800}
-.sua-vez{color:#ff3126;font-size:25px;animation:pulsa 1.8s infinite;text-shadow:0 0 14px #ff312688}
-@keyframes pulsa{50%{opacity:.45}}
-.btn-passar{background:linear-gradient(#e07b24,#b3540e);color:#fff;border:0;border-radius:14px;padding:11px 14px;font-weight:900}
-.area-jogo{background:#083039;border-radius:20px;padding:14px;min-height:190px;text-align:center}
-.bando{display:flex;justify-content:center;gap:6px;flex-wrap:wrap}
+.vez-linha{display:flex;align-items:center;justify-content:space-between;min-height:44px;font-size:19px;font-weight:800;padding-top:2px}
+.sua-vez{color:#ff3b2f;font-size:26px;font-weight:900;animation:pulsa 1.7s infinite;text-shadow:0 0 16px #ff3b2f99,0 0 3px #ff3b2f}
+@keyframes pulsa{50%{opacity:.5}}
+.btn-passar{background:linear-gradient(#f08a2e,#c25e10);color:#fff;border:0;border-radius:14px;padding:11px 15px;font-weight:900;font-size:15px;box-shadow:0 3px 0 #7a3c06,0 5px 10px #0007;letter-spacing:.3px}
+.btn-passar:disabled{filter:grayscale(.85);opacity:.45;box-shadow:none}
+.btn-passar:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 #7a3c06}
+/* mesa central: feltro com moldura dourada, como Pipoca/Sea Salt */
+.area-jogo{flex:1 1 auto;min-height:0;position:relative;overflow:hidden;border-radius:26px;
+ background:radial-gradient(90% 80% at 50% 42%,#1d7a84 0%,#12616d 55%,#0b4753 100%);
+ box-shadow:inset 0 0 0 2px #ffd23e33,inset 0 14px 34px #0007,inset 0 -18px 34px #0008,0 8px 20px #0008;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 8px 64px;text-align:center}
+.area-jogo:before{content:'';position:absolute;inset:12px;border:2px solid #ffffff14;border-radius:20px;pointer-events:none}
+.bando{display:flex;justify-content:center;flex-wrap:wrap;z-index:2}
 .bando.quebra{max-height:50vh;overflow:auto}
-.carta{display:inline-block;width:74px;aspect-ratio:360/558;border-radius:9px;overflow:hidden;flex:none;background:#fff}
+.carta{display:inline-block;width:74px;aspect-ratio:360/558;border-radius:9px;overflow:hidden;flex:none;background:#fff;position:relative;box-shadow:0 6px 14px #0009,0 1px 3px #000a}
 .carta img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.bando .carta{width:88px}.bando-rotulo{font-weight:800;color:#ffd23e}
-.area-vazia{color:#bfe8ec;padding:34px 8px}
-.pilhas{display:flex;justify-content:center;gap:28px;margin-top:10px}
-.pilha{background:none;border:0;color:#bfe8ec;text-align:center}.pilha .carta{width:46px}
-.pilha small{display:block;margin-top:3px}.carta.vazia{background:#ffffff22;border:2px dashed #ffffff55}
-.frente,.pendente,.fim{text-align:center;background:#083039;border-radius:18px;padding:12px;margin-top:12px}
-.frente-cartas{display:flex;justify-content:center;gap:8px}
+.bando .carta{width:min(84px,15svh);margin:0 -7px}
+.bando .carta:nth-child(1){transform:rotate(-4deg)}
+.bando .carta:nth-child(3){transform:rotate(4deg)}
+.bando .carta:nth-child(2){transform:translateY(-5px)}
+.bando-rotulo{font-size:14px;font-weight:800;color:#ffe9a8;text-shadow:0 1px 3px #000a;margin:0 0 6px;z-index:2}
+.area-vazia{color:#bfe8ec;padding:10px 8px;font-weight:700;z-index:2}
+.pilhas{position:absolute;left:0;right:0;bottom:12px;display:flex;justify-content:space-between;padding:0 20px;z-index:2}
+.pilha{background:none;border:0;color:#d8f2f4;text-align:center;font-size:12px;font-weight:700;padding:0}
+.pilha .carta{width:min(52px,9.5svh)}
+.pilha small{display:block;margin-top:4px;text-shadow:0 1px 2px #000}
+.carta.vazia{background:#ffffff22;border:2px dashed #ffffff55}
+.baralho-pilha{position:relative;display:inline-block}
+.baralho-pilha:before,.baralho-pilha:after{content:'';position:absolute;inset:0;border-radius:9px;background:#0d4a55;box-shadow:0 4px 9px #0009}
+.baralho-pilha:before{transform:translate(3px,-3px)}
+.baralho-pilha:after{transform:translate(6px,-6px)}
+.baralho-pilha .carta{position:relative;z-index:2}
+/* verso novo: pinguim atual do jogo, moldura dourada, sete pontinhos */
+.carta.verso-carta{background:none}
+.verso{display:block;width:100%;height:100%;border-radius:9px;overflow:hidden;position:relative;
+ background:radial-gradient(90% 70% at 50% 34%,#1e7f8f 0%,#0e5566 52%,#07333f 100%);
+ box-shadow:inset 0 0 0 2px #ffd23e,inset 0 0 0 5px #07333f,inset 0 0 0 6px #ffd23e88}
+.verso:before{content:'';position:absolute;inset:0;
+ background:radial-gradient(circle at 22% 18%,#ffffff2e 0 2px,transparent 3px),
+ radial-gradient(circle at 78% 26%,#ffffff24 0 2px,transparent 3px),
+ radial-gradient(circle at 30% 78%,#ffffff1f 0 2px,transparent 3px),
+ radial-gradient(circle at 70% 84%,#ffffff2e 0 2px,transparent 3px),
+ linear-gradient(115deg,transparent 40%,#ffffff14 50%,transparent 60%)}
+.verso-pontos{position:absolute;top:7%;left:0;right:0;text-align:center;color:#ffd23e;font-size:7px;letter-spacing:4px;text-shadow:0 0 6px #ffd23e}
+.verso img{position:absolute;left:50%;top:50%;width:76%;height:auto;object-fit:contain;transform:translate(-50%,-54%);filter:drop-shadow(0 5px 7px #000b)}
+.verso-marca{position:absolute;bottom:6%;left:0;right:0;text-align:center;color:#ffd23e;font-weight:900;font-size:5.5px;letter-spacing:1.2px;text-shadow:0 1px 3px #000}
+/* prateleira das cartas da frente (duelo) */
+.frente,.pendente,.fim{text-align:center;background:linear-gradient(#0d4750,#09363f);border-radius:18px;padding:8px 12px 10px;margin-top:8px;box-shadow:inset 0 1px 0 #ffffff26,0 5px 14px #0007}
+.frente-topo{display:flex;align-items:baseline;gap:8px;text-align:left}
+.frente-topo b{color:#ffd23e;font-size:15px}
+.frente-topo span{color:#bfe8ec;font-size:12.5px;font-weight:600}
+.frente-cartas{display:flex;justify-content:center;gap:26px;margin-top:6px;position:relative}
+.frente .carta{width:min(58px,10.5svh);z-index:1;transition:transform .18s,box-shadow .18s}
+.frente .carta.dica{animation:dica 1.5s infinite}
+@keyframes dica{50%{box-shadow:0 0 0 3px #ffd23e,0 0 20px #ffd23e}}
+.frente .carta.sel{transform:translateY(-12px);outline:3px solid #ffd23e;box-shadow:0 0 20px #ffd23e99,0 8px 14px #0009}
+.frente-legenda{color:#d8f2f4;font-size:12.5px;font-weight:600;margin:9px 0 0;line-height:1.35}
+.frente-legenda b{color:#ffd23e}
 .pinguim-fim{height:110px}.aguardando{text-align:center;color:#bfe8ec;font-weight:700}
-.mao-area{margin-top:14px}.mao{display:flex;align-items:flex-end;overflow-x:auto;padding:22px 4px 10px;gap:3px;min-height:150px}
-.mao .carta{width:72px;transition:transform .15s}
-.carta.sel{transform:translateY(-18px);outline:3px solid #ffd23e}
-.frente .carta.sel{outline:3px solid #ffd23e}
-.vao{flex:none;width:26px;height:96px;border:2px dashed #ffd23e;border-radius:10px;background:#ffd23e22;color:#ffd23e;font-size:20px;font-weight:900}
-.btn-jogar{display:block;margin:6px auto;width:170px;padding:15px;border:0;border-radius:16px;font-size:21px;font-weight:900;background:#456;color:#cbd5d1}
-.btn-jogar.aceso{background:linear-gradient(#ffd23e,#e07b24);color:#4a2408;box-shadow:0 0 22px #ffd23e88}
+/* mão em leque, como no Pipoca */
+.mao-area{padding-top:2px}
+.mao{display:flex;justify-content:center;align-items:flex-end;padding:16px 2px 2px;min-height:0}
+.mao .carta{width:min(64px,14.5vw,12svh);margin:0 calc(-1*min(13px,3.1vw));transform-origin:50% 120%;
+ transform:rotate(var(--rot,0deg)) translateY(var(--dy,0px));transition:transform .18s,box-shadow .18s}
+.mao .carta.sel{outline:3px solid #ff3b2f;box-shadow:0 0 20px #ff3b2f88,0 10px 16px #000a;
+ transform:rotate(var(--rot,0deg)) translateY(-18px)}
+.vao{flex:none;width:24px;height:92px;margin:0 -2px;border:2px dashed #ffd23e;border-radius:10px;background:#ffd23e26;color:#ffd23e;font-size:19px;font-weight:900;z-index:40;align-self:center}
+.btn-jogar{display:block;margin:4px auto 0;width:180px;padding:11px;border:0;border-radius:16px;font-size:21px;font-weight:900;letter-spacing:1px;background:#3d5a61;color:#a9c4c9;transition:.15s}
+.btn-jogar.aceso{background:linear-gradient(#ffd23e,#f08a2e);color:#4a2408;box-shadow:0 0 24px #ffd23e88,0 4px 0 #9a5a08}
+.btn-jogar:active.aceso{transform:translateY(2px)}
 .mao-vazia{margin:auto;color:#bfe8ec;font-weight:700}
-.modal{display:none;position:fixed;inset:0;background:#000a;z-index:50;padding:18px;overflow:auto}
+.modal{display:none;position:fixed;inset:0;background:#000a;z-index:50;padding:18px;overflow:auto;overscroll-behavior:contain}
 .modal.aberto{display:flex;align-items:flex-start;justify-content:center}
 .modal-caixa{background:#0d4750;border-radius:22px;padding:20px;max-width:520px;width:100%;margin:auto}
 .botao{display:block;width:100%;margin:10px 0;padding:14px;border:0;border-radius:14px;background:#1faa59;color:#fff;font-weight:800}
@@ -85,7 +138,7 @@ canvas.qr{display:block;margin:12px auto;background:#fff;border-radius:14px;max-
 .chips-entrou{display:flex;flex-wrap:wrap;gap:6px}.chip-entrou{background:#083039;border-radius:99px;padding:6px 10px;font-weight:700}
 .abas{display:flex;gap:6px}.abas button{flex:1;padding:11px;border:0;border-radius:12px;background:#083039;color:#bfe8ec;font-weight:800}
 .abas button.ativa{background:#ffd23e;color:#4a2408}
-.como-corpo{max-height:58vh;overflow:auto;line-height:1.45}
+.como-corpo{max-height:58vh;overflow:auto;overscroll-behavior:contain;line-height:1.45}
 .passo{display:flex;gap:10px;background:#083039;border-radius:14px;padding:10px;margin:8px 0}
 .passo p{margin:3px 0;color:#d8f2f4}.passo-n{flex:none;width:30px;height:30px;border-radius:50%;background:#ffd23e;color:#4a2408;font-weight:900;display:flex;align-items:center;justify-content:center}
 #toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,80px);background:#123;color:#fff;padding:13px 18px;border-radius:14px;z-index:80;transition:.25s;max-width:92vw;text-align:center;font-weight:700}
@@ -93,5 +146,9 @@ canvas.qr{display:block;margin:12px auto;background:#fff;border-radius:14px;max-
 #vire{display:none;position:fixed;inset:0;z-index:100;background:#0b3b42;text-align:center;padding:18vh 28px}
 body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animation:gira 1.6s infinite}
 @keyframes gira{50%{transform:rotate(90deg)}}
-@media(min-width:700px){.tela{max-width:680px}.mao .carta{width:88px}.bando .carta{width:104px}}
-@media(prefers-reduced-motion:reduce){.sua-vez,.vire-celular-icone{animation:none}}
+@media(min-width:700px){.tela{max-width:680px}.mao .carta{width:min(88px,12svh)}.bando .carta{width:min(104px,16svh)}}
+@media(max-height:760px){.bando .carta{width:min(62px,13svh)}.frente .carta{width:min(44px,9svh)}
+ .mao{padding-top:10px}.mao .carta{width:min(54px,13vw,10.5svh)}
+ .btn-jogar{padding:9px;font-size:18px}.frente-legenda{font-size:11.5px;margin-top:5px}
+ .pinguim-logo{height:min(110px,16svh)}}
+@media(prefers-reduced-motion:reduce){.sua-vez,.vire-celular-icone,.frente .carta.dica{animation:none}}

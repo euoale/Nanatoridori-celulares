@@ -2,7 +2,7 @@
    código 3 letras/QR. Regras folheto MeepleBR (link do Alexandre):
    básico 3-6, duelo 2, pontos opcional. Mão nunca reorganiza. */
 (function(global){'use strict';
-var VERSAO_ATUAL=7,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=8,PROTO=1,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414' },
@@ -1092,9 +1092,12 @@ function openModal(html,classe){$modal.innerHTML='<div class="modal-caixa">'+htm
 function closeModal(){$modal.className='modal';$modal.innerHTML='';ui.qrAberto=false;}
 function cartasImg(){return global.NANATORIDORI_CARTAS||{};}
 function cartaHtml(card,opts){opts=opts||{};
- var src=card?cartasImg()[String(card.value)]:cartasImg().verso;
- return '<span class="carta '+(opts.classe||'')+'" '+(opts.attrs||'')+'>'+
-  '<img src="'+src+'" alt="'+(card?('Carta '+card.value):'Verso')+'" draggable="false"></span>';}
+ if(!card)return '<span class="carta verso-carta '+(opts.classe||'')+'" '+(opts.attrs||'')+'>'+
+  '<span class="verso"><span class="verso-pontos">●●●●●●●</span>'+
+  '<img src="'+cartasImg().pinguim+'" alt="Verso" draggable="false">'+
+  '<span class="verso-marca">NANATORIDORI</span></span></span>';
+ return '<span class="carta '+(opts.classe||'')+'" '+(opts.attrs||'')+(opts.style?' style="'+opts.style+'"':'')+'>'+
+  '<img src="'+cartasImg()[String(card.value)]+'" alt="Carta '+card.value+'" draggable="false"></span>';}
   /* ---------- nome e cor antes de entrar ---------- */
   function myName() {
     var el = document.getElementById('nome');
@@ -2442,18 +2445,19 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
     ?(minhaVez||pendenteMeu?'<span class="sua-vez">Sua vez</span>'
       :'<span>Vez de '+nomeDeHtml(atual)+'</span>')
     :'')+
-  (minhaVez&&v.active?'<button class="btn-passar" data-action="passar">PASSAR A VEZ</button>':'')+'</div>';
+  (v.phase==='playing'?'<button class="btn-passar" data-action="passar"'+
+    (minhaVez&&v.active?'':' disabled')+'>PASSAR A VEZ</button>':'')+'</div>';
  /* área de jogo */
  html+='<section class="area-jogo">';
  if(v.active){var dono=v.players.filter(function(p){return p.id===v.active.ownerId;})[0];
-  html+='<div class="bando">'+v.active.cards.map(function(c){return cartaHtml(c);}).join('')+'</div>'+
-   '<p class="bando-rotulo">'+v.active.cards.length+' × '+v.active.value+' · '+nomeDeHtml(dono)+'</p>';
+  html+='<p class="bando-rotulo">'+v.active.cards.length+' × '+v.active.value+' · '+nomeDeHtml(dono)+'</p>'+
+   '<div class="bando">'+v.active.cards.map(function(c){return cartaHtml(c);}).join('')+'</div>';
  }else html+='<p class="area-vazia">Área de jogo vazia — abra com qualquer bando</p>';
- html+='<div class="pilhas"><span class="pilha">'+cartaHtml(null)+
-  '<small>Baralho: '+v.deckCount+'</small></span>'+
+ html+='<div class="pilhas"><span class="pilha"><span class="baralho-pilha">'+cartaHtml(null)+'</span>'+
+  '<small>Baralho · '+v.deckCount+'</small></span>'+
   '<button class="pilha" data-action="descarte">'+
   (v.discard.length?cartaHtml(v.discard[v.discard.length-1]):'<span class="carta vazia"></span>')+
-  '<small>Descarte: '+v.discard.length+'</small></button></div></section>';
+  '<small>Descarte · '+v.discard.length+'</small></button></div></section>';
  if(v.phase==='roundEnd'||v.phase==='matchEnd'){
   var perdedor=v.players.filter(function(p){return p.id===v.roundLoserId;})[0];
   html+='<section class="fim"><img class="pinguim-fim" src="'+cartasImg().pinguim+'" alt="">';
@@ -2471,9 +2475,16 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
  }
  /* frente do duelo */
  if(v.duel&&v.you.front.length){
-  html+='<section class="frente"><p>Suas cartas da frente</p><div class="frente-cartas">'+
-   v.you.front.map(function(c,i){return cartaHtml(c,{classe:ui.frenteSelecionadas.indexOf(i)>=0?'sel':'',
-    attrs:'data-action="frente" data-i="'+i+'"'});}).join('')+'</div></section>';}
+  var selVal=ui.selecionadas.length?v.you.hand[ui.selecionadas[0]].value:null;
+  var dicaFrente=minhaVez&&selVal!=null&&!podeJogar(v);
+  html+='<section class="frente"><div class="frente-topo"><b>Suas cartas da frente</b>'+
+   '<span>abertas — todo mundo vê</span></div><div class="frente-cartas">'+
+   v.you.front.map(function(c,i){var sel=ui.frenteSelecionadas.indexOf(i)>=0;
+    return cartaHtml(c,{classe:sel?'sel':(dicaFrente&&c.value===selVal?'dica':''),
+    attrs:'data-action="frente" data-i="'+i+'"'});}).join('')+
+   '</div><p class="frente-legenda">'+(dicaFrente&&v.you.front.some(function(c){return c.value===selVal;})
+    ?'Toque na carta dourada pra <b>reforçar</b> o bando'
+    :'Reforçam bando do mesmo número · ao passar, você pega uma')+'</p></section>';}
  /* pendente: inserir ou descartar */
  if(pendenteMeu){
   html+='<section class="pendente"><p>'+(v.pending.kind==='collect'
@@ -2488,13 +2499,15 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
  var hand=v.you?v.you.hand:[];
  if(pendenteMeu)html+='<button class="vao" data-action="inserir" data-pos="0" aria-label="Inserir no começo">+</button>';
  hand.forEach(function(c,i){
+  var meio=(hand.length-1)/2,dist=i-meio;
   html+=cartaHtml(c,{classe:ui.selecionadas.indexOf(i)>=0?'sel':'',
-   attrs:'data-action="carta" data-i="'+i+'"'});
+   attrs:'data-action="carta" data-i="'+i+'"',
+   style:'--rot:'+(dist*2.2).toFixed(1)+'deg;--dy:'+Math.round(Math.abs(dist)*2.5)+'px;z-index:'+(ui.selecionadas.indexOf(i)>=0?30:i+1)});
   if(pendenteMeu)html+='<button class="vao" data-action="inserir" data-pos="'+(i+1)+'" aria-label="Inserir aqui">+</button>';});
  if(!hand.length)html+='<p class="mao-vazia">Sem cartas na mão 🎉</p>';
  html+='</div>';
- if(minhaVez)html+='<button class="btn-jogar'+(podeJogar(v)?' aceso':'')+
-  '" data-action="jogar">JOGAR</button>';
+ if(v.phase==='playing')html+='<button class="btn-jogar'+(minhaVez&&podeJogar(v)?' aceso':'')+
+  '" data-action="jogar"'+(minhaVez&&podeJogar(v)?'':' disabled')+'>JOGAR</button>';
  html+='</section></main>';
  $app.innerHTML=html;atualizarBolinhaStatus();}
 function render(){
@@ -2525,7 +2538,7 @@ function openComoJogar(aba){aba=aba||'regras';
    ['JOGAR','Só acende quando o bando supera o da mesa.'],
    ['PASSAR A VEZ','Compra uma carta: toque num vão + da mão para inserir, ou descarte.'],
    ['Recolher','Ao superar, escolha onde o bando anterior entra na mão, ou descarte.'],
-   ['Duelo','Toque nas cartas da frente do mesmo número para reforçar o bando.'],
+   ['Suas cartas da frente (duelo)','Ficam abertas na prateleira: todo mundo vê. Toque numa do mesmo número pra reforçar seu bando; ao passar, você pega uma delas pra mão.'],
    ['Placar e Convite','Pinguins/pontos e código/QR da sala ficam no topo.'],
    ['Tela em pé','No celular, jogue com a tela em pé. No iPad/tablet, deitado pode.']]
   .map(function(p,i){return '<div class="passo"><span class="passo-n">'+(i+1)+'</span><div><b>'+p[0]+'</b><p>'+p[1]+'</p></div></div>';}).join('')+'</div>';
@@ -2546,6 +2559,29 @@ function tocarCarta(i){var v=ui.view;if(!v||!v.you)return;
  ui.frenteSelecionadas=ui.frenteSelecionadas.filter(function(f){
   return v.you.front[f]&&sel.length&&v.you.front[f].value===hand[sel[0]].value;});
  render();}
+/* Tela fixa (checklist Pipoca v70): arrastar não move nem quica a
+   página; só rolam por dentro Como jogar, janelas e lista de quem
+   entrou. */
+var toqueRolagemY=null;
+function rolagemInternaPermitida(ev,deltaY){
+ if(ev.target&&ev.target.closest&&ev.target.closest('.jogadores-faixa'))return true;
+ var el=ev.target&&ev.target.closest?ev.target.closest('.como-corpo,.modal,.jogadores'):null;
+ while(el){
+  if(el.scrollHeight>el.clientHeight+1){
+   if(deltaY>0)return el.scrollTop>0;
+   if(deltaY<0)return el.scrollTop+el.clientHeight<el.scrollHeight-1;
+   return false;}
+  el=el.parentElement&&el.parentElement.closest?el.parentElement.closest('.como-corpo,.modal,.jogadores'):null;}
+ return false;}
+document.addEventListener('touchstart',function(ev){
+ toqueRolagemY=ev.touches&&ev.touches[0]?ev.touches[0].clientY:null;},{passive:true});
+document.addEventListener('touchmove',function(ev){
+ if(!ev.touches||!ev.touches[0]||toqueRolagemY==null)return;
+ if(!rolagemInternaPermitida(ev,ev.touches[0].clientY-toqueRolagemY))ev.preventDefault();},{passive:false});
+document.addEventListener('touchend',function(){toqueRolagemY=null;},{passive:true});
+document.addEventListener('touchcancel',function(){toqueRolagemY=null;},{passive:true});
+document.addEventListener('wheel',function(ev){
+ if(!rolagemInternaPermitida(ev,-ev.deltaY))ev.preventDefault();},{passive:false});
 document.addEventListener('click',function(ev){
  var el=ev.target.closest('[data-action]');if(!el)return;
  var a=el.getAttribute('data-action');
