@@ -174,7 +174,8 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
  backdrop-filter:blur(8px) saturate(1.15);
  box-shadow:0 24px 60px rgba(23,58,77,.45)}
 .fim h2{margin:calc(4px*var(--esc)) 0;font-size:calc(21px*var(--esc));line-height:1.2;text-shadow:0 1px 0 rgba(255,255,255,.8)}
-.fim p{margin:calc(4px*var(--esc)) 0 calc(10px*var(--esc));font-size:calc(15px*var(--esc));font-weight:700}
+/* v55: frase dos demais vencem em azul céu (opção B aprovada) */
+.fim p{margin:calc(4px*var(--esc)) 0 calc(10px*var(--esc));font-size:calc(15px*var(--esc));font-weight:700;color:#1976c9}
 .fim .btn-grande{margin:0;padding:calc(12px*var(--esc));font-size:calc(17px*var(--esc));border-radius:99px}
 .pinguim-fim{height:calc(72px*var(--esc))}.aguardando{text-align:center;color:#bfe8ec;font-weight:700}
 /* mão em leque, como no Pipoca */

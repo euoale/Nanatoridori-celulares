@@ -1,6 +1,9 @@
 # Nanatoridori celulares
 
-Versão 54 local (sem push).
+Versão 55 local (sem push).
+v55: frase “Todos os outros vencem juntos!” em azul céu
+#1976c9 (opção B da prévia preview-cor-frase-vencem
+aprovada). PROTO 2.
 v54: removido o ícone de festa de todos os lugares do jogo
 (fim de partida e mão vazia; não usar esse tipo de ícone).
 Animações pendentes das prévias: oponente recolhendo o
