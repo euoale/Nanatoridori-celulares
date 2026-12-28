@@ -1,6 +1,16 @@
 # Nanatoridori celulares
 
-Versão 53 local (sem push).
+Versão 54 local (sem push).
+v54: removido o ícone de festa de todos os lugares do jogo
+(fim de partida e mão vazia; não usar esse tipo de ícone).
+Animações pendentes das prévias: oponente recolhendo o
+anterior — as cartas saem da mesa voltando pra esquerda, uma
+a uma, na fila única e sem espera morta; contorno da vez como
+nos outros jogos — ao chegar a vez de alguém, o contorno
+dourado da tela dessa pessoa brilha duas vezes e apaga, e nas
+outras telas só a contagem de quem joga acende duas vezes
+(snapshot/redesenho não disparam, movimento reduzido suave).
+Como mexer atualizado. PROTO 2.
 v53: fluidez das animações (vídeo do Alexandre) — fila única
 de cartas (uma ação termina antes da próxima, sem clone
 removido no meio), sem esperas mortas (bando do oponente

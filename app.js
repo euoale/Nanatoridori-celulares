@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=53,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=54,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1184,7 +1184,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  corInicial:null,corInicialManual:false,qrAberto:false,conviteAberto:false,
  selecionadas:[],placarVisivel:false,descarteAberto:false,descarteAnimou:false,
  descarteSutilChave:null,descarteSutilTimer:null,descarteSutilMostrou:false,buscaCodigo:null,codigoCandidatos:null,
- ultimoEventoSeq:-1,vezDesde:0,quemContagemId:null,quemContagemAte:0,quemContagemTimer:null,
+ ultimoEventoSeq:-1,vezDesde:0,contornoVez:null,contornoVezTimer:null,quemContagemId:null,quemContagemAte:0,quemContagemTimer:null,
  perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,perdaPendente:null,
  perdaDois:null,perdaDoisTimer:null,novaRodadaTimer:null,novaRodadaChave:null,
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
@@ -1538,7 +1538,26 @@ function detectarAnimacoesOponente(antes,depois){
    discardLength:depois.discard.length,
    discardUids:uidsCartas(pendAntes.cards)});
   ui.animOponenteFila.push({tipo:'descartouAnterior',chave:chaveDesc,
-   cards:pendAntes.cards.slice(),infos:infos});}}
+   cards:pendAntes.cards.slice(),infos:infos});return;}
+ if(pendAntes&&pendAntes.kind==='collect'&&
+    pendAntes.playerId!==ui.myId&&!depois.pending&&
+    antes.active&&depois.active&&
+    uidsCartas(antes.active.cards)===uidsCartas(depois.active.cards)&&
+    depois.discard.length===antes.discard.length){
+  var antesP=antes.players.filter(function(x){
+   return x.id===pendAntes.playerId;})[0];
+  var depoisP=depois.players.filter(function(x){
+   return x.id===pendAntes.playerId;})[0];
+  if(!antesP||!depoisP||
+     depoisP.handCount!==antesP.handCount+pendAntes.cards.length)return;
+  var chaveRec=depois.round+':recolheuAnterior:'+pendAntes.playerId+
+   ':'+uidsCartas(pendAntes.cards)+':'+depoisP.handCount;
+  if(ui.animOponenteChaves[chaveRec])return;
+  ui.animOponenteChaves[chaveRec]=true;
+  var infosRec=infosCartas('.bando-anterior .carta',6);
+  if(infosRec.length!==pendAntes.cards.length)return;
+  ui.animOponenteFila.push({tipo:'recolheuAnterior',chave:chaveRec,
+   cards:pendAntes.cards.slice(),infos:infosRec});}}
 function executarAnimacoesOponente(){
  if(ui.animCartasAtiva||!ui.animOponenteFila.length)return;
  var item=ui.animOponenteFila.shift();
@@ -1590,6 +1609,23 @@ function executarAnimacoesOponente(){
    if(rotulo)rotulo.classList.remove('animando-entrada');},500);
   finalizarAnimacaoCartas(item,clones,
    760+Math.max(0,atuais.length-1)*45,alvos);return;}
+ if(item.tipo==='recolheuAnterior'){
+  item.cards.forEach(function(carta,i){
+   var info=item.infos[i];if(!info||!info.width)return;
+   var clone=cloneCartaFixa(carta,info,57+i);clones.push(clone);
+   var base=baseTransform(info);
+   clone.animate([
+    {transform:base,opacity:1},
+    {transform:'translate('+(-150*esc).toFixed(1)+'px,'+
+      (-72*esc).toFixed(1)+'px) rotate(-7deg) scale(1.08) '+base,
+     opacity:1,offset:.48},
+    {transform:'translate('+(-430*esc).toFixed(1)+'px,'+
+      (-34*esc).toFixed(1)+'px) rotate(-12deg) scale(.82) '+base,
+     opacity:0}],
+    {duration:760,delay:i*90,
+     easing:'cubic-bezier(.3,.7,.3,1)',fill:'both'});});
+  finalizarAnimacaoCartas(item,clones,
+   760+Math.max(0,item.cards.length-1)*90,[]);return;}
  if(item.tipo==='descartouAnterior'||item.tipo==='bandoDescarte'){
   var alvo=alvoPilhaDescarte();
   if(!alvo){concluirAnimacaoCartas(item,clones);return;}
@@ -1616,6 +1652,44 @@ function executarAnimacoesOponente(){
    680+Math.max(0,item.cards.length-1)*passo,alvos);return;}
  concluirAnimacaoCartas(item,clones);}
 
+/* v54: contorno da vez como nos outros jogos — ao chegar a
+   vez de alguém, na tela dessa pessoa o contorno dourado da
+   tela brilha duas vezes e apaga; nas outras, só o contorno
+   da contagem de quem está jogando acende duas vezes. Só na
+   transição real (snapshot/restaurada/redesenho não disparam)
+   e o atraso negativo continua a cena sem reiniciar. */
+function vezDaView(v){
+ if(!v||v.phase!=='playing')return null;
+ if(v.pending&&v.pending.kind!=='drawAllPass')
+  return v.pending.playerId;
+ return v.currentId;}
+function detectarContornoVez(antes,depois){
+ if(!antes||!depois||depois.phase!=='playing')return;
+ var vez=vezDaView(depois),vezAntes=vezDaView(antes);
+ if(!vez)return;
+ if(antes.phase==='playing'&&antes.round===depois.round&&
+    vezAntes===vez)return;
+ var chave=depois.round+':contorno:'+vez+':' +
+  uidsCartas(depois.active&&depois.active.cards)+':' +
+  (depois.pending?depois.pending.kind+':' +
+   uidsCartas(depois.pending.cards):'-')+':' +
+  depois.discard.length+':' +
+  depois.players.map(function(p){return p.handCount;}).join(',');
+ if(ui.contornoVez&&ui.contornoVez.chave===chave)return;
+ var duracao=movimentoReduzido()?900:1600,agora=Date.now();
+ ui.contornoVez={playerId:vez,chave:chave,inicio:agora,
+  ate:agora+duracao,duracao:duracao};
+ if(ui.contornoVezTimer)clearTimeout(ui.contornoVezTimer);
+ ui.contornoVezTimer=setTimeout(function(){
+  ui.contornoVezTimer=null;
+  if(ui.contornoVez&&ui.contornoVez.chave===chave){
+   ui.contornoVez=null;if(ui.view)render();}},duracao+60);}
+function contornoVezAtivo(playerId){
+ return !!(ui.contornoVez&&ui.contornoVez.playerId===playerId&&
+  ui.contornoVez.ate>Date.now());}
+function atrasoContornoVez(){
+ return ui.contornoVez?Math.min(ui.contornoVez.duracao,
+  Math.max(0,Date.now()-ui.contornoVez.inicio)):0;}
 function agendarNovaRodadaAutomatica(atraso){
  var v=ui.view;
  if(!v||v.phase!=='roundEnd')return;
@@ -1948,6 +2022,7 @@ function refreshView(){
   ui.view=viewFor(ui.state,ui.myId,presenceMap());
   detectarBandoDescarte(viewAnterior,ui.view);
   detectarAnimacoesOponente(viewAnterior,ui.view);
+  detectarContornoVez(viewAnterior,ui.view);
   detectarSalvaPinguim(viewAnterior,ui.view);
   detectarPerdaPinguim(viewAnterior,ui.view);
   /* partida restaurada/snapshot já em roundEnd (sem animação):
@@ -3104,9 +3179,12 @@ function contagensHtml(v){
   return p.id===ui.quemContagemId;})[0]:null;
  return '<div class="contagens-faixa">'+oponentes.map(function(p,i){
   var vez=v.currentId===p.id&&v.phase==='playing';
-  return '<button type="button" class="contagem'+(vez?' vez':'')+(p.out?' fora':'')+'"'+
+  var brilha=vez&&contornoVezAtivo(p.id);
+  return '<button type="button" class="contagem'+(vez?' vez':'')+
+   (brilha?' vez-brilha':'')+(p.out?' fora':'')+'"'+
    ' data-action="quem-contagem" data-id="'+esc(p.id)+'"'+
-   ' style="color:'+playerColorInfo(p.color,true).texto+'"'+
+   ' style="color:'+playerColorInfo(p.color,true).texto+
+   (brilha?';animation-delay:-'+atrasoContornoVez()+'ms':'')+'"'+
    ' aria-label="'+esc(p.name)+': '+p.handCount+
    (p.handCount===1?' carta':' cartas')+'">'+
    cartinhasQuantidadeHtml(p,i)+'<strong>'+p.handCount+'</strong></button>';}).join('')+
@@ -3366,7 +3444,7 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
  if(v.phase==='matchEnd'&&!animacaoPinguimRodando()){
   var ml=v.players.filter(function(p){return p.id===v.matchLoserId;})[0];
   html+='<section class="fim"><img class="pinguim-fim" src="'+cartasImg().pinguim+'" alt="">'+
-   '<h2>'+nomeDeHtml(ml)+' perdeu o último pinguim</h2><p>Todos os outros vencem juntos! 🎉</p>'+
+   '<h2>'+nomeDeHtml(ml)+' perdeu o último pinguim</h2><p>Todos os outros vencem juntos!</p>'+
    '<button class="btn-grande criar" data-action="nova-partida">Nova partida</button></section>';
  }
  /* pendente: inserir ou descartar */
@@ -3399,8 +3477,12 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
     '--rot:'+(frac*geoMao.angTotal/2).toFixed(1)+'deg;--dy:'+
     Math.round(frac*frac*14)+'px;z-index:'+
     (ui.selecionadas.indexOf(i)>=0?30:i+1)});});
- if(!hand.length)html+='<p class="mao-vazia">Sem cartas na mão 🎉</p>';
- html+='</div></section></main>';
+ if(!hand.length)html+='<p class="mao-vazia">Sem cartas na mão</p>';
+ html+='</div></section>';
+ if(contornoVezAtivo(ui.myId))
+  html+='<div class="contorno-vez" aria-hidden="true" '+
+   'style="animation-delay:-'+atrasoContornoVez()+'ms"></div>';
+ html+='</main>';
  $app.innerHTML=html;atualizarBolinhaStatus();
  if(chaveSutil)agendarDescarteSutil(chaveSutil);
  else{ui.descarteSutilChave=null;ui.descarteSutilMostrou=false;
@@ -3944,7 +4026,7 @@ function openComoJogar(aba){aba=aba||'regras';
    'Bando na mesa em leque',
    ['O rótulo diz a quantidade: 2de6 são duas cartas de 6.',
     'Seu bando fica um pouquinho inclinado pra esquerda, sem seu nome; o do oponente mostra o nome dele.',
-    'Quando o oponente joga, o bando dele <strong>surge da esquerda e para no meio</strong>; o superado fica à direita enquanto ele decide. Se ele descartar o anterior, as cartas <strong>voam uma a uma pro descarte</strong>.'])+
+    'Quando o oponente joga, o bando dele <strong>surge da esquerda e para no meio</strong>; o superado fica à direita enquanto ele decide. Se ele recolher o anterior, as cartas <strong>saem da mesa voltando pra esquerda</strong>; se descartar, <strong>voam uma a uma pro descarte</strong>. Ao chegar a vez de alguém, o <strong>contorno dourado brilha duas vezes</strong> — na tela de quem joga e na contagem dele nas outras telas.'])+
   comoPassoHtml('<span class="como-contagem-ex">'+
     '<span class="como-contagem-chip azul">'+
     '<svg class="cartas-simbolo" viewBox="0 0 24 18" aria-hidden="true">'+
