@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=30,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=31,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1087,6 +1087,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  descarteSutilChave:null,descarteSutilTimer:null,descarteSutilMostrou:false,buscaCodigo:null,codigoCandidatos:null,
  ultimoEventoSeq:-1,vezDesde:0,quemContagemId:null,quemContagemAte:0,quemContagemTimer:null,
  perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,perdaPendente:null,
+ perdaDois:null,perdaDoisTimer:null,
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
  videoAberto:false,videoBlobUrl:null,videoCarregando:null};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
@@ -1125,6 +1126,59 @@ function mostrarPerdaPinguim(info){
   (ultimo?'o último pinguim':'um pinguim')+'</div>'+
   '<div class="perda-par">'+(ultimo?'':img('perda-fica'))+
   img('perda-sai'+(ultimo?'':' menor'))+'</div>';
+ el.classList.remove('rodando');void el.offsetWidth;
+ el.classList.add('rodando');}
+
+/* Animação de perder os dois pinguins (v31, prévia aprovada):
+   diferente da de perder um, em duas fases (~5,2s), no meio da
+   tela de TODOS, na frente, sem bloco/fundo e sem bloquear o
+   toque — a mesa continua visível atrás. Fase 1: o último
+   pinguim de quem perdeu, na cor dele, balança, afunda e some
+   aos poucos soltando peninhas (o do topo da tela dele some
+   junto, ver renderMesa). Fase 2: entram pulando os pinguins
+   dos demais, cada um na sua cor e na quantidade que restou
+   (quem tem 1 mostra 1), confetes caindo e a frase dourada.
+   O nó fica fora do #app: redesenho não reinicia a cena. */
+function mostrarPerdeDois(info){
+ var el=document.getElementById('perde-dois');
+ if(!el){el=document.createElement('div');el.id='perde-dois';
+  el.setAttribute('aria-hidden','true');document.body.appendChild(el);}
+ var src=cartasImg().pinguimIcone||cartasImg().pinguim;
+ var f=playerColorInfo(info.cor).filtro||'none';
+ var total=0;
+ info.vencedores.forEach(function(p){
+  total+=Math.max(0,Math.min(2,p.penguins));});
+ /* muitos vencedores: encolhe pra caber lado a lado na tela */
+ var h=total>4?Math.floor(300/total):72,hMeio=Math.round(h*84/72);
+ var meio=total===1?0:Math.floor(total/2),venc='',pos=0;
+ info.vencedores.forEach(function(p){
+  var fp=playerColorInfo(p.cor).filtro||'none';
+  for(var i=0;i<Math.max(0,Math.min(2,p.penguins));i++){
+   venc+='<img class="dois-vencedor'+(pos===meio?' meio':'')+
+    '" src="'+src+'" style="height:calc('+(pos===meio?hMeio:h)+
+    'px*var(--esc));filter:'+fp+
+    ' drop-shadow(0 6px 8px rgba(23,58,77,.35));animation-delay:'+
+    Math.min(pos*0.14,0.7).toFixed(2)+'s" alt="">';pos++;}});
+ var penas=[[-52,-130],[-24,-70],[20,80],[50,140]].map(function(d){
+  return '<span class="dois-pena" style="--dx:calc('+d[0]+
+   'px*var(--esc));--rot:'+d[1]+'deg"></span>';}).join('');
+ var coresConfete=['#ffd23e','#ec2f8f','#1e88e5','#1faa59','#f07d12','#8e44ec'];
+ var confetes='';
+ for(var k=0;k<22;k++)
+  confetes+='<span class="dois-confete" style="left:'+(4+((k*37)%92))+
+   '%;background:'+coresConfete[k%coresConfete.length]+
+   ';animation-delay:'+((k%7)*0.09).toFixed(2)+'s"></span>';
+ el.innerHTML='<div class="dois-txt1">'+(info.eu
+   ?'Você perdeu<br>os dois pinguins'
+   :'<span style="color:'+playerColorInfo(info.cor,true).texto+'">'+
+    esc(info.nome)+'</span> perdeu<br>os dois pinguins')+'</div>'+
+  '<div class="dois-palco"><img class="dois-perdedor" src="'+src+
+  '" style="filter:'+f+
+  ' drop-shadow(0 6px 8px rgba(23,58,77,.35))" alt="">'+penas+
+  '<div class="dois-vencedores">'+venc+'</div></div>'+
+  '<div class="dois-txt2">'+(info.eu
+   ?'Os demais jogadores<br>venceram!'
+   :'Você venceu junto<br>com os demais!')+'</div>'+confetes;
  el.classList.remove('rodando');void el.offsetWidth;
  el.classList.add('rodando');}
 
@@ -1196,6 +1250,24 @@ function detectarPerdaPinguim(antes,depois){
  ui.perdaPinguimChave=chave;
  var reduzido=typeof matchMedia==='function'&&
   matchMedia('(prefers-reduced-motion: reduce)').matches;
+ /* perdeu o segundo pinguim: fim de partida tem a cena própria
+    em duas fases (v31), não a de perder um. Mesmo disparo uma
+    vez só e mesma fila (salva primeiro, acima) da v24/v28. */
+ if(depois.phase==='matchEnd'&&perdedor.penguins===0){
+  var duracaoDois=reduzido?60:5200,agoraDois=Date.now();
+  ui.perdaDois={loserId:ev.loserId,nome:perdedor.name,cor:perdedor.color,
+   eu:ev.loserId===ui.myId,antes:antesP.penguins,depois:perdedor.penguins,
+   vencedores:depois.players.filter(function(p){return p.id!==ev.loserId;})
+    .map(function(p){return {nome:p.name,cor:p.color,penguins:p.penguins};}),
+   inicio:agoraDois,ate:agoraDois+duracaoDois,duracao:duracaoDois};
+  mostrarPerdeDois(ui.perdaDois);
+  if(ui.perdaDoisTimer)clearTimeout(ui.perdaDoisTimer);
+  ui.perdaDoisTimer=setTimeout(function(){
+   ui.perdaDoisTimer=null;ui.perdaDois=null;
+   var el=document.getElementById('perde-dois');
+   if(el)el.classList.remove('rodando');
+   if(ui.view)render();},duracaoDois+60);
+  return;}
  var duracao=reduzido?60:3400,agora=Date.now();
  ui.perdaPinguim={loserId:ev.loserId,nome:perdedor.name,cor:perdedor.color,
   eu:ev.loserId===ui.myId,antes:antesP.penguins,depois:perdedor.penguins,
@@ -2747,6 +2819,17 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
   '<button class="btn-pequeno" data-action="placar">Placar</button>',v.round)+
   contagensHtml(v)+
   '<div class="linha-pinguins">'+(function(){
+   var dois=ui.perdaDois;
+   if(dois&&eu&&dois.ate>Date.now()){
+    var atrasoD=Math.max(0,(Date.now()-dois.inicio)/1000);
+    /* quem perdeu: o pinguim que restava no topo some aos
+       poucos até zerar; quem venceu: os do topo dão pulinhos
+       na fase 2 (v31, delay negativo: redesenho não reinicia) */
+    if(dois.eu)return pinguinsHtml(eu.color,dois.antes,'','topo-some-dois',
+     'animation-delay:-'+atrasoD.toFixed(3)+'s');
+    if(eu.penguins>0)return '<span class="topo-pula-wrap" '+
+     'style="animation-delay:-'+atrasoD.toFixed(3)+'s">'+
+     pinguinsHtml(eu.color,eu.penguins)+'</span>';}
    var perda=ui.perdaPinguim;
    if(perda&&perda.eu&&eu&&eu.penguins===perda.depois&&
       perda.ate>Date.now()){
@@ -3411,7 +3494,8 @@ function openComoJogar(aba){aba=aba||'regras';
    'Seus pinguins',
    ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
     'Quando alguém perde um pinguim, a animação aparece no meio da tela; se for você, o pinguim da direita do topo some aos poucos.',
-    'Quando alguém zera a mão e salva o pinguim, a animação aparece para todo mundo e os pinguins de quem salvou giram uma vez; a mesa continua normalmente.'])+
+    'Quando alguém zera a mão e salva o pinguim, a animação aparece para todo mundo e os pinguins de quem salvou giram uma vez; a mesa continua normalmente.',
+    'Se alguém perder os dois pinguins, a partida acaba: o último pinguim some soltando peninhas e os pinguins dos demais entram pulando com confetes — os demais vencem juntos.'])+
   comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
    'Menu do jogo',
    ['Toque na <strong>arte do Nanatoridori</strong>, lá em cima.',

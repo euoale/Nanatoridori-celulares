@@ -1,6 +1,19 @@
 # Nanatoridori celulares
 
-Versão 30 local (sem push).
+Versão 31 local (sem push).
+v31: animação de perder os dois pinguins (prévia aprovada),
+diferente da de perder um, em duas fases (~5,2s) no meio da
+tela de todos, na frente, sem bloco/fundo e sem bloquear o
+toque: fase 1 o último pinguim de quem perdeu, na cor dele,
+balança, afunda e some soltando peninhas ("Você perdeu os
+dois pinguins" na tela dele, nome na cor + "perdeu os dois
+pinguins" nas outras; o pinguim do topo dele some até zerar);
+fase 2 entram pulando os pinguins dos demais, cada um na sua
+cor e na quantidade que restou, confetes caindo e frase
+dourada ("Os demais jogadores venceram!" / "Você venceu junto
+com os demais!", topo de quem venceu dá pulinhos). Uma vez só
+na transição real de fim de partida, salva primeiro se
+acontecer junto; movimento reduzido respeitado.
 v30: menu do logo igual ao Pipoca (prévia aprovada): tocar na
 arte abre janela clara da copa — título, pinguins do jogo na
 cor do usuário (quantos tiver), bolinhas pra trocar de cor
