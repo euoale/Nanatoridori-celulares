@@ -1,6 +1,10 @@
 # Nanatoridori celulares
 
-Versão 40 local (sem push).
+Versão 41 local (sem push).
+v41: removido o bloco verde escuro da Rodada — fica só o
+texto “Rodada N” abaixo do menu, em azul-marinho com halo
+claro pra continuar legível sobre o fade e a árvore, sem
+fundo, borda nem sombra. PROTO 2.
 v40: topo do menu em fade (prévia preview-topo-fade
 aprovada) — barra de status e menu são um fundo só, sem
 emenda marcando onde o menu começa: a faixa do topo usa o

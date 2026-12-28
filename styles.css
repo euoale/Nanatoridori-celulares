@@ -73,7 +73,7 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
 .placar-status{display:block;color:#bfe8ec;font-weight:600;font-size:calc(13px*var(--esc-home));margin-top:3px}
 .cor-bolinha{display:inline-block;width:calc(15px*var(--esc-home));height:calc(15px*var(--esc-home));border-radius:50%;border:2px solid #fff;vertical-align:-2px;margin-right:7px}
 .cor-bolinha.grande{width:calc(30px*var(--esc-home));height:calc(30px*var(--esc-home))}
-.dentinho{align-self:center;background:linear-gradient(#1b6a78,#124e5a);color:#ffd23e;font-style:italic;font-size:calc(12px*var(--esc));padding:calc(3px*var(--esc)) calc(16px*var(--esc));border-radius:0 0 12px 12px;box-shadow:0 3px 6px #0006}
+.dentinho{align-self:center;background:transparent;color:#173a4d;font-style:italic;font-size:calc(12px*var(--esc));padding:calc(3px*var(--esc)) calc(16px*var(--esc));border:none;border-radius:0;box-shadow:none;text-shadow:0 1px 2px rgba(255,255,255,.8),0 0 8px rgba(255,255,255,.55)}
 .contagens-faixa{position:relative;display:flex;gap:calc(6px*var(--esc));justify-content:center;padding:5px 0 0}
 .contagem{display:inline-flex;align-items:center;gap:calc(5px*var(--esc));background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.5);border-radius:99px;padding:calc(2px*var(--esc)) calc(8px*var(--esc));font-size:calc(12px*var(--esc));font-weight:800;cursor:pointer}
 .cartas-simbolo{width:calc(20px*var(--esc));height:calc(15px*var(--esc));flex:none;display:block}
@@ -261,15 +261,13 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
 .status-bolinha.ruim{background:#e5392e;box-shadow:0 0 8px #e5392e}
 .status-bolinha.tentando{background:#f5c400;box-shadow:0 0 8px #f5c400}
 .status-bolinha.oculta{visibility:hidden}
-/* Rodada dentinho igual Pipoca: aba pendurada abaixo do menu */
+/* v41: Rodada sem bloco — só o texto abaixo do menu */
 .menu-superior .dentinho{position:absolute;left:50%;top:100%;transform:translateX(-50%);
  z-index:20;padding:0 calc(9px*var(--esc)) calc(2px*var(--esc));white-space:nowrap;
- background:linear-gradient(180deg,#1d4a5e,#173a4d);
- border:1px solid rgba(223,231,163,.65);border-top:none;
- border-radius:0 0 calc(8px*var(--esc)) calc(8px*var(--esc));
- box-shadow:0 2px 5px rgba(0,0,0,.4);font-size:calc(10.5px*var(--esc));
- line-height:1.35;font-weight:600;color:rgba(255,248,231,.92);
- text-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none}
+ background:transparent;border:none;border-radius:0;box-shadow:none;
+ font-size:calc(10.5px*var(--esc));line-height:1.35;font-weight:700;color:#173a4d;
+ text-shadow:0 1px 2px rgba(255,255,255,.8),0 0 8px rgba(255,255,255,.55);
+ pointer-events:none}
 .contagens-faixa{padding-top:calc(20px*var(--esc))}
 /* v20: tela inicial na árvore do verso, botões nas cores dele */
 html:has(.tela.arvore),body:has(.tela.arvore){background:linear-gradient(180deg,#e9f0b6 0%,#d7e9ab 34%,#b9dda6 68%,#9fd0a5 100%);background-color:#e9f0b6}
@@ -793,8 +791,7 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
  body.aparelho-tablet .menu-superior .dentinho{
   font-size:calc(11.5px*var(--esc));
   padding:calc(2px*var(--esc)) calc(14px*var(--esc))
-   calc(3px*var(--esc));
-  border-radius:0 0 calc(10px*var(--esc)) calc(10px*var(--esc))}
+   calc(3px*var(--esc))}
  body.aparelho-tablet .inicial-conteudo,
  body.aparelho-tablet .lobby{width:min(100%,calc(460px*var(--esc-home)));
   margin-left:auto;margin-right:auto}
