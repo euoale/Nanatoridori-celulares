@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=66,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=67,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -3159,7 +3159,7 @@ function arvoreSvgHtml(){return '<svg class="arvore-fundo" viewBox="0 0 430 748"
  '<circle cx="150" cy="218" r="70" fill="#7fc98f"/>'+
  '<circle cx="282" cy="222" r="66" fill="#4f7fa8" opacity=".55"/></g>'+
  '<g opacity=".8"><path d="M44 196 l16-26 16 26 v34 h-32z" fill="#a8d8d0"/>'+
- '<path d="M40 198 l20-32 20 32z" fill="#2c3e70"/>'+
+ '<path d="M48.5 198 l11.5-18.5 11.5 18.5z" fill="#2c3e70"/>'+
  '<rect x="55" y="206" width="10" height="14" rx="4" fill="#ffe9a3"/>'+
  '<path d="M352 262 l15-24 15 24 v32 h-30z" fill="#a8d8d0"/>'+
  '<path d="M348 264 l19-30 19 30z" fill="#2c3e70"/>'+

@@ -41,7 +41,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-w
 .nome-linha{display:flex;gap:10px;align-items:center}
 .nome-linha input,#codigo{flex:1;min-width:0;padding:calc(14px*var(--esc-home));border-radius:14px;border:2px solid #2b7f8c;background:#083039;color:#fff;font-size:calc(18px*var(--esc-home))}
 #codigo{text-transform:uppercase;letter-spacing:4px;text-align:center}
-.cor-dot{width:calc(44px*var(--esc-home));height:calc(44px*var(--esc-home));border-radius:50%;border:3px solid #fff;flex:none}
+.cor-dot{width:calc(28px*var(--esc-home));height:calc(28px*var(--esc-home));border-radius:50%;border:3px solid #fff;flex:none}
 .btn-grande{display:block;width:100%;margin:calc(10px*var(--esc-home)) 0;padding:calc(15px*var(--esc-home));border:0;border-radius:18px;font-size:calc(19px*var(--esc-home));font-weight:800;color:#fff;box-shadow:0 4px 0 #0006}
 .btn-grande small{display:block;font-size:calc(13px*var(--esc-home));font-weight:600;opacity:.9;margin-top:3px}
 .criar{background:linear-gradient(#1faa59,#147a3e)}.entrar{background:linear-gradient(#e07b24,#b3540e)}
