@@ -1,6 +1,11 @@
 # Nanatoridori celulares
 
-Versão 46 local (sem push).
+Versão 47 local (sem push).
+v47: “Sua vez”, “Vez de NOME” e as aves reduzidos em 25%
+em relação à v46 (117 na escala do celular; esperando 12px
+na mesma escala), mantendo posições relativas e
+proporcionalidade no iPad. Só a palavra “SUA VEZ” pisca; a
+ave continua parada. PROTO 2.
 v46: “Sua vez” e “Vez de NOME” reduzidos pra fonte bem menor
 acordada (156 na escala do celular, como a v43; esperando
 16px na mesma escala), com as aves nas mesmas posições
