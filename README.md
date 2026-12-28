@@ -1,6 +1,8 @@
 # Nanatoridori celulares
 
-Versão 69 local (sem push).
+Versão 70 local (sem push).
+v70: topo das letras do código da sala no convite com
+contorno completo e respiro, sem corte. PROTO 2.
 v69: amarelo e laranja opção D da prévia
 preview-amarelo-laranja — amarelo bem claro #f9e04b e
 laranja forte #ef6c00, bem diferentes no círculo, no nome,
