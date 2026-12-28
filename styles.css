@@ -739,8 +739,8 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
 #perde-dois .dois-vencedores{position:absolute;left:0;right:0;bottom:0;display:flex;
  align-items:flex-end;justify-content:center;gap:2px}
 #perde-dois .dois-vencedor{aspect-ratio:1;object-fit:contain;opacity:0}
-/* v57: frase da animação (“Os demais jogadores venceram!” /
-   “Você venceu junto com os demais!”) em azul céu opção B;
+/* v57/v60: frase da animação (“Todos os outros vencem juntos!” /
+   em 2, “NOME venceu!”) em azul céu opção B;
    a v55 tinha pintado só a frase da janela Nova partida */
 #perde-dois .dois-txt2{font-size:calc(30px*var(--esc));font-weight:900;text-align:center;
  line-height:1.12;color:#1976c9;opacity:0;margin-top:calc(6px*var(--esc));

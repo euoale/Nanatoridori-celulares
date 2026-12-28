@@ -1,6 +1,10 @@
 # Nanatoridori celulares
 
-Versão 59 local (sem push).
+Versão 60 local (sem push).
+v60: frase de vitória — “Todos os outros vencem juntos!”
+na animação e na janela Nova partida; em 2 jogadores,
+“NOME venceu!” com o nome na cor da pessoa. Como mexer
+atualizado. PROTO 2.
 v59: fim de partida — a tela do código da sala só surge depois
 que as animações dos pinguins terminam neste aparelho, mesmo se
 outra pessoa tocar Nova partida enquanto a fila ainda roda aqui

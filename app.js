@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=59,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=60,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1276,9 +1276,11 @@ function mostrarPerdeDois(info){
   '" style="filter:'+f+
   ' drop-shadow(0 6px 8px rgba(23,58,77,.35))" alt="">'+penas+
   '<div class="dois-vencedores">'+venc+'</div></div>'+
-  '<div class="dois-txt2">'+(info.eu
-   ?'Os demais jogadores<br>venceram!'
-   :'Você venceu junto<br>com os demais!')+'</div>'+confetes;
+  '<div class="dois-txt2">'+(info.vencedores.length===1
+   ?'<span style="color:'+
+    playerColorInfo(info.vencedores[0].cor,true).texto+'">'+
+    esc(info.vencedores[0].nome)+'</span> venceu!'
+   :'Todos os outros<br>vencem juntos!')+'</div>'+confetes;
  el.classList.remove('rodando');void el.offsetWidth;
  el.classList.add('rodando');}
 
@@ -3535,8 +3537,12 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
     a tela com Nova partida. */
  if(v.phase==='matchEnd'&&!animacaoPinguimRodando()){
   var ml=v.players.filter(function(p){return p.id===v.matchLoserId;})[0];
+  var vencedorUnico=v.players.length===2?
+   v.players.filter(function(p){return p.id!==v.matchLoserId;})[0]:null;
   html+='<section class="fim"><img class="pinguim-fim" src="'+cartasImg().pinguim+'" alt="">'+
-   '<h2>'+nomeDeHtml(ml)+' perdeu o último pinguim</h2><p>Todos os outros vencem juntos!</p>'+
+   '<h2>'+nomeDeHtml(ml)+' perdeu o último pinguim</h2><p>'+
+   (vencedorUnico?nomeDeHtml(vencedorUnico)+' venceu!'
+    :'Todos os outros vencem juntos!')+'</p>'+
    '<button class="btn-grande criar" data-action="nova-partida">Nova partida</button></section>';
  }
  /* pendente: inserir ou descartar */
@@ -4161,7 +4167,7 @@ function openComoJogar(aba){aba=aba||'regras';
    ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
     'Quando alguém perde um pinguim, a animação aparece acima do bando para todo mundo e a <strong>próxima rodada começa sozinha</strong> logo depois, sem botão. Se for você, o pinguim da direita do topo some aos poucos; se for outra pessoa, só o pinguim da direita do seu topo gira uma vez.',
     'Quando alguém zera a mão e salva o pinguim, um pinguim só gira uma vez no espaço acima do bando, para todo mundo ver; a mesa continua normalmente. Durante qualquer animação de pinguim, “Sua vez”/“Vez de nome” fica escondido e só aparece quando ela termina.',
-    'Se alguém perder os dois pinguins, a partida acaba: o último pinguim some soltando peninhas e os pinguins dos demais entram pulando com confetes — os demais vencem juntos. A janela de <strong>Nova partida</strong> e a tela do <strong>código da sala</strong> só aparecem depois que as animações dos pinguins terminam.'])+
+    'Se alguém perder os dois pinguins, a partida acaba: o último pinguim some soltando peninhas e os pinguins dos demais entram pulando com confetes — todos os outros vencem juntos (em 2, aparece o nome de quem venceu). A janela de <strong>Nova partida</strong> e a tela do <strong>código da sala</strong> só aparecem depois que as animações dos pinguins terminam.'])+
   comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
    'Menu do jogo',
    ['Toque na <strong>arte do Nanatoridori</strong>, lá em cima.',
