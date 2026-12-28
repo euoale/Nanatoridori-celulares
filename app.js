@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=48,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=49,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -389,8 +389,24 @@ function applyAction(s,actorId,a){
  case 'nextRound':{
   if(s.phase!=='roundEnd')return err('A rodada não acabou.');
   if(!p)return err('Jogador não está na sala.');
-  s.round++;dealRound(s,playerIndex(s,s.roundLoserId));
-  s.lastEvent={kind:'novaRodada',starterId:s.roundLoserId,round:s.round};return OK;}
+  /* v49: guardar quem perdeu ANTES de redistribuir — dealRound
+     limpa roundLoserId, e ler depois gravava starterId null no
+     evento. Estado restaurado sem roundLoserId recupera o
+     perdedor do evento fimRodada; sem nenhum dos dois, abre o
+     índice atual válido em vez de travar com currentIdx -1.
+     A redistribuição em si já era a de início: baralho novo de
+     63 embaralhado, 8 cartas cada, mesa/descarte/pendência/
+     passes/fora limpos, pinguins preservados, perdedor abre. */
+  var perdedorId=s.roundLoserId;
+  if(!findPlayer(s,perdedorId)&&s.lastEvent&&
+     s.lastEvent.kind==='fimRodada')perdedorId=s.lastEvent.loserId;
+  var starterIdx=playerIndex(s,perdedorId);
+  if(starterIdx<0){
+   starterIdx=(typeof s.currentIdx==='number'&&
+    s.currentIdx>=0&&s.currentIdx<s.players.length)?s.currentIdx:0;
+   perdedorId=s.players[starterIdx].id;}
+  s.round++;dealRound(s,starterIdx);
+  s.lastEvent={kind:'novaRodada',starterId:perdedorId,round:s.round};return OK;}
  case 'newMatch':{
   if(s.phase!=='matchEnd'&&s.phase!=='roundEnd')return err('A partida não acabou.');
   s.phase='lobby';s.round=0;s.active=null;s.pending=null;s.deck=[];s.discard=[];

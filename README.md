@@ -1,6 +1,15 @@
 # Nanatoridori celulares
 
-Versão 48 local (sem push).
+Versão 49 local (sem push).
+v49: conferida a nova rodada depois de perder um pinguim —
+ela já redistribuía como um início novo (baralho de 63
+embaralhado, 8 cartas cada, mesa/descarte/pendência limpos,
+pinguins preservados, quem perdeu abre, automática depois
+da animação e em partida restaurada). Erro corrigido: o
+evento da nova rodada gravava quem abre como null, porque
+o perdedor era lido depois de a redistribuição limpá-lo;
+estado restaurado sem o perdedor agora o recupera do
+evento de fim de rodada e nunca trava sem abridor. PROTO 2.
 v48: janela de Nova partida menor, semitransparente e no
 meio da tela, com a mesa desfocada atrás e texto legível;
 “Vez de NOME” e a ave 50% maiores que na v47 (“Sua vez”
