@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=44,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=45,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -137,6 +137,56 @@ function err(m){return{ok:false,error:m};}
     return primeiraCorLivre(counts);
   }
 
+  /* v45: uma ave do logo por usuário, sorteada sem repetir
+     enquanto houver ave livre; se um dia houver mais pessoas
+     que as 7 aves, repete a menos usada (sorteio entre as
+     menos usadas). Fica no estado replicado: todo mundo vê a
+     mesma ave para a mesma pessoa, inclusive ao reconectar. */
+  var BIRDS = ['periquito', 'pavao', 'tucano', 'flamingo',
+    'corujas', 'aguia', 'cartola'];
+  function birdValida(id) { return BIRDS.indexOf(id) >= 0; }
+  function pickBird(state) {
+    var counts = {};
+    (state.players || []).forEach(function (p) {
+      if (birdValida(p.bird)) counts[p.bird] = (counts[p.bird] || 0) + 1;
+    });
+    var menor = Infinity;
+    BIRDS.forEach(function (b) {
+      menor = Math.min(menor, counts[b] || 0);
+    });
+    var candidatas = BIRDS.filter(function (b) {
+      return (counts[b] || 0) === menor;
+    });
+    return candidatas[Math.floor(rand(state) * candidatas.length)];
+  }
+  /* Partida salva/snapshot antigo sem aves (ou com ave inválida/
+     repetida havendo ave livre): completa pelo RNG do próprio
+     estado, igual em todos os aparelhos. Quem já tem ave válida
+     mantém; repetida só fica se todas as 7 já estiverem usadas
+     e ela for das menos usadas. */
+  function ensurePlayerBirds(state) {
+    var counts = {};
+    state.players.forEach(function (p) {
+      if (birdValida(p.bird) && !counts[p.bird]) counts[p.bird] = 1;
+      else if (birdValida(p.bird) &&
+          BIRDS.every(function (b) { return counts[b]; }) &&
+          (counts[p.bird] || 0) <= Math.min.apply(null,
+            BIRDS.map(function (b) { return counts[b] || 0; }))) {
+        counts[p.bird]++;
+      } else delete p.bird;
+    });
+    state.players.forEach(function (p) {
+      if (!birdValida(p.bird)) {
+        var copia = { players: state.players,
+          rngState: state.rngState, rngExtra: state.rngExtra };
+        p.bird = pickBird(copia);
+        state.rngState = copia.rngState;
+        state.rngExtra = copia.rngExtra;
+      }
+    });
+    return state;
+  }
+
   /* ---------------- RNG com estado (persiste junto da partida) ------
    * xoshiro128** com a semente de 16 bytes guardada no estado
    * replicado (rngState + rngExtra): distribuição e sorteio saem
@@ -190,7 +240,7 @@ function err(m){return{ok:false,error:m};}
     return arr;
   }
 
-function novoJogador(id,name,color){return{id:id,name:name,color:color,hand:[],penguins:2,out:false};}
+function novoJogador(id,name,color,bird){return{id:id,name:name,color:color,bird:bird,hand:[],penguins:2,out:false};}
 function findPlayer(s,id){return s.players.filter(function(p){return p.id===id;})[0]||null;}
 function playerIndex(s,id){for(var i=0;i<s.players.length;i++)if(s.players[i].id===id)return i;return-1;}
 function currentPlayer(s){return s.players[s.currentIdx]||null;}
@@ -203,7 +253,7 @@ function createGame(name,seed,id,color){
  if(Array.isArray(seed)&&seed.length)s.rngState=seed[0]>>>0;
  else if(typeof seed==='number')s.rngState=seed>>>0;
  else s.rngState=Math.floor(Math.random()*4294967296)>>>0;
- s.players.push(novoJogador(id,String(name||'').trim().slice(0,30),pickPlayerColor(s,name,color)));
+ s.players.push(novoJogador(id,String(name||'').trim().slice(0,30),pickPlayerColor(s,name,color),pickBird(s)));
  return s;}
 function dealRound(s,starterIdx){
  var cards=[],uid=0,n,v,i;
@@ -260,7 +310,7 @@ function applyAction(s,actorId,a){
   if(!np.id||!nome)return err('Nome inválido.');
   if(findPlayer(s,np.id))return err('Você já está na sala.');
   if(s.players.length>=MAX_JOGADORES)return err('A sala já tem 6 jogadores.');
-  s.players.push(novoJogador(np.id,nome,pickPlayerColor(s,nome,np.color)));
+  s.players.push(novoJogador(np.id,nome,pickPlayerColor(s,nome,np.color),pickBird(s)));
   s.lastEvent={kind:'entrou',actorId:np.id};return OK;}
  case 'removePlayer':{
   if(s.phase!=='lobby')return err('Só antes de começar.');
@@ -360,7 +410,7 @@ function viewFor(s,playerId,presence){
   roundLoserId:s.roundLoserId,matchLoserId:s.matchLoserId,
   matchWinnerIds:s.matchWinnerIds.slice(),lastEvent:s.lastEvent,
   you:me?{id:me.id,hand:me.hand.slice()}:null,
-  players:s.players.map(function(p){return{id:p.id,name:p.name,color:p.color,
+  players:s.players.map(function(p){return{id:p.id,name:p.name,color:p.color,bird:p.bird,
    penguins:p.penguins,out:p.out,handCount:p.hand.length,
    connected:presence[p.id]!==false};})};}
 function sanitizeState(state){
@@ -379,6 +429,7 @@ function sanitizeState(state){
   if(typeof p.penguins!=='number')p.penguins=2;
   delete p.points;p.out=!!p.out;});
  ensurePlayerColors(copy);
+ ensurePlayerBirds(copy);
  if(!Array.isArray(copy.deck))copy.deck=[];
  if(!Array.isArray(copy.discard))copy.discard=[];
  if(!Array.isArray(copy.outOrder))copy.outOrder=[];
@@ -1089,6 +1140,7 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  DEFAULT_PLAYER_COLORS:DEFAULT_PLAYER_COLORS,playerColorInfo:playerColorInfo,
  pickPlayerColor:pickPlayerColor,corMigrada:corMigrada,
  assignedPlayerColors:assignedPlayerColors,ensurePlayerColors:ensurePlayerColors,
+ BIRDS:BIRDS,pickBird:pickBird,ensurePlayerBirds:ensurePlayerBirds,
  BROKERS:BROKERS,bytesToB64url:bytesToB64url,b64urlToBytes:b64urlToBytes,
  encodeInvite:encodeInvite,decodeInvite:decodeInvite,inviteUrl:inviteUrl,
  deriveTopics:deriveTopics,importRoomKey:importRoomKey,
@@ -3024,27 +3076,32 @@ function agendarDescarteSutil(chave){
   if(!el)return;ui.descarteSutilMostrou=true;
   el.classList.add('mostra','pisca-uma');
   setTimeout(function(){el.classList.remove('pisca-uma');},2100);},2000);}
-/* v43: “Sua vez”/“Vez de NOME” na letra do logo, versão bem
-   menor da prévia aprovada (156x40 na escala do celular):
-   letras altas/estreitas, degradê amarelo, contorno azul e
-   folhinha; a minha pisca com brilho dourado, a do outro não */
-function vezLogoHtml(minha,nome){
- var texto=minha?'SUA VEZ':'VEZ DE '+String(nome||'?').toUpperCase();
- var rotulo=minha?'Sua vez':'Vez de '+(nome||'?');
- return '<svg class="vez-logo '+(minha?'sua-vez':'esperando')+
-  '" viewBox="0 0 260 68" role="img" aria-label="'+esc(rotulo)+'">'+
-  '<defs><linearGradient id="vezLogoGrad" x1="0" y1="0" x2="0" y2="1">'+
-  '<stop offset="0" stop-color="#fff6c9"/>'+
-  '<stop offset=".45" stop-color="#ffd76a"/>'+
-  '<stop offset="1" stop-color="#e8a51c"/></linearGradient></defs>'+
-  '<g transform="translate(4,58) scale(1,1.32)"><text '+
-  (minha?'font-size="40"':'font-size="27" textLength="248" lengthAdjust="spacingAndGlyphs"')+
-  ' fill="url(#vezLogoGrad)" stroke="#647eab" stroke-width="2.2"'+
-  ' paint-order="stroke" stroke-linejoin="round">'+esc(texto)+'</text></g>'+
-  '<path d="M118 8 q10-9 18-3 q-3 10-14 10 q-5 0-4-7z"'+
-  ' fill="#7fc98f" stroke="#647eab" stroke-width="1.6"/>'+
-  '<path d="M120 13 q7-5 14-7" fill="none" stroke="#2f7d4f"'+
-  ' stroke-width="1.6" stroke-linecap="round"/></svg>';}
+/* v45: aves do logo nas imagens do Alexandre (prévia
+   preview-passaros-sua-vez-6 aprovada). Na minha vez, texto e
+   ave são camadas da mesma caixa 900x420 — periquito, pavão,
+   tucano, corujas e cartola em cima do Z; flamingo e águia na
+   lateral do Z — e só a palavra “SUA VEZ” pisca, a ave fica
+   parada. Esperando, “VEZ DE NOME” não pisca e a ave fica na
+   linha da escrita, colada ao nome (2px de respiro), com os
+   pés do pavão na linha e o tucano no tamanho da prévia. */
+function aveChave(ave){return BIRDS.indexOf(ave)>=0?ave:'periquito';}
+function aveImg(ave,recorte){
+ var chave=aveChave(ave);
+ var nome='ave'+chave.charAt(0).toUpperCase()+chave.slice(1)+
+  (recorte?'Recorte':'');
+ return cartasImg()[nome]||'';}
+function vezLogoHtml(minha,nome,ave){
+ if(minha)return '<span class="vez-logo sua-vez" role="img" '+
+  'aria-label="Sua vez"><img class="vez-texto" src="'+
+  (cartasImg().suaVezTexto||'')+'" alt="" draggable="false">'+
+  '<img class="vez-ave" src="'+aveImg(ave,false)+'" alt="" '+
+  'draggable="false"></span>';
+ var texto='VEZ DE '+String(nome||'?').toUpperCase();
+ return '<span class="vez-logo esperando" role="img" aria-label="'+
+  esc('Vez de '+(nome||'?'))+'" style="--vez-chars:'+texto.length+'">'+
+  '<span class="vez-esperando-txt">'+esc(texto)+'</span>'+
+  '<img class="vez-esperando-ave '+aveChave(ave)+'" src="'+
+  aveImg(ave,true)+'" alt="" draggable="false"></span>';}
 function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
  var v=viewProvisoria(vReal);
  var minhaVez=vReal.currentId===ui.myId&&vReal.phase==='playing'&&!vReal.pending;
@@ -3089,8 +3146,8 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
     return topo;}
    return pinguinsHtml(eu?eu.color:null,eu?eu.penguins:0);})()+'</div>'+
   '<div class="vez-linha">'+(v.phase==='playing'
-    ?(minhaVez||pendenteRealMeu?vezLogoHtml(true)
-      :vezLogoHtml(false,atual?atual.name:'?'))
+    ?(minhaVez||pendenteRealMeu?vezLogoHtml(true,null,eu?eu.bird:null)
+      :vezLogoHtml(false,atual?atual.name:'?',atual?atual.bird:null))
     :'')+'</div>';
  /* centro limpo: sem quadrado nem texto. Bando atual na frente
     em leque (o meu um pouquinho inclinado pra esquerda); ao

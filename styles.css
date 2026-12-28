@@ -82,11 +82,21 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
 .contagem.fora{opacity:.45}
 .quem-contagem{position:absolute;top:calc(100% + 8px*var(--esc));left:50%;transform:translate(-50%,-4px);font-size:calc(17px*var(--esc));font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.75),0 0 10px rgba(255,255,255,.65);opacity:0;pointer-events:none;transition:.22s;z-index:20;white-space:nowrap}
 .quem-contagem.on{opacity:1;transform:translate(-50%,0)}
-.vez-linha{display:flex;align-items:center;justify-content:space-between;min-height:calc(44px*var(--esc));font-size:calc(19px*var(--esc));font-weight:800;padding-top:2px}
-.vez-logo{width:calc(156px*var(--esc));max-width:62%;height:calc(40px*var(--esc));overflow:visible;flex:none;animation:pulsa 1.7s ease-in-out infinite;filter:drop-shadow(0 0 9px rgba(244,197,66,.75))}
-.vez-logo.esperando{animation:none;filter:drop-shadow(0 1px 5px rgba(255,255,255,.65))}
-.vez-logo text{font-family:Impact,"Arial Narrow Bold","Arial Narrow",sans-serif;font-weight:900;letter-spacing:1px}
-@keyframes pulsa{0%,100%{opacity:1}50%{opacity:.42}}
+/* v45: frase da vez com a ave do usuário (prévia 6 aprovada):
+   mesma altura reservada jogando/esperando pra mesa não pular;
+   só a palavra SUA VEZ pisca (1,3s), a ave fica parada */
+.vez-linha{display:flex;align-items:flex-end;justify-content:space-between;min-height:calc(104px*var(--esc));font-size:calc(19px*var(--esc));font-weight:800;padding-top:2px}
+.vez-logo{position:relative;flex:none;pointer-events:none}
+.vez-logo.sua-vez{width:calc(212px*var(--esc));max-width:72%;aspect-ratio:900/420}
+.vez-logo.sua-vez>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.vez-logo.sua-vez>.vez-texto{animation:vez-pulso 1.3s ease-in-out infinite}
+.vez-logo.sua-vez>.vez-ave{z-index:1}
+@keyframes vez-pulso{0%,100%{opacity:1}50%{opacity:.32}}
+.vez-logo.esperando{display:flex;align-items:flex-end;gap:calc(2px*var(--esc));height:calc(72px*var(--esc));max-width:100%}
+.vez-esperando-txt{position:relative;bottom:calc(4px*var(--esc));flex:none;font-family:Impact,"Arial Narrow Bold","Arial Narrow",sans-serif;font-weight:900;letter-spacing:.5px;font-size:min(calc(23px*var(--esc)),calc((100vw - calc(128px*var(--esc))) / (var(--vez-chars,17) * .52)));line-height:1;white-space:nowrap;background:linear-gradient(180deg,#fff6c9,#ffd76a 45%,#e8a51c);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1px #245b8f;filter:drop-shadow(0 2px 1px rgba(23,58,77,.35))}
+.vez-esperando-ave{position:relative;flex:none;width:auto;height:calc(54px*var(--esc));max-width:calc(88px*var(--esc));margin-bottom:calc(4px*var(--esc));object-fit:contain;object-position:left bottom}
+.vez-esperando-ave.pavao{margin-bottom:calc(-6px*var(--esc))}
+.vez-esperando-ave.tucano{height:calc(46px*var(--esc))}
 /* centro limpo (v11): sem quadrado/moldura/feltro — só o bando no meio */
 .centro-mesa{flex:1 1 auto;min-height:0;position:relative;
  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 8px calc(64px*var(--esc));text-align:center}
@@ -186,7 +196,7 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
 @media(min-width:700px){.tela{max-width:680px}}
 @media(max-height:760px){.mao{padding-top:calc(10px*var(--esc))}
 }
-@media(prefers-reduced-motion:reduce){.vez-logo,.vire-celular-icone{animation:none}
+@media(prefers-reduced-motion:reduce){.vez-logo.sua-vez>.vez-texto,.vire-celular-icone{animation:none}
  .descarte-frente,.descarte-fileira .carta.descarte-frente-carta{transition:none}}
 
 /* v14: pinguins no topo acima do Sua vez, cor do nome */
@@ -335,7 +345,7 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
    nas cartinhas sutis do Sea Salt, tocar mostra só o nome */
 @media(prefers-reduced-motion:reduce){.quem-contagem{transition:none}}
 
-/* v23: Sua vez piscava verde; v43 letra do logo bem menor */
+/* v23: Sua vez piscava verde; v43 letra do logo; v45 aves do logo */
 
 /* v24: animação de perder pinguim — meio da tela, na frente,
    sem bloco/fundo, sem bloquear o toque; o pinguim da direita

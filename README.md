@@ -1,6 +1,15 @@
 # Nanatoridori celulares
 
-Versão 44 local (sem push).
+Versão 45 local (sem push).
+v45: ave do logo por usuário (prévia
+preview-passaros-sua-vez-6 aprovada, imagens do Alexandre):
+periquito, pavão, tucano, corujas e cartola em cima do Z;
+flamingo e águia na lateral do Z. Sorteio aleatório sem
+repetir enquanto houver ave livre; com mais pessoas que as
+7 aves, repete a menos usada. Na minha vez só a palavra
+“SUA VEZ” pisca (1,3s) e a ave fica parada; esperando, a ave
+fica na linha da escrita, colada ao nome, pés do pavão na
+linha e tucano no tamanho da prévia. PROTO 2.
 v44: pavão com uma cabeça só — a arte da v42 tinha inventado
 uma segunda cabeça; restaurada a arte original exatamente
 como era, só com respiro transparente em volta (776x245),
