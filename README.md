@@ -1,6 +1,13 @@
 # Nanatoridori celulares
 
-Versão 49 local (sem push).
+Versão 50 local (sem push).
+v50: ações imediatas ao soltar — removido o tempo provisório
+de 1 segundo de jogar bando, recolher/descartar o anterior e
+guardar/descartar a comprada (comprar/passar já era imediato);
+sem desfazer arrastando de volta. Animação de salvar o pinguim
+sempre com um pinguim só, no espaço vago acima do bando
+(top 23% da prévia aprovada), e no topo só o da direita gira.
+Como mexer atualizado. PROTO 2.
 v49: conferida a nova rodada depois de perder um pinguim —
 ela já redistribuía como um início novo (baralho de 63
 embaralhado, 8 cartas cada, mesa/descarte/pendência limpos,

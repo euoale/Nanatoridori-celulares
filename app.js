@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=49,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=50,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1188,7 +1188,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,perdaPendente:null,
  perdaDois:null,perdaDoisTimer:null,novaRodadaTimer:null,novaRodadaChave:null,
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
- bandoDescarteChave:null,provisoria:null,
+ bandoDescarteChave:null,
  videoAberto:false,videoBlobUrl:null,videoCarregando:null};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
@@ -1282,12 +1282,12 @@ function mostrarPerdeDois(info){
  el.classList.remove('rodando');void el.offsetWidth;
  el.classList.add('rodando');}
 
-/* Animação de salvar o pinguim (v28, prévia aprovada): aparece
-   para TODOS quando a mão de alguém zera; quem salvou continua
-   assistindo a mesa (sem bloco, sem bloquear toque). Os pinguins
-   do topo de quem salvou giram uma vez no eixo vertical (volta
-   completa, frente e costas) e os grandes do centro também.
-   Se a pessoa só tem 1 pinguim, a animação mostra só 1. */
+/* Animação de salvar o pinguim (v28/v50, prévias aprovadas):
+   aparece para TODOS quando a mão de alguém zera; quem salvou
+   continua assistindo a mesa (sem bloco, sem bloquear toque).
+   Sempre um pinguim só, no espaço vago acima do bando, girando
+   uma vez no eixo vertical (volta completa, frente e costas);
+   no topo de quem salvou, só o da direita gira. */
 function pinguimGiroHtml(cor,classe,atraso){
  var f=playerColorInfo(cor).filtro||'none';
  var img=function(c,extra){return '<img class="'+c+'" src="'+
@@ -1300,8 +1300,7 @@ function mostrarSalvaPinguim(info){
  var el=document.getElementById('salva-pinguim');
  if(!el){el=document.createElement('div');el.id='salva-pinguim';
   el.setAttribute('aria-hidden','true');document.body.appendChild(el);}
- var qtd=Math.max(1,Math.min(2,info.penguins)),par='';
- for(var i=0;i<qtd;i++)par+=pinguimGiroHtml(info.cor,'salva-giro'+(qtd===1?' unico':''),0);
+ var par=pinguimGiroHtml(info.cor,'salva-giro unico',0);
  el.innerHTML=(info.eu?'':'<div class="salva-nome" style="color:'+
    playerColorInfo(info.cor,true).texto+'">'+esc(info.nome)+'</div>')+
   '<div class="salva-frase">'+(info.eu?'Você salvou seu pinguim!':'salvou o pinguim!')+'</div>'+
@@ -1785,8 +1784,6 @@ function refreshView(){
   var viewAnterior=ui.view;
   ui.state=ui.peer.state;
   ui.view=viewFor(ui.state,ui.myId,presenceMap());
-  if(ui.provisoria&&assinaturaProvisoria(ui.view)!==ui.provisoria.base)
-   cancelarProvisoria(false);
   detectarBandoDescarte(viewAnterior,ui.view);
   detectarSalvaPinguim(viewAnterior,ui.view);
   detectarPerdaPinguim(viewAnterior,ui.view);
@@ -1819,7 +1816,6 @@ function savedGame(){try{var raw=localStorage.getItem('nanatoridori-partida-v1')
  }catch(e){return null;}}
 function apagarPartidaSalva(){try{localStorage.removeItem('nanatoridori-partida-v1');}catch(e){}}
 function onPeerChange(state, cause) {
-    if (cause.kind === 'snapshot') cancelarProvisoria(false);
     ui.state = state;
     if (ui.relay && ui.relay.joining && cause.kind === 'snapshot') {
       decidirEntrada();
@@ -1835,68 +1831,9 @@ function onPeerChange(state, cause) {
     if (ui.view) render();
   }
 
-/* v39/v48: ação provisória só nesta tela por 1s invisível.
-   Jogar/recolher/descartar anterior e guardar/descartar a
-   comprada só replicam/persistem ao efetivar; comprar/passar
-   tocando no baralho continua valendo na hora. Arrastar as
-   cartas de volta cancela/muda; outro destino válido reinicia
-   o 1s. Oponentes só veem quando doAction roda no prazo. */
-function assinaturaProvisoria(v){
- if(!v)return '';
- var uids=function(cs){return (cs||[]).map(function(c){return c?c.uid:'-';}).join(',');};
- return [v.phase,v.round,v.currentId,
-  v.active?v.active.ownerId+'/'+v.active.value+'/'+uids(v.active.cards):'-',
-  v.pending?v.pending.playerId+'/'+v.pending.kind+'/'+uids(v.pending.cards):'-',
-  v.you?uids(v.you.hand):'-',v.discard.length,
-  v.discard.length?v.discard[v.discard.length-1].uid:'-',v.deckCount].join('|');}
-function cancelarProvisoria(renderizar){
- var p=ui.provisoria;if(!p)return;
- if(p.timer)clearTimeout(p.timer);
- ui.provisoria=null;
- if(p.kind==='jogar'&&ui.view&&ui.view.you)
-  ui.selecionadas=p.indices.filter(function(i){return i<ui.view.you.hand.length;});
- if(renderizar)render();}
-function agendarProvisoria(){
- var p=ui.provisoria;if(!p)return;
- if(p.timer)clearTimeout(p.timer);
- p.prazo=Date.now()+1000;
- p.timer=setTimeout(efetivarProvisoria,1000);}
-function iniciarProvisoria(kind,action,cards,extra){
- cancelarProvisoria(false);
- var p={kind:kind,action:action,cards:cards.slice(),timer:null,prazo:0,
-  base:assinaturaProvisoria(ui.view),position:null,indices:null};
- if(extra)Object.assign(p,extra);
- ui.provisoria=p;
- if(kind==='jogar')ui.selecionadas=[];
- agendarProvisoria();render();}
-function efetivarProvisoria(){
- var p=ui.provisoria;if(!p)return;
- if(p.timer)clearTimeout(p.timer);
- ui.provisoria=null;
- if(!doAction(p.action))render();}
-function pausarProvisoria(){
- var p=ui.provisoria;
- if(p&&p.timer){clearTimeout(p.timer);p.timer=null;}}
-function retomarProvisoria(mensagem){
- agendarProvisoria();render();
- if(mensagem)toast(mensagem);}
-function mudarProvisoria(kind,action,position){
- var p=ui.provisoria;if(!p)return;
- p.kind=kind;p.action=action;p.position=position;
- agendarProvisoria();render();}
-function viewProvisoria(v){
- var p=ui.provisoria;if(!p||!v||!v.you)return v;
- var out=Object.assign({},v);
- out.you={id:v.you.id,hand:v.you.hand.slice()};
- out.discard=v.discard.slice();out.pending=null;
- if(p.kind==='jogar'){
-  out.you.hand=out.you.hand.filter(function(_,i){return p.indices.indexOf(i)<0;});
-  out.active={ownerId:ui.myId,value:p.cards[0].value,cards:p.cards.slice()};}
- else if(p.kind==='recolher'||p.kind==='guardar-comprada'){
-  out.you.hand.splice.apply(out.you.hand,[p.position,0].concat(p.cards));}
- else if(p.kind==='descartar-anterior'||p.kind==='descartar-comprada'){
-  out.discard=out.discard.concat(p.cards);}
- return out;}
+/* v50: jogar, recolher/descartar o anterior e guardar/descartar
+   a comprada valem na hora ao soltar as cartas (sem o antigo
+   tempo provisório); comprar/passar também continua imediato. */
 function doAction(action) {
     if (!ui.peer || !ui.peer.state || !ui.peer.joined) {
       toast('Ainda sincronizando com a sala…');
@@ -2810,7 +2747,6 @@ function doAction(action) {
   }
 
 function voltarAoInicio(){
- cancelarProvisoria(false);
  cancelCodeLookup();
  if(ui.buscaCodigo)ui.buscaCodigo.cancelada=true;
  stopRelay();
@@ -2821,8 +2757,7 @@ function voltarAoInicio(){
  limparHashConvite();closeModal();renderHome();
  verificarAtualizacao(true);}
 function sairDaSala() {
-    cancelarProvisoria(false);
-    var relay = ui.relay;
+       var relay = ui.relay;
     var view = ui.view;
     var outrosPresentes = view && view.players.some(function (p) {
       return p.id !== ui.myId && p.connected;
@@ -3119,7 +3054,7 @@ function vezLogoHtml(minha,nome,ave){
   '<img class="vez-esperando-ave '+aveChave(ave)+'" src="'+
   aveImg(ave,true)+'" alt="" draggable="false"></span>';}
 function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
- var v=viewProvisoria(vReal);
+ var v=vReal;
  var minhaVez=vReal.currentId===ui.myId&&vReal.phase==='playing'&&!vReal.pending;
  var pendenteRealMeu=vReal.pending&&vReal.pending.playerId===ui.myId;
  var pendenteMeu=v.pending&&v.pending.playerId===ui.myId;
@@ -3155,11 +3090,10 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
      pinguimGiroHtml(eu.color,'topo-giro topo-gira-direita'+
       (eu.penguins>1?' menor':''),atrasoG);}
    var salva=ui.salvaPinguim;
-   if(salva&&salva.eu&&eu&&salva.ate>Date.now()){
-    var atrasoS=Math.max(0,(Date.now()-salva.inicio)/1000),topo='';
-    for(var i=0;i<eu.penguins;i++)
-     topo+=pinguimGiroHtml(eu.color,'topo-giro'+(i?' menor':''),atrasoS);
-    return topo;}
+   if(salva&&salva.eu&&eu&&eu.penguins>0&&salva.ate>Date.now()){
+    var atrasoS=Math.max(0,(Date.now()-salva.inicio)/1000);
+    return (eu.penguins>1?pinguinsHtml(eu.color,eu.penguins-1):'')+
+     pinguimGiroHtml(eu.color,'topo-giro'+(eu.penguins>1?' menor':''),atrasoS);}
    return pinguinsHtml(eu?eu.color:null,eu?eu.penguins:0);})()+'</div>'+
   '<div class="vez-linha">'+(v.phase==='playing'
     ?(minhaVez||pendenteRealMeu?vezLogoHtml(true,null,eu?eu.bird:null)
@@ -3178,7 +3112,7 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
    v.pending.cards.length:0;
   var geoBandos=geometriaBandos(v.active.cards.length,nAnterior,
    larguraTelaMesa(),alturaJanela(),
-   (v.discard.length||pendenteMeu||ui.provisoria)&&escalaAtual()>1.15
+   (v.discard.length||pendenteMeu)&&escalaAtual()>1.15
     ?88*escalaAtual():0);
   html+=rotuloBandoHtml(v.active.cards,v.active.value,dono,
    geoBandos.deslocamentoAtual)+
@@ -3187,33 +3121,22 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
    html+=bandoLequeHtml(v.pending.cards,'bando-anterior',
     'data-arrastar-anterior="1" title="Arraste pra sua mão"',
     geoBandos.anterior,'right:'+geoBandos.direitaAnterior.toFixed(1)+'px');
-  var provJogar=ui.provisoria&&ui.provisoria.kind==='jogar';
-  html+=bandoLequeHtml(v.active.cards,'bando-atual'+(bandoMeu?' meu':'')+
-   (provJogar?' provisoria':''),
-   provJogar?'data-arrastar-provisoria="jogar" title="Arraste de volta pra mão pra desfazer"':'',
+  html+=bandoLequeHtml(v.active.cards,'bando-atual'+(bandoMeu?' meu':''),'',
    geoBandos.atual,'left:calc(50% + '+
    geoBandos.deslocamentoAtual.toFixed(1)+'px)')+'</div>';}
- var podeComprar=minhaVez&&!!vReal.active&&!ui.provisoria;
+ var podeComprar=minhaVez&&!!vReal.active;
  /* descarte na região superior (v16): arrastar pra descartar é
     pra cima, longe da mão — não confunde com recolher pra mão */
- var provMao=ui.provisoria&&(ui.provisoria.kind==='recolher'||
-  ui.provisoria.kind==='guardar-comprada');
- var chaveSutil=((pendenteMeu||provMao)&&!v.discard.length)?v.round+':'+
-  (pendenteMeu?v.pending.kind:ui.provisoria.kind)+':'+
-  (pendenteMeu?v.pending.cards:ui.provisoria.cards).map(function(c){return c.value;}).join(',')+':'+
+ var chaveSutil=(pendenteMeu&&!v.discard.length)?v.round+':'+
+  v.pending.kind+':'+
+  v.pending.cards.map(function(c){return c.value;}).join(',')+':'+
   (v.active?v.active.ownerId+'/'+v.active.value+'/'+v.active.cards.length:''):null;
  html+=(v.discard.length?'<button class="pilha pilha-descarte" data-action="descarte" aria-label="Descarte">'+
    cartaHtml(v.discard[v.discard.length-1])+'</button>'
-   :((pendenteMeu||provMao)?'<span class="pilha pilha-descarte descarte-alvo'+
+   :(pendenteMeu?'<span class="pilha pilha-descarte descarte-alvo'+
      (ui.descarteSutilMostrou&&ui.descarteSutilChave===chaveSutil?' mostra':'')+
      '" aria-hidden="true">'+
      '<span class="carta descarte-vazio-rotulo">descarte</span></span>':''));
- if(ui.provisoria&&(ui.provisoria.kind==='descartar-anterior'||
-     ui.provisoria.kind==='descartar-comprada')){
-  var escP=escalaAtual();
-  html+=bandoLequeHtml(ui.provisoria.cards,'bando-provisorio-descarte',
-   'data-arrastar-provisoria="descarte" title="Arraste de volta pra desfazer"',
-   {largura:46*escP,passo:12*escP});}
  html+='<div class="pilhas"><button class="pilha baralho-btn'+(podeComprar?' pode':'')+
   '" data-action="comprar"'+(podeComprar?'':' disabled')+
   ' aria-label="Comprar do baralho"><span class="baralho-pilha" id="baralho-pilha">'+
@@ -3242,12 +3165,8 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
   alturaJanela());
  hand.forEach(function(c,i){
   var meio=(hand.length-1)/2,frac=meio?(i-meio)/meio:0;
-  var cartaProv=provMao&&i>=ui.provisoria.position&&
-   i<ui.provisoria.position+ui.provisoria.cards.length;
-  html+=cartaHtml(c,{classe:(ui.selecionadas.indexOf(i)>=0?'sel':'')+
-    (cartaProv?' provisoria':''),
-   attrs:cartaProv?'data-prov="1" data-i="'+i+'"':
-    'data-action="carta" data-i="'+i+'"',
+  html+=cartaHtml(c,{classe:(ui.selecionadas.indexOf(i)>=0?'sel':''),
+   attrs:'data-action="carta" data-i="'+i+'"',
    style:'width:'+geoMao.largura.toFixed(1)+'px;'+
     (i?'margin-left:'+(-(geoMao.largura-geoMao.passo)).toFixed(1)+'px;':'margin-left:0;')+
     '--rot:'+(frac*geoMao.angTotal/2).toFixed(1)+'deg;--dy:'+
@@ -3784,7 +3703,7 @@ function openComoJogar(aba){aba=aba||'regras';
     comoCartaHtml(4,'sel')+comoCartaHtml(4,'sel')+
     comoSetaHtml('cima')+'</span>',
    'Arraste todas pra cima',
-   ['Selecionou deslizando, <strong>arrastou todas pra mesa e soltou: jogou</strong> — vale depois de <strong>1 segundo</strong> sem contagem na tela; arraste de volta pra mão pra desfazer.',
+   ['Selecionou deslizando, <strong>arrastou todas pra mesa e soltou: jogou</strong> — vale <strong>na hora</strong>.',
     'Se não superar, o bando volta e aparece o aviso. Sem botão de jogar: é só o gesto.'])+
   comoPassoHtml('<span class="como-rotulo-ex">2<span class="de-min">de</span>6</span>'+
     '<span class="como-bando-ex">'+comoCartaHtml(6,'inclina-esq')+
@@ -3810,13 +3729,13 @@ function openComoJogar(aba){aba=aba||'regras';
    'Recolher arrastando',
    ['O bando superado fica à direita do seu, bem visível: <strong>arraste ele pra posição que quiser na mão</strong> — a marca dourada mostra onde entra.',
     'Pra descartar, arraste <strong>em direção ao descarte</strong>, em cima à direita: a direção basta, sem acertar a posição.',
-    'Recolher ou descartar vale depois de <strong>1 segundo</strong>; arraste as cartas de volta pra desfazer ou mudar.'])+
+    'Recolher ou descartar vale <strong>na hora</strong> ao soltar as cartas.'])+
   comoPassoHtml('<span class="como-passar-ex">'+
     comoCartaHtml('verso','baralho-ex')+comoSetaHtml('direita')+
     comoCartaHtml(2,'flutua')+'</span>',
    'Comprar do baralho',
    ['Passar é <strong>tocar no baralho</strong> (ele pisca de vez em quando quando dá pra comprar).',
-    'Comprar vale <strong>na hora</strong>. A carta aparece <strong>acima da sua mão</strong>: guardar ou descartar ela vale depois de <strong>1 segundo</strong>; arraste de volta pra desfazer ou mudar.',
+    'Comprar vale <strong>na hora</strong>. A carta aparece <strong>acima da sua mão</strong>: guardar ou descartar ela também vale <strong>na hora</strong>.',
     'Se <strong>todos passarem</strong>, o bando da mesa <strong>voa pro descarte</strong> e quem o jogou abre de novo.'])+
   comoPassoHtml('<span class="como-descarte-ex">'+
     comoCartaHtml(2,'leque-carta')+comoCartaHtml(5,'leque-carta')+
@@ -3829,7 +3748,7 @@ function openComoJogar(aba){aba=aba||'regras';
    'Seus pinguins',
    ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
     'Quando alguém perde um pinguim, a animação aparece no meio da tela para todo mundo e a <strong>próxima rodada começa sozinha</strong> logo depois, sem botão. Se for você, o pinguim da direita do topo some aos poucos; se for outra pessoa, só o pinguim da direita do seu topo gira uma vez.',
-    'Quando alguém zera a mão e salva o pinguim, a animação aparece para todo mundo e os pinguins de quem salvou giram uma vez; a mesa continua normalmente.',
+    'Quando alguém zera a mão e salva o pinguim, um pinguim só gira uma vez no espaço acima do bando, para todo mundo ver; a mesa continua normalmente.',
     'Se alguém perder os dois pinguins, a partida acaba: o último pinguim some soltando peninhas e os pinguins dos demais entram pulando com confetes — os demais vencem juntos.'])+
   comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
    'Menu do jogo',
@@ -3888,7 +3807,7 @@ function esconderMarcaInsercao(){
  var marca=document.getElementById('marca-insercao');
  if(marca)marca.style.display='none';}
 function sobreDescarte(x,y,dx,dy){
- var desc=document.querySelector('[data-arrastar-provisoria="descarte"],[data-action="descarte"],.descarte-alvo');
+ var desc=document.querySelector('[data-action="descarte"],.descarte-alvo');
  var rd=desc?desc.getBoundingClientRect():null;
  /* direção basta (v17): arrastar pra cima e pra direita, em
     direção ao descarte, já descarta — sem acertar a posição */
@@ -3920,23 +3839,6 @@ function selecionarDeslizando(ancora,alvo){
  ui.selecionadas=sel;pintarSelecaoMao();}
 document.addEventListener('pointerdown',function(ev){
  var v=ui.view;if(!v)return;
- if(ui.provisoria){
-  var grupo=ev.target.closest?ev.target.closest('[data-arrastar-provisoria]'):null;
-  if(grupo){ev.preventDefault();pausarProvisoria();
-   arrasto={tipo:'provisoria-grupo',el:grupo,x:ev.clientX,y:ev.clientY,
-    idx:-1,noDescarte:false,moved:false};
-   grupo.classList.add('arrastando');
-   try{grupo.setPointerCapture(ev.pointerId);}catch(e){}
-   return;}
-  var cartaProv=ev.target.closest?ev.target.closest('.mao .carta[data-prov]'):null;
-  if(cartaProv){ev.preventDefault();pausarProvisoria();
-   arrasto={tipo:'provisoria-mao',el:cartaProv,
-    els:Array.prototype.slice.call(document.querySelectorAll('.mao .carta[data-prov]')),
-    x:ev.clientX,y:ev.clientY,idx:-1,noDescarte:false,moved:false};
-   arrasto.els.forEach(function(el){el.classList.add('arrastando');});
-   try{cartaProv.setPointerCapture(ev.pointerId);}catch(e){}
-   return;}
-  return;}
  var ant=ev.target.closest?ev.target.closest('[data-arrastar-anterior]'):null;
  if(ant&&v.pending&&v.pending.kind==='collect'&&v.pending.playerId===ui.myId){
   ev.preventDefault();
@@ -3979,22 +3881,7 @@ document.addEventListener('pointermove',function(ev){
  if(Math.abs(dx)+Math.abs(dy)>8)arrasto.moved=true;
  if(!arrasto.moved)return;
  ev.preventDefault();
- if(arrasto.tipo==='provisoria-grupo'){
-  var prov=ui.provisoria;
-  arrasto.el.style.transform=prov&&prov.kind==='jogar'
-   ?'translateX(-50%) translate('+dx+'px,'+dy+'px) rotate(-4deg)'
-   :'translate('+dx+'px,'+dy+'px) rotate(6deg)';
-  if(prov&&(prov.kind==='descartar-anterior'||prov.kind==='descartar-comprada')){
-   arrasto.noDescarte=sobreDescarte(ev.clientX,ev.clientY,dx,dy);
-   arrasto.idx=arrasto.noDescarte?-1:mostrarMarcaInsercao(ev.clientX,ev.clientY);
-   if(arrasto.noDescarte)esconderMarcaInsercao();}
- }else if(arrasto.tipo==='provisoria-mao'){
-  arrasto.els.forEach(function(el){
-   el.style.transform='translate('+dx+'px,'+dy+'px) rotate(var(--rot,0deg)) translateY(var(--dy,0px))';});
-  arrasto.noDescarte=sobreDescarte(ev.clientX,ev.clientY,dx,dy);
-  arrasto.idx=arrasto.noDescarte?-1:mostrarMarcaInsercao(ev.clientX,ev.clientY);
-  if(arrasto.noDescarte)esconderMarcaInsercao();
- }else if(arrasto.tipo==='anterior'){
+ if(arrasto.tipo==='anterior'){
   arrasto.el.style.transform='translate('+dx+'px,'+dy+'px) rotate(6deg)';
   arrasto.noDescarte=sobreDescarte(ev.clientX,ev.clientY,dx,dy);
   arrasto.idx=arrasto.noDescarte?-1:mostrarMarcaInsercao(ev.clientX,ev.clientY);
@@ -4029,62 +3916,18 @@ document.addEventListener('pointerup',function(ev){
  if(!arrasto)return;
  var a=arrasto;arrasto=null;esconderMarcaInsercao();
  if(a.moved)suprimirCliqueAte=Date.now()+350;
- if(a.tipo==='provisoria-grupo'||a.tipo==='provisoria-mao'){
-  var prov=ui.provisoria;
-  if(!prov){render();return;}
-  if(!a.moved){retomarProvisoria();return;}
-  var maoEl=document.querySelector('.mao');
-  var rm=maoEl?maoEl.getBoundingClientRect():null;
-  var centroEl=document.querySelector('.centro-mesa');
-  var rc=centroEl?centroEl.getBoundingClientRect():null;
-  var dyP=ev.clientY-a.y;
-  if(prov.kind==='jogar'){
-   if((rm&&ev.clientY>rm.top-30*escalaAtual())||dyP>70){
-    cancelarProvisoria(true);}
-   else if((rc&&ev.clientY>=rc.top&&ev.clientY<=rc.bottom)||dyP<40){
-    retomarProvisoria();}
-   else retomarProvisoria('Solte na mesa ou arraste de volta pra mão.');
-   return;}
-  if(a.tipo==='provisoria-mao'){
-   if(a.noDescarte){
-    mudarProvisoria(prov.kind==='recolher'?'descartar-anterior':'descartar-comprada',
-     {type:'discardPending'},null);}
-   else if(a.idx>=0){
-    var pos=a.idx;
-    if(pos>prov.position)pos=Math.max(prov.position,pos-prov.cards.length);
-    mudarProvisoria(prov.kind,{type:'insert',position:pos},pos);}
-   else if(rm&&ev.clientY<rm.top-20*escalaAtual()){
-    cancelarProvisoria(true);}
-   else retomarProvisoria('Solte na mão ou arraste de volta pra desfazer.');
-   return;}
-  /* provisória no descarte */
-  if(a.noDescarte){retomarProvisoria();return;}
-  if(a.idx>=0){
-   mudarProvisoria(prov.kind==='descartar-anterior'?'recolher':'guardar-comprada',
-    {type:'insert',position:a.idx},a.idx);return;}
-  var areaEl=document.querySelector('.mao-area');
-  var ra=areaEl?areaEl.getBoundingClientRect():null;
-  if((rc&&ev.clientY>=rc.top&&ev.clientY<=rc.bottom)||
-     (ra&&ev.clientY>=ra.top&&ev.clientY<=ra.bottom)){
-   cancelarProvisoria(true);}
-  else retomarProvisoria('Solte no descarte ou arraste de volta pra desfazer.');
-  return;}
  if(a.tipo==='comprada'){
   if(a.moved&&a.noDescarte){
-   iniciarProvisoria('descartar-comprada',{type:'discardPending'},
-    ui.view.pending.cards);}
+   if(!doAction({type:'discardPending'}))render();}
   else if(a.moved&&a.idx>=0){
-   iniciarProvisoria('guardar-comprada',{type:'insert',position:a.idx},
-    ui.view.pending.cards,{position:a.idx});}
+   if(!doAction({type:'insert',position:a.idx}))render();}
   else render();
   return;}
  if(a.tipo==='anterior'){
   if(a.moved&&a.noDescarte){
-   iniciarProvisoria('descartar-anterior',{type:'discardPending'},
-    ui.view.pending.cards);}
+   if(!doAction({type:'discardPending'}))render();}
   else if(a.moved&&a.idx>=0){
-   iniciarProvisoria('recolher',{type:'insert',position:a.idx},
-    ui.view.pending.cards,{position:a.idx});}
+   if(!doAction({type:'insert',position:a.idx}))render();}
   else{a.el.classList.remove('arrastando');
    a.el.style.transition='transform .25s';a.el.style.transform='';
    setTimeout(function(){if(a.el)a.el.style.transition='';},280);}
@@ -4097,16 +3940,15 @@ document.addEventListener('pointerup',function(ev){
  if(soltouNaMesa){
   if(podeJogar(ui.view)){
    var indices=ui.selecionadas.slice();
-   iniciarProvisoria('jogar',{type:'play',indices:indices},
-    indices.map(function(i){return ui.view.you.hand[i];}),
-    {indices:indices});}
+   ui.selecionadas=[];
+   if(!doAction({type:'play',indices:indices})){
+    ui.selecionadas=indices;render();}}
   else{toast('Esse bando não supera o da mesa.');render();}
  }else if(a.moved){render();}
  else if(a.jaSel){tocarCarta(a.i);}});
 document.addEventListener('pointercancel',function(){
- if(!arrasto)return;var eraProv=arrasto.tipo.indexOf('provisoria')===0;
- arrasto=null;esconderMarcaInsercao();
- if(eraProv&&ui.provisoria)retomarProvisoria();else render();});
+ if(!arrasto)return;
+ arrasto=null;esconderMarcaInsercao();render();});
 /* Tela fixa (v33, igual ao Pipoca v70): arrastar pra cima/baixo
    não move nem quica a página em nenhuma tela, inclusive sobre
    botões e campos; só rolam por dentro Como jogar, janelas e
@@ -4191,7 +4033,7 @@ document.addEventListener('click',function(ev){
   case 'descarte':openDescarte();break;
   case 'fechar-descarte':fecharDescarte();break;
   case 'carta':tocarCarta(+el.getAttribute('data-i'));break;
-  case 'comprar':if(!ui.provisoria){doAction({type:'pass'});ui.selecionadas=[];}break;
+  case 'comprar':if(doAction({type:'pass'}))ui.selecionadas=[];break;
   case 'nova-partida':doAction({type:'newMatch'});break;
  }});
 $modal.addEventListener('click',function(ev){if(ev.target===$modal)closeModal();});

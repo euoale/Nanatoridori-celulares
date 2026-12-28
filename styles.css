@@ -640,12 +640,14 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
 .vire-celular-icone{font-size:0}
 .vire-celular-icone svg{width:92px;height:92px;overflow:visible}
 
-/* v28: animação de salvar o pinguim — para todos, meio da tela,
+/* v28/v50: animação de salvar o pinguim — para todos, sempre
+   um só no espaço vago acima do bando (top 23% da prévia),
    sem bloco e sem bloquear o toque; giro de 360° no eixo
-   vertical com frente e costas (volta completa, sem vai-e-volta);
-   1 pinguim só quando a pessoa só tem 1 */
+   vertical com frente e costas (volta completa, sem vai-e-volta) */
 #salva-pinguim{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;visibility:hidden;
- align-items:center;justify-content:center;pointer-events:none;opacity:0}
+ align-items:center;justify-content:flex-start;
+ padding-top:calc(var(--altura-visivel,100dvh)*0.23);
+ pointer-events:none;opacity:0}
 #salva-pinguim .salva-nome{font-size:calc(32px*var(--esc));font-weight:900;line-height:1.05;
  text-shadow:0 2px 0 rgba(255,255,255,.75),0 0 16px rgba(255,255,255,.65)}
 #salva-pinguim .salva-frase{font-size:calc(24px*var(--esc));font-weight:900;color:#173a4d;
@@ -839,15 +841,3 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
    fixed fora do #app, da mesa até a pilha, sem bloquear toque */
 .bando-voa{position:fixed;margin:0;pointer-events:none;
  transform-origin:50% 50%;box-shadow:0 10px 18px rgba(23,58,77,.45)}
-
-/* v39/v48: ação provisória só na tela de quem fez (1s invisível);
-   contorno dourado discreto e arrastável de volta pra desfazer */
-.bando-atual.provisoria{touch-action:none;cursor:grab}
-.bando-atual.provisoria .carta{pointer-events:none;outline:3px solid #ffd23e;outline-offset:2px}
-.bando-atual.provisoria.arrastando{z-index:40;filter:drop-shadow(0 14px 18px #000a);cursor:grabbing}
-.bando-provisorio-descarte{position:absolute;top:calc(8px*var(--esc));right:calc(20px*var(--esc));z-index:6;flex-wrap:nowrap;transform:rotate(6deg);transform-origin:50% 85%;touch-action:none;cursor:grab}
-.bando-provisorio-descarte .carta{pointer-events:none;outline:3px solid #ffd23e;outline-offset:2px}
-.bando-provisorio-descarte.arrastando{z-index:40;filter:drop-shadow(0 14px 18px #000a);cursor:grabbing}
-.mao .carta.provisoria{outline:3px solid #ffd23e;outline-offset:2px;box-shadow:0 0 18px #ffd23e88,0 10px 16px #000a}
-@media(max-width:900px){.bando-provisorio-descarte{top:calc(2px*var(--esc));right:calc(14px*var(--esc))}}
-body.aparelho-tablet .bando-provisorio-descarte{right:0}
