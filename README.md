@@ -1,6 +1,9 @@
 # Nanatoridori celulares
 
-Versão 31 local (sem push).
+Versão 32 local (sem push).
+v32: menu do logo semitransparente como no Pipoca (prévia
+aprovada): janela clara translúcida com desfoque, botões
+também translúcidos e véu mais leve — a mesa aparece atrás.
 v31: animação de perder os dois pinguins (prévia aprovada),
 diferente da de perder um, em duas fases (~5,2s) no meio da
 tela de todos, na frente, sem bloco/fundo e sem bloquear o
