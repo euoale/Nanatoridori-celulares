@@ -1,6 +1,10 @@
 # Nanatoridori celulares
 
-Versão 68 local (sem push).
+Versão 69 local (sem push).
+v69: amarelo e laranja opção D da prévia
+preview-amarelo-laranja — amarelo bem claro #f9e04b e
+laranja forte #ef6c00, bem diferentes no círculo, no nome,
+na contagem e nos pinguins (filtros reajustados). PROTO 2.
 v68: triângulo atrás do nome removido da tela principal;
 círculo da cor bem menor mantido. PROTO 2.
 v66: só a tela Saindo na paleta do jogo (prévia

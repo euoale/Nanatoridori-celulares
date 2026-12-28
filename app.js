@@ -2,16 +2,16 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=68,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=69,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
     { id: 'vermelho', name: 'Vermelho', hex: '#e5392e', filtro: 'hue-rotate(148deg) saturate(1.6)' },
     { id: 'azul', name: 'Azul', hex: '#1565c0', filtro: 'saturate(1.25) brightness(.92)' },
-    { id: 'amarelo', name: 'Amarelo', hex: '#c49000', filtro: 'hue-rotate(168deg) saturate(2) brightness(.9) contrast(1.12)' },
+    { id: 'amarelo', name: 'Amarelo', hex: '#f9e04b', filtro: 'hue-rotate(198deg) brightness(1.45) contrast(1.2)' },
     { id: 'verde', name: 'Verde', hex: '#0b7a43', filtro: 'hue-rotate(285deg) saturate(1.55) brightness(.82) contrast(1.1)' },
     { id: 'roxo', name: 'Roxo', hex: '#6a1fb8', filtro: 'hue-rotate(55deg) saturate(1.55) brightness(.88) contrast(1.1)' },
-    { id: 'laranja', name: 'Laranja', hex: '#f07d12', filtro: 'hue-rotate(178deg) saturate(1.7)' },
+    { id: 'laranja', name: 'Laranja', hex: '#ef6c00', filtro: 'hue-rotate(180deg) saturate(1.9) brightness(.95) contrast(1.1)' },
     { id: 'rosa', name: 'Rosa', hex: '#ec2f8f', filtro: 'hue-rotate(115deg) saturate(1.5)' }
   ];
   /* Migração da paleta antiga de 20 cores (até a v54): cada cor
@@ -1262,7 +1262,7 @@ function mostrarPerdeDois(info){
  var penas=[[-52,-130],[-24,-70],[20,80],[50,140]].map(function(d){
   return '<span class="dois-pena" style="--dx:calc('+d[0]+
    'px*var(--esc));--rot:'+d[1]+'deg"></span>';}).join('');
- var coresConfete=['#ffd23e','#ec2f8f','#1e88e5','#1faa59','#f07d12','#8e44ec'];
+ var coresConfete=['#ffd23e','#ec2f8f','#1e88e5','#1faa59','#ef6c00','#8e44ec'];
  var confetes='';
  for(var k=0;k<22;k++)
   confetes+='<span class="dois-confete" style="left:'+(4+((k*37)%92))+
