@@ -739,3 +739,53 @@ body.teclado-aberto .inicial .aviso-nome{margin:3px 0}
  .pilha-descarte{top:calc(2px*var(--esc));right:calc(14px*var(--esc))}
  .pilha-descarte .carta{width:min(calc(46px*var(--esc)),calc(var(--altura-visivel,100dvh)*0.12))}}
 @media(prefers-reduced-motion:reduce){.linha-pinguins .topo-gira-direita{animation-duration:.01s}}
+
+/* v36: iPad/tablet só em retrato e sem faixas laterais (prévia
+   aprovada). A coluna antiga parava em 680px numa tela de 820px,
+   deixando ~70px claros de cada lado e o menu contido. Agora o
+   fundo e o menu vão de ponta a ponta; o respiro lateral, a arte
+   e os botões do menu crescem na mesma escala da mesa. Inicial e
+   sala mantêm uma coluna proporcional centrada sobre o fundo
+   inteiro, pra nome/botões não esticarem. */
+body.vire-aparelho #vire{display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ padding:calc(24px + env(safe-area-inset-top)) 28px
+  calc(24px + env(safe-area-inset-bottom))}
+#vire h2{font-size:clamp(30px,calc(30px*var(--esc)),44px)}
+#vire p{font-size:clamp(17px,calc(17px*var(--esc)),24px)}
+.vire-celular-icone svg{width:clamp(92px,calc(92px*var(--esc)),132px);
+ height:clamp(92px,calc(92px*var(--esc)),132px)}
+@media(min-width:700px){
+ body.aparelho-tablet .tela{width:100%;max-width:none;
+  padding-left:calc(14px*var(--esc));
+  padding-right:calc(14px*var(--esc))}
+ body.aparelho-tablet .menu-superior{
+  margin-left:calc(-14px*var(--esc));
+  margin-right:calc(-14px*var(--esc));
+  padding:calc(8px*var(--esc) + env(safe-area-inset-top))
+   calc(18px*var(--esc)) calc(8px*var(--esc));
+  gap:calc(10px*var(--esc))}
+ body.aparelho-tablet .arte-menu{width:42vw;
+  max-width:calc(430px*var(--esc))}
+ body.aparelho-tablet .menu-superior .topo-botoes{
+  gap:calc(8px*var(--esc))}
+ body.aparelho-tablet .menu-superior .btn-pequeno{
+  font-size:calc(14px*var(--esc));
+  padding:calc(7px*var(--esc)) calc(12px*var(--esc))}
+ body.aparelho-tablet .status-bolinha{
+  width:calc(13px*var(--esc));height:calc(13px*var(--esc))}
+ body.aparelho-tablet .menu-superior .dentinho{
+  font-size:calc(11.5px*var(--esc));
+  padding:calc(2px*var(--esc)) calc(14px*var(--esc))
+   calc(3px*var(--esc));
+  border-radius:0 0 calc(10px*var(--esc)) calc(10px*var(--esc))}
+ body.aparelho-tablet .inicial-conteudo,
+ body.aparelho-tablet .lobby{width:min(100%,calc(460px*var(--esc-home)));
+  margin-left:auto;margin-right:auto}
+ body.aparelho-tablet .lobby{align-self:center}
+ body.aparelho-tablet .tela>footer{align-self:center;text-align:center}
+ body.aparelho-tablet .centro-mesa{padding-left:0;padding-right:0}
+ body.aparelho-tablet .pilhas{padding-left:0;padding-right:0}
+ body.aparelho-tablet .pilha-descarte{right:0}
+ body.aparelho-tablet .linha-pinguins{padding-left:0;padding-right:0}
+ body.aparelho-tablet .mao{padding-left:0;padding-right:0}}

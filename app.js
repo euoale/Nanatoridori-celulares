@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=35,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=36,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -686,14 +686,36 @@ function sanitizeState(state){
     };
   }
 
-  function aparelhoCelular(menorLadoTela, temToque, agente) {
+  /* v36: o jogo é em retrato também no iPad/tablet (prévia
+     aprovada). O iPadOS pode se apresentar como Macintosh; com
+     vários pontos de toque e tela grande, continua sendo iPad. */
+  function tipoAparelhoTela(menorLadoTela, temToque, agente, pontosToque) {
     var menor = Number(menorLadoTela) || 0;
-    if (menor >= 600) return false;
     var ua = String(agente || '');
-    if (/iPad|Tablet/i.test(ua)) return false;
-    if (/Android/i.test(ua) && !/Mobile/i.test(ua)) return false;
-    if (/iPhone|iPod/i.test(ua)) return true;
-    return !!temToque && menor > 0;
+    if (/iPhone|iPod/i.test(ua)) return 'celular';
+    if (/iPad/i.test(ua)) return 'ipad';
+    if (/Macintosh/i.test(ua) && Number(pontosToque) > 1 && menor >= 600)
+      return 'ipad';
+    if (/Tablet/i.test(ua) ||
+        (/Android/i.test(ua) && !/Mobile/i.test(ua))) return 'tablet';
+    if (menor >= 600) return temToque ? 'tablet' : '';
+    return temToque && menor > 0 ? 'celular' : '';
+  }
+  function aparelhoCelular(menorLadoTela, temToque, agente) {
+    return tipoAparelhoTela(menorLadoTela, temToque, agente) === 'celular';
+  }
+  function deveVirarAparelho(tipo, largura, altura) {
+    return !!tipo && Number(largura) > Number(altura);
+  }
+  /* Largura útil da coluna. No tablet ela ocupa a tela inteira
+     (sem as faixas laterais da coluna antiga de 680px); o respiro
+     lateral cresce com a mesma escala do restante da mesa. */
+  function larguraConteudoTela(largura, altura, tablet) {
+    largura = Number(largura) || 393;
+    altura = Number(altura) || 852;
+    if (largura < 700) return Math.min(largura, 520) - 28;
+    if (!tablet) return Math.min(largura, 680) - 28;
+    return largura - 28 * escalaTela(largura - 28, altura);
   }
 
   /* Geometria dos leques (v17-v19): uma escala só, proporcional
@@ -1076,6 +1098,8 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  encryptEnvelope:encryptEnvelope,decryptEnvelope:decryptEnvelope,
  makeDeduper:makeDeduper,makeSeqGuard:makeSeqGuard,
  VERSAO_ATUAL:VERSAO_ATUAL,PROTO:PROTO,aparelhoCelular:aparelhoCelular,
+ tipoAparelhoTela:tipoAparelhoTela,deveVirarAparelho:deveVirarAparelho,
+ larguraConteudoTela:larguraConteudoTela,
  geometriaBandos:geometriaBandos,geometriaMao:geometriaMao,
  escalaTela:escalaTela,
  direcaoDescarte:direcaoDescarte,
@@ -2813,8 +2837,13 @@ function larguraJanela(){return (typeof visualViewport!=='undefined'&&
  visualViewport.width)||(typeof innerWidth!=='undefined'?innerWidth:393);}
 function alturaJanela(){return (typeof visualViewport!=='undefined'&&
  visualViewport.height)||(typeof innerHeight!=='undefined'?innerHeight:852);}
-function larguraTelaMesa(){var w=larguraJanela();
- return Math.min(w,w>=700?680:520)-28;}
+function tipoAparelhoAtual(){
+ var menor=Math.min(screen.width||innerWidth,screen.height||innerHeight);
+ return tipoAparelhoTela(menor,'ontouchstart' in window,
+  navigator.userAgent,navigator.maxTouchPoints||0);}
+function larguraTelaMesa(){var tipo=tipoAparelhoAtual();
+ return larguraConteudoTela(larguraJanela(),alturaJanela(),
+  tipo==='ipad'||tipo==='tablet');}
 function escalaAtual(){return escalaTela(larguraTelaMesa(),alturaJanela());}
 function aplicarEscala(){
  /* v33: altura/largura visíveis reais (visualViewport) gravadas
@@ -3553,7 +3582,7 @@ function openComoJogar(aba){aba=aba||'regras';
   comoPassoHtml('<span class="como-telefone-ex" aria-hidden="true">'+
     '<span class="como-telefone"></span>'+comoSetaHtml('gira')+'</span>',
    'Tela em pé',
-   ['No celular, jogue com a <strong>tela em pé</strong>. No iPad/tablet, deitado pode.',
+   ['No celular e no iPad/tablet, jogue com a <strong>tela em pé</strong>: deitado, aparece o aviso pra virar de volta.',
     'A tela fica fixa no tamanho do aparelho: arrastar não move a página.']);
  openModal('<h2>Como jogar</h2><button class="btn-pequeno ver-video-como" data-action="ver-video">▶ Ver o vídeo</button><div class="abas">'+
   '<button class="'+(aba==='regras'?'ativa':'')+'" data-action="aba" data-aba="regras">Regras do jogo</button>'+
@@ -3822,12 +3851,23 @@ document.addEventListener('click',function(ev){
   case 'nova-partida':doAction({type:'newMatch'});break;
  }});
 $modal.addEventListener('click',function(ev){if(ev.target===$modal)closeModal();});
-/* celular em pé; tablet deitado pode */
+/* v36: celular, iPad e tablet só em retrato. Em paisagem o
+   aviso cobre a tela e bloqueia o jogo até voltar a ficar em pé;
+   o texto nomeia o aparelho (prévia aprovada). */
 function conferirOrientacao(){
- var menor=Math.min(screen.width||innerWidth,screen.height||innerHeight);
- var celular=aparelhoCelular(menor,'ontouchstart' in window,navigator.userAgent);
- var deitado=innerWidth>innerHeight;
- document.body.classList.toggle('vire-celular',!!(celular&&deitado));}
+ var tipo=tipoAparelhoAtual();
+ var nome=tipo==='ipad'?'iPad':tipo==='tablet'?'tablet':'celular';
+ document.body.classList.toggle('aparelho-celular',tipo==='celular');
+ document.body.classList.toggle('aparelho-ipad',tipo==='ipad');
+ document.body.classList.toggle('aparelho-tablet',
+  tipo==='ipad'||tipo==='tablet');
+ document.body.classList.toggle('aparelho-portatil',!!tipo);
+ var titulo=document.getElementById('vire-titulo');
+ var texto=document.getElementById('vire-texto');
+ if(titulo)titulo.textContent='Vire o '+nome+' de volta';
+ if(texto)texto.textContent='Pra jogar, deixe o '+nome+' em pé';
+ document.body.classList.toggle('vire-aparelho',
+  deveVirarAparelho(tipo,innerWidth,innerHeight));}
 addEventListener('resize',conferirOrientacao);
 var timerResize=null;
 function aoRedimensionar(){

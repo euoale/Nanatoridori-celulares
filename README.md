@@ -1,6 +1,18 @@
 # Nanatoridori celulares
 
-Versão 35 local (sem push).
+Versão 36 local (sem push).
+v36: iPad/tablet só em retrato (prévia aprovada) — em paisagem
+aparece "Vire o iPad de volta / Pra jogar, deixe o iPad em pé"
+(celular/tablet nomeados do mesmo jeito; iPadOS que se apresenta
+como Macintosh é reconhecido pelos pontos de toque) e o jogo fica
+bloqueado até voltar ao retrato; manifest em portrait. Laterais
+corrigidas: a coluna antiga parava em 680px numa tela de 820px e
+deixava faixas claras dos lados com o menu contido; agora fundo e
+menu vão de ponta a ponta, respiro lateral/arte/botões/dentinho
+proporcionais à largura, inicial e sala em coluna proporcional
+centrada sobre o fundo inteiro. Geometria da mesa usa a largura
+nova (iPad 820 -> 770 úteis), mão/bandos cabem e o descarte
+continua afastado. PROTO 2.
 v35: nova rodada automática — sem a tela/botão "Nova rodada":
 a animação de perder um pinguim roda para todos e, ao terminar,
 a próxima rodada começa sozinha (quem perdeu abre; todos os
@@ -77,8 +89,8 @@ v26: vídeo Como jogar embutido (1min51s, voz 8, 9 capítulos,
 setas laterais trocam de capítulo, dois toques ±10s, centro
 pausa/toca; 8 partes video-parte-1..8.js baixadas sob demanda
 com "Preparando o vídeo… X%") + aviso virar celular na paleta
-do verso com celular desenhado girando (celular deitado bloqueia,
-iPad/tablet deitado joga). Botões da tela principal menos largos
+do verso com celular desenhado girando (na época celular deitado bloqueava;
+v36 bloqueia iPad/tablet também). Botões da tela principal menos largos
 e regras de pontos removidas (tela e função) vieram na v25.
 v25: botões da tela principal na opção C aprovada (bolhas da
 copa: pílula com brilho, tons claros, texto azul-marinho;
@@ -232,7 +244,7 @@ doAction da interface chamava peer.localAction inexistente — agora
 peer.doAction. Fluxo nome+criar reproduzido em DOM (jsdom) antes/depois. Mesmo esquema Sea Salt/Pipoca:
 código de 3 letras ou QR Code, nome + cor (8 cores), estado replicado
 peer-to-peer com mensagens AES-GCM por MQTT público, partida salva,
-celular em pé (tablet deitado pode), Como jogar / Como mexer na tela.
+celular/iPad/tablet em pé (paisagem bloqueia com aviso), Como jogar / Como mexer na tela.
 
 Regras (folheto MeepleBR, sem o duelo por decisão do Alexandre):
 2–6 jogadores, 8 cartas cada também com 2, baralho de compras;
