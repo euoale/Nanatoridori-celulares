@@ -1,11 +1,11 @@
-/* Nanatoridori online v22 — P2P estado replicado, MQTT AES-GCM,
+/* Nanatoridori online v23 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=22,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=23,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
-    { id: 'preto', name: 'Preto', hex: '#141414', filtro: 'grayscale(1) brightness(.45)' },
+    { id: 'marrom', name: 'Marrom', hex: '#7a3b12', filtro: 'hue-rotate(190deg) saturate(.85) brightness(.68) contrast(1.08)' },
     { id: 'vermelho', name: 'Vermelho', hex: '#e5392e', filtro: 'hue-rotate(148deg) saturate(1.6)' },
     { id: 'azul', name: 'Azul', hex: '#1565c0', filtro: 'saturate(1.25) brightness(.92)' },
     { id: 'amarelo', name: 'Amarelo', hex: '#c49000', filtro: 'hue-rotate(168deg) saturate(2) brightness(.9) contrast(1.12)' },
@@ -20,7 +20,7 @@ function err(m){return{ok:false,error:m};}
      partida salva/snapshot, cor guardada no aparelho e aparelho
      ainda numa versão antiga entrando/trocando de cor. */
   var CORES_REMOVIDAS = {
-    'turquesa': 'verde', 'marrom': 'laranja', 'cinza': 'preto',
+    'turquesa': 'verde', 'preto': 'marrom', 'cinza': 'marrom',
     'lima': 'verde', 'magenta': 'rosa', 'azul-marinho': 'azul',
     'coral': 'vermelho', 'verde-escuro': 'verde', 'vinho': 'vermelho',
     'dourado': 'amarelo', 'lilas': 'roxo', 'ciano': 'azul'
@@ -53,8 +53,8 @@ function err(m){return{ok:false,error:m};}
         var c = PLAYER_COLORS[i];
         return { id: c.id, name: c.name, hex: c.hex, filtro: c.filtro,
           texto: claro
-            ? (c.id === 'preto' ? '#141414' : escurecer(c.hex, 0.5))
-            : (c.id === 'preto' ? '#f2f2f2' : clarear(c.hex, 0.38)) };
+            ? escurecer(c.hex, 0.5)
+            : clarear(c.hex, 0.38) };
       }
     }
     /* cor removida na v55 cai na equivalente; desconhecida: azul */

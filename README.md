@@ -1,6 +1,8 @@
 # Nanatoridori celulares
 
-Versão 22 local (v21 publicada em https://euoale.github.io/Nanatoridori-celulares/; v22 sem push).
+Versão 23 local (v22 publicada em https://euoale.github.io/Nanatoridori-celulares/; v23 sem push).
+v23: cor de usuário preta trocada por marrom (preto/cinza antigos
+migram pra marrom) e "Sua vez" piscando em verde.
 v22: cor de usuário legível sobre a árvore clara (amarelo/verde/
 roxo/azul mais fundos, nome na mesa na variante escurecida,
 pinguim com sombra de silhueta) e toast que sai sozinho

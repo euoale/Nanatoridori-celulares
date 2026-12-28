@@ -56,7 +56,7 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
 .quem-contagem{position:absolute;top:calc(100% + 8px*var(--esc));left:50%;transform:translate(-50%,-4px);font-size:calc(17px*var(--esc));font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.75),0 0 10px rgba(255,255,255,.65);opacity:0;pointer-events:none;transition:.22s;z-index:20;white-space:nowrap}
 .quem-contagem.on{opacity:1;transform:translate(-50%,0)}
 .vez-linha{display:flex;align-items:center;justify-content:space-between;min-height:calc(44px*var(--esc));font-size:calc(19px*var(--esc));font-weight:800;padding-top:2px}
-.sua-vez{color:#ff3b2f;font-size:calc(26px*var(--esc));font-weight:900;animation:pulsa 1.7s infinite;text-shadow:0 0 16px #ff3b2f99,0 0 3px #ff3b2f}
+.sua-vez{color:#0b7a43;font-size:calc(26px*var(--esc));font-weight:900;animation:pulsa 1.7s infinite;text-shadow:0 0 16px rgba(11,122,67,.55),0 0 3px #0b7a43}
 @keyframes pulsa{50%{opacity:.5}}
 /* centro limpo (v11): sem quadrado/moldura/feltro — só o bando no meio */
 .centro-mesa{flex:1 1 auto;min-height:0;position:relative;
@@ -281,7 +281,7 @@ body:has(.tela.mesa){background:#dff0b8}
 .mesa .contagem{background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.5)}
 .mesa .contagem.vez{outline-color:#d9a400}
 .mesa .vez-linha{color:#173a4d}
-.mesa .sua-vez{color:#e02b1d;text-shadow:0 0 14px rgba(255,59,47,.45)}
+.mesa .sua-vez{color:#0b7a43;text-shadow:0 0 14px rgba(11,122,67,.45)}
 .mesa .bando-rotulo{color:#173a4d;text-shadow:0 1px 0 rgba(255,255,255,.65)}
 .mesa .pilha{color:#173a4d}
 .mesa .pilha small{text-shadow:0 1px 0 rgba(255,255,255,.65)}
@@ -291,3 +291,5 @@ body:has(.tela.mesa){background:#dff0b8}
 /* v22: cor de usuário legível sobre a árvore clara; quantidade
    nas cartinhas sutis do Sea Salt, tocar mostra só o nome */
 @media(prefers-reduced-motion:reduce){.quem-contagem{transition:none}}
+
+/* v23: preto de usuário virou marrom; Sua vez pisca verde */
