@@ -1,6 +1,11 @@
 # Nanatoridori celulares
 
-Versão 56 local (sem push).
+Versão 57 local (sem push).
+v57: frase da animação “Os demais jogadores venceram!”/
+“Você venceu junto com os demais!” em azul céu #1976c9
+(opção B); a v55 tinha pintado só a frase da janela
+Nova partida, por isso a da animação seguia dourada escura.
+PROTO 2.
 v56: “Sua vez”/“Vez de NOME” fica escondido durante qualquer
 animação/fila de pinguins e só aparece quando ela termina
 (a linha mantém a altura, sem pulo de layout). Como mexer
