@@ -289,7 +289,7 @@ body:has(.tela.mesa){background:#dff0b8}
    nas cartinhas sutis do Sea Salt, tocar mostra só o nome */
 @media(prefers-reduced-motion:reduce){.quem-contagem{transition:none}}
 
-/* v23: preto de usuário virou marrom; Sua vez pisca verde */
+/* v23: Sua vez pisca verde (cor marrom virou cinza claro na v29) */
 
 /* v24: animação de perder pinguim — meio da tela, na frente,
    sem bloco/fundo, sem bloquear o toque; o pinguim da direita

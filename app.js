@@ -1,11 +1,11 @@
-/* Nanatoridori online v23 — P2P estado replicado, MQTT AES-GCM,
+/* Nanatoridori online v29 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=28,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=29,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
-    { id: 'marrom', name: 'Marrom', hex: '#7a3b12', filtro: 'hue-rotate(190deg) saturate(.85) brightness(.68) contrast(1.08)' },
+    { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
     { id: 'vermelho', name: 'Vermelho', hex: '#e5392e', filtro: 'hue-rotate(148deg) saturate(1.6)' },
     { id: 'azul', name: 'Azul', hex: '#1565c0', filtro: 'saturate(1.25) brightness(.92)' },
     { id: 'amarelo', name: 'Amarelo', hex: '#c49000', filtro: 'hue-rotate(168deg) saturate(2) brightness(.9) contrast(1.12)' },
@@ -20,7 +20,8 @@ function err(m){return{ok:false,error:m};}
      partida salva/snapshot, cor guardada no aparelho e aparelho
      ainda numa versão antiga entrando/trocando de cor. */
   var CORES_REMOVIDAS = {
-    'turquesa': 'verde', 'preto': 'marrom', 'cinza': 'marrom',
+    'turquesa': 'verde', 'preto': 'cinza-claro', 'cinza': 'cinza-claro',
+    'marrom': 'cinza-claro',
     'lima': 'verde', 'magenta': 'rosa', 'azul-marinho': 'azul',
     'coral': 'vermelho', 'verde-escuro': 'verde', 'vinho': 'vermelho',
     'dourado': 'amarelo', 'lilas': 'roxo', 'ciano': 'azul'
@@ -1119,7 +1120,7 @@ function mostrarPerdaPinguim(info){
   '" style="filter:'+f+' drop-shadow(0 6px 8px rgba(23,58,77,.45))" alt="">';};
  var ultimo=info.depois===0;
  el.innerHTML=(info.eu?'':'<div class="perda-nome" style="color:'+
-   playerColorInfo(info.cor).hex+'">'+esc(info.nome)+'</div>')+
+   playerColorInfo(info.cor,true).texto+'">'+esc(info.nome)+'</div>')+
   '<div class="perda-frase">'+(info.eu?'Você perdeu ':'perdeu ')+
   (ultimo?'o último pinguim':'um pinguim')+'</div>'+
   '<div class="perda-par">'+(ultimo?'':img('perda-fica'))+
@@ -1148,7 +1149,7 @@ function mostrarSalvaPinguim(info){
  var qtd=Math.max(1,Math.min(2,info.penguins)),par='';
  for(var i=0;i<qtd;i++)par+=pinguimGiroHtml(info.cor,'salva-giro'+(qtd===1?' unico':''),0);
  el.innerHTML=(info.eu?'':'<div class="salva-nome" style="color:'+
-   playerColorInfo(info.cor).hex+'">'+esc(info.nome)+'</div>')+
+   playerColorInfo(info.cor,true).texto+'">'+esc(info.nome)+'</div>')+
   '<div class="salva-frase">'+(info.eu?'Você salvou seu pinguim!':'salvou o pinguim!')+'</div>'+
   '<div class="salva-par">'+par+'</div>';
  el.classList.remove('rodando');void el.offsetWidth;
@@ -2646,19 +2647,19 @@ function contagensHtml(v){
   var vez=v.currentId===p.id&&v.phase==='playing';
   return '<button type="button" class="contagem'+(vez?' vez':'')+(p.out?' fora':'')+'"'+
    ' data-action="quem-contagem" data-id="'+esc(p.id)+'"'+
-   ' style="color:'+playerColorInfo(p.color).hex+'"'+
+   ' style="color:'+playerColorInfo(p.color,true).texto+'"'+
    ' aria-label="'+esc(p.name)+': '+p.handCount+
    (p.handCount===1?' carta':' cartas')+'">'+
    cartinhasQuantidadeHtml(p,i)+'<strong>'+p.handCount+'</strong></button>';}).join('')+
   '<span id="quem-contagem" class="quem-contagem'+(quem?' on':'')+'"'+
-  (quem?' style="color:'+playerColorInfo(quem.color).hex+'"':'')+'>'+
+  (quem?' style="color:'+playerColorInfo(quem.color,true).texto+'"':'')+'>'+
   (quem?esc(quem.name):'')+'</span></div>';}
 function mostrarQuemContagem(id){
  var v=ui.view;if(!v)return;
  var p=v.players.filter(function(x){return x.id===id;})[0];if(!p)return;
  ui.quemContagemId=p.id;ui.quemContagemAte=Date.now()+2600;
  var el=document.getElementById('quem-contagem');
- if(el){el.textContent=p.name;el.style.color=playerColorInfo(p.color).hex;
+ if(el){el.textContent=p.name;el.style.color=playerColorInfo(p.color,true).texto;
   el.classList.add('on');}
  if(ui.quemContagemTimer)clearTimeout(ui.quemContagemTimer);
  ui.quemContagemTimer=setTimeout(function(){

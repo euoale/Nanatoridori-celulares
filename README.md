@@ -1,6 +1,10 @@
 # Nanatoridori celulares
 
-Versão 27 local (sem push).
+Versão 29 local (sem push).
+v29: cor de jogador marrom trocada por cinza claro #9aa3ad
+(pinguim em grayscale claro; nome/contagem na variante
+escurecida #4d5257 pra ler sobre a árvore clara; marrom,
+preto e cinza antigos migram pra cinza claro).
 v28: ícone de fundo verde da prévia aprovada (verde-claro do
 verso oficial #dee9a3 → #aed79e; favicon 64, apple-touch 180,
 manifest 192/512, icon.svg e tema/fundo do manifest verdes;
