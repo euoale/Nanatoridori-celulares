@@ -1,6 +1,13 @@
 # Nanatoridori celulares
 
-Versão 17 local (v16 publicada em https://euoale.github.io/Nanatoridori-celulares/; v17 sem push).
+Versão 18 local (v17 publicada em https://euoale.github.io/Nanatoridori-celulares/; v18 sem push).
+v18: prévias aprovadas — bando superado à direita e um pouco
+acima, com boa parte visível (só um pedacinho do canto inferior
+esquerdo tampado pelo bando novo); minha carta jogada um
+pouquinho inclinada pra esquerda; deslizar o dedo nas cartas
+iguais da mão seleciona mesmo fora da minha vez (arrastar pra
+cima só joga na minha vez); meu bando na mesa sem meu nome no
+rótulo (oponente mantém o nome).
 v17: prévias aprovadas — bando em leque adequado à tela sem
 sobrepor o anterior (lado a lado, anterior inclinado à direita,
 rótulo sobre o bando atual); descartar pelo movimento em direção

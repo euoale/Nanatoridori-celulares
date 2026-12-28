@@ -62,8 +62,9 @@ footer{color:#8fc3c9;font-size:13px;margin-top:auto;padding-top:10px}
 .bando{display:flex;justify-content:center;flex-wrap:wrap;z-index:2}
 .bando-wrap{position:relative;width:100%;height:min(158px,25svh)}
 .bando-atual{position:absolute;left:50%;top:6px;z-index:3;flex-wrap:nowrap;transform:translateX(-50%)}
-.bando-anterior{position:absolute;right:18px;top:18px;z-index:1;flex-wrap:nowrap;
- transform:rotate(11deg);transform-origin:50% 85%;touch-action:none;cursor:grab}
+.bando-atual.meu{transform:translateX(-50%) rotate(-4deg)}
+.bando-anterior{position:absolute;right:18px;top:-2px;z-index:1;flex-wrap:nowrap;
+ transform:rotate(6deg);transform-origin:50% 85%;touch-action:none;cursor:grab}
 .bando-anterior:active{cursor:grabbing}
 .bando-anterior .carta{pointer-events:none}
 .bando-anterior.arrastando{z-index:40;transition:none;filter:drop-shadow(0 14px 18px #000a)}

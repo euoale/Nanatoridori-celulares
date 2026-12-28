@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=17,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=18,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414', filtro: 'grayscale(1) brightness(.45)' },
@@ -701,8 +701,9 @@ function sanitizeState(state){
     return !!temToque && menor > 0;
   }
 
-  /* Geometria dos leques (v17, prévias aprovadas): bando atual
-     adequado à tela sem sobrepor o anterior; mão cabendo em
+  /* Geometria dos leques (v17/v18, prévias aprovadas): bando
+     atual adequado à tela, superado à direita com boa parte
+     visível e só um pedacinho do canto tampado; mão cabendo em
      iPhone/iPad/Android/tablet, nenhuma carta fora da tela.
      Funções puras pra testar a conta em qualquer aparelho. */
   function encaixarLeque(n,disponivel,larguraMax,sobreposicao,passoMin){
@@ -716,7 +717,7 @@ function sanitizeState(state){
     return{largura:w,passo:passo,total:w+(n-1)*passo};}
   function geometriaBandos(nAtual,nAnterior,largura,altura){
     largura=Math.max(280,largura||360);altura=altura||700;
-    var comAnterior=nAnterior>0,vao=14;
+    var comAnterior=nAnterior>0,sobreposicao=6;
     var capAtual=Math.min(comAnterior?72:84,.15*altura,
       largura>=660?104:84);
     var capAnterior=Math.min(66,.12*altura);
@@ -726,7 +727,7 @@ function sanitizeState(state){
       capAnterior,20,16).total:0;
     var dispAtual=largura-16,dispAnterior=0;
     if(comAnterior){
-      var livre=largura-8-vao;
+      var livre=largura-8+sobreposicao;
       if(precisaAtual+precisaAnterior<=livre){
         dispAtual=precisaAtual;dispAnterior=precisaAnterior;}
       else{dispAnterior=Math.max(64,Math.min(livre*.52,
@@ -736,13 +737,13 @@ function sanitizeState(state){
       comAnterior?34:22,18);
     var anterior=comAnterior?encaixarLeque(nAnterior,dispAnterior,
       capAnterior,20,16):null;
-    var grupo=atual.total+(anterior?vao+anterior.total:0);
+    var grupo=atual.total+(anterior?anterior.total-sobreposicao:0);
     var inicio=Math.max(4,(largura-grupo)/2);
     return{atual:atual,anterior:anterior,
       deslocamentoAtual:inicio+atual.total/2-largura/2,
       direitaAnterior:anterior?Math.max(4,
-        largura-(inicio+atual.total+vao+anterior.total)):0,
-      vao:vao};}
+        largura-(inicio+grupo)):0,
+      vao:-sobreposicao,sobreposicao:sobreposicao};}
   function geometriaMao(n,largura,altura){
     n=Math.max(1,n|0);largura=Math.max(280,largura||360);
     altura=altura||700;
@@ -2538,10 +2539,14 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
       :'<span>Vez de '+nomeDeHtml(atual)+'</span>')
     :'')+'</div>';
  /* centro limpo: sem quadrado nem texto. Bando atual na frente
-    em leque; ao recolher, o anterior fica em exibição atrás,
-    inclinado pra direita, pontinha tampada pelo bando novo */
+    em leque (o meu um pouquinho inclinado pra esquerda); ao
+    recolher, o superado fica à direita e um pouco acima, com
+    boa parte visível — só um pedacinho do canto inferior
+    esquerdo tampado pelo bando novo (v18) */
  html+='<section class="centro-mesa">';
  if(v.active){var dono=v.players.filter(function(p){return p.id===v.active.ownerId;})[0];
+  var bandoMeu=v.active.ownerId===ui.myId;
+  if(bandoMeu)dono=null; /* minhas cartas: sem meu nome no rótulo (v18) */
   var nAnterior=(pendenteMeu&&v.pending.kind==='collect')?
    v.pending.cards.length:0;
   var geoBandos=geometriaBandos(v.active.cards.length,nAnterior,
@@ -2553,7 +2558,7 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
    html+=bandoLequeHtml(v.pending.cards,'bando-anterior',
     'data-arrastar-anterior="1" title="Arraste pra sua mão"',
     geoBandos.anterior,'right:'+geoBandos.direitaAnterior.toFixed(1)+'px');
-  html+=bandoLequeHtml(v.active.cards,'bando-atual','',
+  html+=bandoLequeHtml(v.active.cards,'bando-atual'+(bandoMeu?' meu':''),'',
    geoBandos.atual,'left:calc(50% + '+
    geoBandos.deslocamentoAtual.toFixed(1)+'px)')+'</div>';}
  var podeComprar=minhaVez&&!!v.active;
@@ -2717,10 +2722,10 @@ function openComoJogar(aba){aba=aba||'regras';
  '<p><b>2 a 6 jogadores:</b> 8 cartas cada, também com 2 — sem cartas da frente. O resto do baralho fica para comprar ao passar.</p>'+
  '<p><b>Pontos (opcional):</b> primeiro a zerar 4, meio 2, último 0; 10+ vence.</p>';
  var mexer='<div class="passos">'+
-  [['Deslize o dedo nas cartas iguais','Deslizar sobre cartas iguais e juntas seleciona o bando; elas sobem na mão em leque.'],
+  [['Deslize o dedo nas cartas iguais','Deslizar sobre cartas iguais e juntas seleciona o bando, mesmo fora da sua vez; elas sobem na mão em leque.'],
    ['Arraste todas pra cima','Selecionou deslizando, arrastou todas pra mesa e soltou: jogou.'],
    ['Bando na mesa em leque','O rótulo diz a quantidade: 2de6 são duas cartas de 6.'],
-   ['Recolher arrastando','O bando anterior fica inclinado ao lado do seu, sem sobrepor: arraste ele pra posição que quiser na mão, ou em direção ao descarte, em cima à direita.'],
+   ['Recolher arrastando','O bando superado fica à direita do seu, bem visível: arraste ele pra posição que quiser na mão, ou em direção ao descarte, em cima à direita.'],
    ['Comprar do baralho','Passar é tocar no baralho: a carta aparece acima da sua mão, arraste ela pra posição que quiser, ou em direção ao descarte.'],
    ['Descarte em leque','O descarte fica em cima, longe da mão; antes do primeiro, ele aparece sutil piscando uma vez. Toque na pilha: as cartas abrem em leque à frente. Toque para voltar.'],
    ['Seus pinguins','Ficam no topo, na cor do seu nome. O Placar mostra os de todo mundo.'],
@@ -2819,7 +2824,7 @@ document.addEventListener('pointerdown',function(ev){
   try{comprada.setPointerCapture(ev.pointerId);}catch(e){}
   return;}
  var carta=ev.target.closest?ev.target.closest('.mao .carta[data-i]'):null;
- if(!carta||!minhaVezAgora())return;
+ if(!carta)return; /* deslizar seleciona mesmo fora da vez (v18) */
  var i=+carta.getAttribute('data-i');
  var jaSel=ui.selecionadas.indexOf(i)>=0;
  var sel=ui.selecionadas,hand=v.you?v.you.hand:[],ancora=i;
@@ -2836,6 +2841,7 @@ document.addEventListener('pointerdown',function(ev){
  if(!carta)return;
  ev.preventDefault();
  arrasto={tipo:'bando',el:carta,i:i,jaSel:jaSel,ancora:ancora,
+  podeJogar:minhaVezAgora(),
   levantou:false,x:ev.clientX,y:ev.clientY,moved:false};
  try{carta.setPointerCapture(ev.pointerId);}catch(e){}});
 document.addEventListener('pointermove',function(ev){
@@ -2845,7 +2851,7 @@ document.addEventListener('pointermove',function(ev){
  if(!arrasto.moved)return;
  ev.preventDefault();
  if(arrasto.tipo==='anterior'){
-  arrasto.el.style.transform='translate('+dx+'px,'+dy+'px) rotate(11deg)';
+  arrasto.el.style.transform='translate('+dx+'px,'+dy+'px) rotate(6deg)';
   arrasto.noDescarte=sobreDescarte(ev.clientX,ev.clientY,dx,dy);
   arrasto.idx=arrasto.noDescarte?-1:mostrarMarcaInsercao(ev.clientX,ev.clientY);
   if(arrasto.noDescarte)esconderMarcaInsercao();
@@ -2855,6 +2861,10 @@ document.addEventListener('pointermove',function(ev){
   arrasto.idx=arrasto.noDescarte?-1:mostrarMarcaInsercao(ev.clientX,ev.clientY);
   if(arrasto.noDescarte)esconderMarcaInsercao();
  }else{
+  if(!arrasto.podeJogar){ /* fora da vez: só deslizar seleciona */
+   var alvoFora=cartaMaoSobX(ev.clientX);
+   if(alvoFora>=0)selecionarDeslizando(arrasto.ancora,alvoFora);
+   return;}
   var mao=document.querySelector('.mao');
   var rm=mao?mao.getBoundingClientRect():null;
   if(!arrasto.levantou&&dy>-56&&rm&&ev.clientY>rm.top-70){
@@ -2888,7 +2898,7 @@ document.addEventListener('pointerup',function(ev){
  var dy=ev.clientY-a.y;
  var centro=document.querySelector('.centro-mesa');
  var r=centro?centro.getBoundingClientRect():null;
- var soltouNaMesa=a.moved&&(dy<-70||
+ var soltouNaMesa=a.podeJogar&&a.moved&&(dy<-70||
   (r&&ev.clientY>=r.top&&ev.clientY<=r.bottom));
  if(soltouNaMesa){
   if(podeJogar(ui.view)){doAction({type:'play',
