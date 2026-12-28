@@ -21,7 +21,13 @@ body{position:relative;touch-action:none}
 @media(display-mode:standalone),(display-mode:fullscreen),(display-mode:minimal-ui){
  #faixa-topo{display:block}}
 body.instalado #faixa-topo{display:block}
-body:has(.menu-superior) #faixa-topo{background-color:#90cc98}
+/* v40: com menu, a faixa usa o mesmo degradê do topo dele
+   (véu verde da prévia sobre o degradê horizontal), sem a
+   faixa sólida que marcava onde o menu começava */
+body:has(.menu-superior) #faixa-topo{background-color:#90cc98;
+ background-image:linear-gradient(180deg,rgba(144,204,152,.96),rgba(144,204,152,.92)),
+  linear-gradient(90deg,#b5d4a3,#90cc98 34%,#76b49e 68%,#647eab);
+ background-size:100% 100%,200% 100%}
 button{font:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}input{font:inherit;user-select:text;-webkit-user-select:text;touch-action:manipulation}
 #app{height:var(--altura-visivel,100dvh);max-height:var(--altura-visivel,100dvh);overflow:hidden}
 .tela{max-width:520px;margin:0 auto;height:var(--altura-visivel,100dvh);
@@ -225,12 +231,22 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
 /* v20: menu superior estilo Pipoca, paleta do verso oficial
    (lima #dfe7a3, verde #90cc98/#b5d4a3, teal #76b49e, azul
    #647eab); arte flexível encolhe antes dos botões, sem sobrepor */
+/* v40: topo em fade (prévia preview-topo-fade aprovada) —
+   barra de status e menu são um fundo só: o véu verde some
+   aos poucos pra baixo sobre o degradê horizontal, a máscara
+   apaga a parte de baixo pra árvore e não há sombra nem
+   emenda marcando onde o menu começa */
 .menu-superior{position:relative;z-index:30;flex:none;flex-wrap:nowrap;overflow:visible;
+ isolation:isolate;
  margin:calc(-10px - env(safe-area-inset-top)) -14px 0;padding:calc(6px*var(--esc) + env(safe-area-inset-top)) calc(10px*var(--esc)) calc(6px*var(--esc));
- background:linear-gradient(90deg,#b5d4a3,#90cc98 34%,#76b49e 68%,#647eab);
- background-size:200% 100%;animation:brilho-menu 9s ease-in-out infinite alternate;
- box-shadow:0 3px 12px rgba(0,0,0,.45)}
-@keyframes brilho-menu{from{background-position:0% 0}to{background-position:100% 0}}
+ background:transparent;box-shadow:none}
+.menu-superior::before{content:"";position:absolute;inset:0;z-index:-1;
+ pointer-events:none;
+ background:linear-gradient(180deg,rgba(144,204,152,.96) 0%,rgba(144,204,152,.72) 42%,rgba(118,180,158,.34) 74%,rgba(118,180,158,0) 100%),
+  linear-gradient(90deg,#b5d4a3,#90cc98 34%,#76b49e 68%,#647eab);
+ background-size:100% 100%,200% 100%;
+ -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.88) 42%,rgba(0,0,0,.45) 74%,transparent 100%);
+ mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.88) 42%,rgba(0,0,0,.45) 74%,transparent 100%)}
 .titulo-arte{margin-right:auto;display:flex;align-items:center;min-width:0;flex:1 1 auto;overflow:hidden;background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .arte-menu{display:block;width:min(calc(158px*var(--esc)),38vw);max-width:100%;height:auto;
  object-fit:contain;filter:drop-shadow(0 1px 1px rgba(23,58,77,.25))}

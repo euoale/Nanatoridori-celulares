@@ -1,6 +1,14 @@
 # Nanatoridori celulares
 
-Versão 39 local (sem push).
+Versão 40 local (sem push).
+v40: topo do menu em fade (prévia preview-topo-fade
+aprovada) — barra de status e menu são um fundo só, sem
+emenda marcando onde o menu começa: a faixa do topo usa o
+mesmo degradê do menu (véu verde sobre o degradê
+horizontal da paleta do verso), o menu perdeu o fundo
+sólido e a sombra, e a parte de baixo some em fade pra
+árvore da mesa. Degradê parado pra faixa e menu sempre
+combinarem; iPhone/iPad proporcionais. PROTO 2.
 v39: jogar bando, recolher/descartar o anterior e guardar/
 descartar a carta comprada só valem 2 segundos depois de
 soltar as cartas, sem contagem na tela. Nesse tempo a ação
