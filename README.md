@@ -1,6 +1,12 @@
 # Nanatoridori celulares
 
-Versão 47 local (sem push).
+Versão 48 local (sem push).
+v48: janela de Nova partida menor, semitransparente e no
+meio da tela, com a mesa desfocada atrás e texto legível;
+“Vez de NOME” e a ave 50% maiores que na v47 (“Sua vez”
+igual); bando já selecionado arrasta inteiro segurando em
+qualquer carta dele, sem encolher a seleção; ações
+provisórias valem depois de 1 segundo invisível. PROTO 2.
 v47: “Sua vez”, “Vez de NOME” e as aves reduzidos em 25%
 em relação à v46 (117 na escala do celular; esperando 12px
 na mesma escala), mantendo posições relativas e

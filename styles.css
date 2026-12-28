@@ -86,18 +86,18 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
    (117 na escala do celular), nas mesmas posições relativas;
    mesma altura reservada jogando/esperando pra mesa não pular;
    só a palavra SUA VEZ pisca (1,3s), a ave fica parada */
-.vez-linha{display:flex;align-items:flex-end;justify-content:space-between;min-height:calc(57px*var(--esc));font-size:calc(14.25px*var(--esc));font-weight:800;padding-top:1.5px}
+.vez-linha{display:flex;align-items:flex-end;justify-content:space-between;min-height:calc(63.75px*var(--esc));font-size:calc(14.25px*var(--esc));font-weight:800;padding-top:1.5px}
 .vez-logo{position:relative;flex:none;pointer-events:none}
 .vez-logo.sua-vez{width:calc(117px*var(--esc));max-width:72%;aspect-ratio:900/420}
 .vez-logo.sua-vez>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .vez-logo.sua-vez>.vez-texto{animation:vez-pulso 1.3s ease-in-out infinite}
 .vez-logo.sua-vez>.vez-ave{z-index:1}
 @keyframes vez-pulso{0%,100%{opacity:1}50%{opacity:.32}}
-.vez-logo.esperando{display:flex;align-items:flex-end;gap:calc(1.5px*var(--esc));height:calc(39.75px*var(--esc));max-width:100%}
-.vez-esperando-txt{position:relative;bottom:calc(2.25px*var(--esc));flex:none;font-family:Impact,"Arial Narrow Bold","Arial Narrow",sans-serif;font-weight:900;letter-spacing:.375px;font-size:min(calc(12px*var(--esc)),calc((100vw - calc(70.5px*var(--esc))) / (var(--vez-chars,17) * .52)));line-height:1;white-space:nowrap;background:linear-gradient(180deg,#fff6c9,#ffd76a 45%,#e8a51c);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:.75px #245b8f;filter:drop-shadow(0 1.5px .75px rgba(23,58,77,.35))}
-.vez-esperando-ave{position:relative;flex:none;width:auto;height:calc(30px*var(--esc));max-width:calc(48.75px*var(--esc));margin-bottom:calc(2.25px*var(--esc));object-fit:contain;object-position:left bottom}
-.vez-esperando-ave.pavao{margin-bottom:calc(-3px*var(--esc))}
-.vez-esperando-ave.tucano{height:calc(25.5px*var(--esc))}
+.vez-logo.esperando{display:flex;align-items:flex-end;gap:calc(2.25px*var(--esc));height:calc(59.625px*var(--esc));max-width:100%}
+.vez-esperando-txt{position:relative;bottom:calc(3.375px*var(--esc));flex:none;font-family:Impact,"Arial Narrow Bold","Arial Narrow",sans-serif;font-weight:900;letter-spacing:.5625px;font-size:min(calc(18px*var(--esc)),calc((100vw - calc(105.75px*var(--esc))) / (var(--vez-chars,17) * .52)));line-height:1;white-space:nowrap;background:linear-gradient(180deg,#fff6c9,#ffd76a 45%,#e8a51c);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.125px #245b8f;filter:drop-shadow(0 2.25px 1.125px rgba(23,58,77,.35))}
+.vez-esperando-ave{position:relative;flex:none;width:auto;height:calc(45px*var(--esc));max-width:calc(73.125px*var(--esc));margin-bottom:calc(3.375px*var(--esc));object-fit:contain;object-position:left bottom}
+.vez-esperando-ave.pavao{margin-bottom:calc(-4.5px*var(--esc))}
+.vez-esperando-ave.tucano{height:calc(38.25px*var(--esc))}
 /* centro limpo (v11): sem quadrado/moldura/feltro — só o bando no meio */
 .centro-mesa{flex:1 1 auto;min-height:0;position:relative;
  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 8px calc(64px*var(--esc));text-align:center}
@@ -156,7 +156,21 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
  padding:2px 6px 0;text-align:center}
 .pendente-dica{color:#ffe9a8;font-weight:700;font-size:14px;text-shadow:0 1px 2px #000}
 .pendente,.fim{font-size:calc(16px*var(--esc));text-align:center;background:linear-gradient(#0d4750,#09363f);border-radius:18px;padding:8px 12px 10px;margin-top:8px;box-shadow:inset 0 1px 0 #ffffff26,0 5px 14px #0007}
-.pinguim-fim{height:calc(110px*var(--esc))}.aguardando{text-align:center;color:#bfe8ec;font-weight:700}
+/* v48: fim de partida em janela menor, semitransparente e no
+   meio da tela (mesa aparece desfocada atrás, texto legível) */
+.tela.mesa>.fim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ z-index:20;width:min(78vw,calc(330px*var(--esc)));margin:0;
+ padding:calc(16px*var(--esc)) calc(18px*var(--esc)) calc(14px*var(--esc));
+ border-radius:calc(24px*var(--esc));color:#173a4d;
+ background:linear-gradient(180deg,rgba(255,254,242,.68),rgba(238,247,216,.52));
+ border:1px solid rgba(255,255,255,.72);
+ -webkit-backdrop-filter:blur(8px) saturate(1.15);
+ backdrop-filter:blur(8px) saturate(1.15);
+ box-shadow:0 24px 60px rgba(23,58,77,.45)}
+.fim h2{margin:calc(4px*var(--esc)) 0;font-size:calc(21px*var(--esc));line-height:1.2;text-shadow:0 1px 0 rgba(255,255,255,.8)}
+.fim p{margin:calc(4px*var(--esc)) 0 calc(10px*var(--esc));font-size:calc(15px*var(--esc));font-weight:700}
+.fim .btn-grande{margin:0;padding:calc(12px*var(--esc));font-size:calc(17px*var(--esc));border-radius:99px}
+.pinguim-fim{height:calc(72px*var(--esc))}.aguardando{text-align:center;color:#bfe8ec;font-weight:700}
 /* mão em leque, como no Pipoca */
 .mao-area{padding-top:2px;position:relative}
 .marca-insercao{position:absolute;display:none;width:calc(6px*var(--esc));height:calc(104px*var(--esc));top:calc(20px*var(--esc));
@@ -826,7 +840,7 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
 .bando-voa{position:fixed;margin:0;pointer-events:none;
  transform-origin:50% 50%;box-shadow:0 10px 18px rgba(23,58,77,.45)}
 
-/* v39: ação provisória só na tela de quem fez (2s invisíveis);
+/* v39/v48: ação provisória só na tela de quem fez (1s invisível);
    contorno dourado discreto e arrastável de volta pra desfazer */
 .bando-atual.provisoria{touch-action:none;cursor:grab}
 .bando-atual.provisoria .carta{pointer-events:none;outline:3px solid #ffd23e;outline-offset:2px}

@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=47,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=48,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1819,12 +1819,12 @@ function onPeerChange(state, cause) {
     if (ui.view) render();
   }
 
-/* v39: ação provisória só nesta tela por 2s invisíveis.
+/* v39/v48: ação provisória só nesta tela por 1s invisível.
    Jogar/recolher/descartar anterior e guardar/descartar a
    comprada só replicam/persistem ao efetivar; comprar/passar
    tocando no baralho continua valendo na hora. Arrastar as
    cartas de volta cancela/muda; outro destino válido reinicia
-   os 2s. Oponentes só veem quando doAction roda no prazo. */
+   o 1s. Oponentes só veem quando doAction roda no prazo. */
 function assinaturaProvisoria(v){
  if(!v)return '';
  var uids=function(cs){return (cs||[]).map(function(c){return c?c.uid:'-';}).join(',');};
@@ -1843,8 +1843,8 @@ function cancelarProvisoria(renderizar){
 function agendarProvisoria(){
  var p=ui.provisoria;if(!p)return;
  if(p.timer)clearTimeout(p.timer);
- p.prazo=Date.now()+2000;
- p.timer=setTimeout(efetivarProvisoria,2000);}
+ p.prazo=Date.now()+1000;
+ p.timer=setTimeout(efetivarProvisoria,1000);}
 function iniciarProvisoria(kind,action,cards,extra){
  cancelarProvisoria(false);
  var p={kind:kind,action:action,cards:cards.slice(),timer:null,prazo:0,
@@ -3768,7 +3768,7 @@ function openComoJogar(aba){aba=aba||'regras';
     comoCartaHtml(4,'sel')+comoCartaHtml(4,'sel')+
     comoSetaHtml('cima')+'</span>',
    'Arraste todas pra cima',
-   ['Selecionou deslizando, <strong>arrastou todas pra mesa e soltou: jogou</strong> — vale depois de <strong>2 segundos</strong> sem contagem na tela; arraste de volta pra mão pra desfazer.',
+   ['Selecionou deslizando, <strong>arrastou todas pra mesa e soltou: jogou</strong> — vale depois de <strong>1 segundo</strong> sem contagem na tela; arraste de volta pra mão pra desfazer.',
     'Se não superar, o bando volta e aparece o aviso. Sem botão de jogar: é só o gesto.'])+
   comoPassoHtml('<span class="como-rotulo-ex">2<span class="de-min">de</span>6</span>'+
     '<span class="como-bando-ex">'+comoCartaHtml(6,'inclina-esq')+
@@ -3794,13 +3794,13 @@ function openComoJogar(aba){aba=aba||'regras';
    'Recolher arrastando',
    ['O bando superado fica à direita do seu, bem visível: <strong>arraste ele pra posição que quiser na mão</strong> — a marca dourada mostra onde entra.',
     'Pra descartar, arraste <strong>em direção ao descarte</strong>, em cima à direita: a direção basta, sem acertar a posição.',
-    'Recolher ou descartar vale depois de <strong>2 segundos</strong>; arraste as cartas de volta pra desfazer ou mudar.'])+
+    'Recolher ou descartar vale depois de <strong>1 segundo</strong>; arraste as cartas de volta pra desfazer ou mudar.'])+
   comoPassoHtml('<span class="como-passar-ex">'+
     comoCartaHtml('verso','baralho-ex')+comoSetaHtml('direita')+
     comoCartaHtml(2,'flutua')+'</span>',
    'Comprar do baralho',
    ['Passar é <strong>tocar no baralho</strong> (ele pisca de vez em quando quando dá pra comprar).',
-    'Comprar vale <strong>na hora</strong>. A carta aparece <strong>acima da sua mão</strong>: guardar ou descartar ela vale depois de <strong>2 segundos</strong>; arraste de volta pra desfazer ou mudar.',
+    'Comprar vale <strong>na hora</strong>. A carta aparece <strong>acima da sua mão</strong>: guardar ou descartar ela vale depois de <strong>1 segundo</strong>; arraste de volta pra desfazer ou mudar.',
     'Se <strong>todos passarem</strong>, o bando da mesa <strong>voa pro descarte</strong> e quem o jogou abre de novo.'])+
   comoPassoHtml('<span class="como-descarte-ex">'+
     comoCartaHtml(2,'leque-carta')+comoCartaHtml(5,'leque-carta')+
@@ -3939,7 +3939,7 @@ document.addEventListener('pointerdown',function(ev){
  if(!carta)return; /* deslizar seleciona mesmo fora da vez (v18) */
  var i=+carta.getAttribute('data-i');
  var jaSel=ui.selecionadas.indexOf(i)>=0;
- var sel=ui.selecionadas,hand=v.you?v.you.hand:[],ancora=i;
+ var sel=ui.selecionadas,selAntes=sel.slice(),hand=v.you?v.you.hand:[],ancora=i;
  if(jaSel&&sel.length)ancora=i===sel[0]?sel[sel.length-1]:sel[0];
  else if(sel.length&&hand[i]&&hand[sel[0]]&&
    hand[i].value===hand[sel[0]].value&&
@@ -3953,8 +3953,9 @@ document.addEventListener('pointerdown',function(ev){
  if(!carta)return;
  ev.preventDefault();
  arrasto={tipo:'bando',el:carta,i:i,jaSel:jaSel,ancora:ancora,
+  bandoSelecionado:ui.selecionadas.length>0&&(jaSel||(selAntes.length>0&&hand[i]&&hand[selAntes[0]]&&hand[i].value===hand[selAntes[0]].value&&(i===selAntes[0]-1||i===selAntes[selAntes.length-1]+1))),
   podeJogar:minhaVezAgora(),
-  levantou:false,x:ev.clientX,y:ev.clientY,moved:false};
+  levantou:false,x:ev.clientX,y:ev.clientY,xLev:ev.clientX,yLev:ev.clientY,moved:false};
  try{carta.setPointerCapture(ev.pointerId);}catch(e){}});
 document.addEventListener('pointermove',function(ev){
  if(!arrasto)return;
@@ -3994,13 +3995,15 @@ document.addEventListener('pointermove',function(ev){
    return;}
   var mao=document.querySelector('.mao');
   var rm=mao?mao.getBoundingClientRect():null;
-  if(!arrasto.levantou&&dy>-56*escalaAtual()&&rm&&ev.clientY>rm.top-70*escalaAtual()){
+  /* v48: bando já selecionado arrasta inteiro, segurando em
+     qualquer carta dele — sem deslizar encolher/trocar seleção */
+  if(!arrasto.bandoSelecionado&&!arrasto.levantou&&dy>-56*escalaAtual()&&rm&&ev.clientY>rm.top-70*escalaAtual()){
    /* deslizando sobre a mão: seleciona as iguais adjacentes */
    var alvo=cartaMaoSobX(ev.clientX);
    if(alvo>=0)selecionarDeslizando(arrasto.ancora,alvo);
    return;}
   if(!arrasto.levantou){arrasto.levantou=true;
-   arrasto.xLev=ev.clientX;arrasto.yLev=ev.clientY;}
+   if(!arrasto.bandoSelecionado){arrasto.xLev=ev.clientX;arrasto.yLev=ev.clientY;}}
   var dxL=ev.clientX-arrasto.xLev,dyL=ev.clientY-arrasto.yLev;
   document.querySelectorAll('.mao .carta.sel').forEach(function(el){
    el.classList.add('arrastando');
