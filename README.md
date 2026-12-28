@@ -1,10 +1,8 @@
 # Nanatoridori celulares
 
-Versão 67 local (sem push).
-v67: triângulo atrás do nome e círculo da cor do usuário na
-tela principal bem menores (prévia aprovada) — círculo
-44→28esc e triângulo na proporção 15/26, proporcional no
-iPad. PROTO 2.
+Versão 68 local (sem push).
+v68: triângulo atrás do nome removido da tela principal;
+círculo da cor bem menor mantido. PROTO 2.
 v66: só a tela Saindo na paleta do jogo (prévia
 preview-paleta-restante) — janela clara verde-limão
 semitransparente com a mesa desfocada atrás e texto
