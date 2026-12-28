@@ -1,6 +1,10 @@
 # Nanatoridori celulares
 
-Versão 55 local (sem push).
+Versão 56 local (sem push).
+v56: “Sua vez”/“Vez de NOME” fica escondido durante qualquer
+animação/fila de pinguins e só aparece quando ela termina
+(a linha mantém a altura, sem pulo de layout). Como mexer
+atualizado. PROTO 2.
 v55: frase “Todos os outros vencem juntos!” em azul céu
 #1976c9 (opção B da prévia preview-cor-frase-vencem
 aprovada). PROTO 2.

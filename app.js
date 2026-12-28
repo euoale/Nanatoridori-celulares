@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=55,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=56,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -3289,10 +3289,11 @@ function limparLembreteAnterior(){
  ui.anteriorLembreteChave=null;
  (ui.anteriorLembreteTimers||[]).forEach(clearTimeout);
  ui.anteriorLembreteTimers=[];}
-/* v51: a janela de Nova partida só aparece depois que as
-   animações dos pinguins terminam (salvar, perder um/dois e a
-   perda ainda na fila atrás do salvar). Partida restaurada já
-   no fim, sem animação rodando, mostra a janela na hora. */
+/* v51/v56: a janela de Nova partida e a informação
+   “Sua vez”/“Vez de NOME” só aparecem depois que as animações
+   dos pinguins terminam (salvar, perder um/dois e a perda
+   ainda na fila atrás do salvar). Partida restaurada já no
+   fim, sem animação rodando, mostra a janela na hora. */
 function animacaoPinguimRodando(){
  var agora=Date.now();
  return !!ui.pinguimAtivo||ui.pinguimFila.length>0||
@@ -3367,7 +3368,7 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
     return (eu.penguins>1?pinguinsHtml(eu.color,eu.penguins-1):'')+
      pinguimGiroHtml(eu.color,'topo-giro'+(eu.penguins>1?' menor':''),atrasoS);}
    return pinguinsHtml(eu?eu.color:null,eu?eu.penguins:0);})()+'</div>'+
-  '<div class="vez-linha">'+(v.phase==='playing'
+  '<div class="vez-linha">'+(v.phase==='playing'&&!animacaoPinguimRodando()
     ?(minhaVez||pendenteRealMeu?vezLogoHtml(true,null,eu?eu.bird:null)
       :vezLogoHtml(false,atual?atual.name:'?',atual?atual.bird:null))
     :'')+'</div>';
@@ -4065,7 +4066,7 @@ function openComoJogar(aba){aba=aba||'regras';
    'Seus pinguins',
    ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
     'Quando alguém perde um pinguim, a animação aparece acima do bando para todo mundo e a <strong>próxima rodada começa sozinha</strong> logo depois, sem botão. Se for você, o pinguim da direita do topo some aos poucos; se for outra pessoa, só o pinguim da direita do seu topo gira uma vez.',
-    'Quando alguém zera a mão e salva o pinguim, um pinguim só gira uma vez no espaço acima do bando, para todo mundo ver; a mesa continua normalmente.',
+    'Quando alguém zera a mão e salva o pinguim, um pinguim só gira uma vez no espaço acima do bando, para todo mundo ver; a mesa continua normalmente. Durante qualquer animação de pinguim, “Sua vez”/“Vez de nome” fica escondido e só aparece quando ela termina.',
     'Se alguém perder os dois pinguins, a partida acaba: o último pinguim some soltando peninhas e os pinguins dos demais entram pulando com confetes — os demais vencem juntos. A janela de <strong>Nova partida</strong> só aparece depois que a animação termina.'])+
   comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
    'Menu do jogo',
