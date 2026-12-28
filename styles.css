@@ -568,3 +568,34 @@ body:has(.tela.mesa){background:#dff0b8}
 #vire p{font-size:18px;font-weight:600;max-width:420px;margin:0 auto}
 .vire-celular-icone{font-size:0}
 .vire-celular-icone svg{width:92px;height:92px;overflow:visible}
+
+/* v28: animação de salvar o pinguim — para todos, meio da tela,
+   sem bloco e sem bloquear o toque; giro de 360° no eixo
+   vertical com frente e costas (volta completa, sem vai-e-volta);
+   1 pinguim só quando a pessoa só tem 1 */
+#salva-pinguim{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;pointer-events:none;opacity:0}
+#salva-pinguim .salva-nome{font-size:calc(32px*var(--esc));font-weight:900;line-height:1.05;
+ text-shadow:0 2px 0 rgba(255,255,255,.75),0 0 16px rgba(255,255,255,.65)}
+#salva-pinguim .salva-frase{font-size:calc(24px*var(--esc));font-weight:900;color:#173a4d;
+ text-shadow:0 2px 0 rgba(255,255,255,.75),0 0 16px rgba(255,255,255,.65)}
+#salva-pinguim .salva-par{display:flex;align-items:flex-end;gap:calc(10px*var(--esc));
+ margin-top:calc(8px*var(--esc))}
+.giro{position:relative;display:inline-block;transform-style:preserve-3d}
+.giro img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;
+ backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.giro .verso{transform:rotateY(180deg)}
+#salva-pinguim .salva-giro{width:calc(74px*var(--esc));height:calc(96px*var(--esc))}
+#salva-pinguim .salva-giro.unico{width:calc(88px*var(--esc));height:calc(114px*var(--esc))}
+#salva-pinguim.rodando{animation:salva-cena 3.4s ease forwards}
+#salva-pinguim.rodando .salva-nome,#salva-pinguim.rodando .salva-frase{animation:perda-texto 3.4s ease forwards}
+#salva-pinguim.rodando .salva-giro{animation:salva-volta 3.4s linear forwards}
+@keyframes salva-cena{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes salva-volta{0%{transform:perspective(700px) translateY(24px) scale(.72) rotateY(0)}14%{transform:perspective(700px) translateY(0) scale(1) rotateY(0)}26.5%{transform:perspective(700px) translateY(-14px) scale(1.03) rotateY(90deg)}39%{transform:perspective(700px) translateY(-18px) scale(1.04) rotateY(180deg)}51.5%{transform:perspective(700px) translateY(-14px) scale(1.03) rotateY(270deg)}64%{transform:perspective(700px) translateY(0) scale(1) rotateY(360deg)}82%{transform:perspective(700px) rotateY(360deg)}100%{transform:perspective(700px) translateY(-10px) rotateY(360deg)}}
+.linha-pinguins .topo-giro{width:calc(33px*var(--esc));height:calc(42px*var(--esc));
+ animation:topo-volta 3.4s linear forwards}
+.linha-pinguins .topo-giro.menor{width:calc(28px*var(--esc));height:calc(36px*var(--esc));opacity:.92}
+@keyframes topo-volta{0%,14%{transform:perspective(500px) rotateY(0)}26.5%{transform:perspective(500px) translateY(-4px) rotateY(90deg)}39%{transform:perspective(500px) translateY(-6px) rotateY(180deg)}51.5%{transform:perspective(500px) translateY(-4px) rotateY(270deg)}64%,100%{transform:perspective(500px) rotateY(360deg)}}
+@media(prefers-reduced-motion:reduce){#salva-pinguim.rodando,#salva-pinguim.rodando .salva-nome,
+ #salva-pinguim.rodando .salva-frase,#salva-pinguim.rodando .salva-giro,
+ .linha-pinguins .topo-giro{animation-duration:.01s}}

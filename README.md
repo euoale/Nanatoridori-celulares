@@ -1,7 +1,7 @@
 # Nanatoridori celulares
 
 Versão 27 local (sem push).
-v27: ícone de fundo verde da prévia aprovada (verde-claro do
+v28: ícone de fundo verde da prévia aprovada (verde-claro do
 verso oficial #dee9a3 → #aed79e; favicon 64, apple-touch 180,
 manifest 192/512, icon.svg e tema/fundo do manifest verdes;
 fonte em assets-src/icone-verde.jpg — atalho antigo na tela

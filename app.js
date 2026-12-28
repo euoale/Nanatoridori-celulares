@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=27,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=28,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'marrom', name: 'Marrom', hex: '#7a3b12', filtro: 'hue-rotate(190deg) saturate(.85) brightness(.68) contrast(1.08)' },
@@ -1085,7 +1085,8 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  selecionadas:[],placarVisivel:false,descarteAberto:false,descarteAnimou:false,
  descarteSutilChave:null,descarteSutilTimer:null,descarteSutilMostrou:false,buscaCodigo:null,codigoCandidatos:null,
  ultimoEventoSeq:-1,vezDesde:0,quemContagemId:null,quemContagemAte:0,quemContagemTimer:null,
- perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,
+ perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,perdaPendente:null,
+ salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
  videoAberto:false,videoBlobUrl:null,videoCarregando:null};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
@@ -1125,6 +1126,59 @@ function mostrarPerdaPinguim(info){
   img('perda-sai'+(ultimo?'':' menor'))+'</div>';
  el.classList.remove('rodando');void el.offsetWidth;
  el.classList.add('rodando');}
+
+/* Animação de salvar o pinguim (v28, prévia aprovada): aparece
+   para TODOS quando a mão de alguém zera; quem salvou continua
+   assistindo a mesa (sem bloco, sem bloquear toque). Os pinguins
+   do topo de quem salvou giram uma vez no eixo vertical (volta
+   completa, frente e costas) e os grandes do centro também.
+   Se a pessoa só tem 1 pinguim, a animação mostra só 1. */
+function pinguimGiroHtml(cor,classe,atraso){
+ var f=playerColorInfo(cor).filtro||'none';
+ var img=function(c,extra){return '<img class="'+c+'" src="'+
+  (cartasImg().pinguimIcone||cartasImg().pinguim)+
+  '" style="filter:'+f+(extra||'')+' drop-shadow(0 6px 8px rgba(23,58,77,.45))" alt="">';};
+ return '<span class="giro '+classe+'" style="animation-delay:-'+
+  atraso.toFixed(3)+'s">'+img('frente')+
+  img('verso',' brightness(.16) saturate(.45)')+'</span>';}
+function mostrarSalvaPinguim(info){
+ var el=document.getElementById('salva-pinguim');
+ if(!el){el=document.createElement('div');el.id='salva-pinguim';
+  el.setAttribute('aria-hidden','true');document.body.appendChild(el);}
+ var qtd=Math.max(1,Math.min(2,info.penguins)),par='';
+ for(var i=0;i<qtd;i++)par+=pinguimGiroHtml(info.cor,'salva-giro'+(qtd===1?' unico':''),0);
+ el.innerHTML=(info.eu?'':'<div class="salva-nome" style="color:'+
+   playerColorInfo(info.cor).hex+'">'+esc(info.nome)+'</div>')+
+  '<div class="salva-frase">'+(info.eu?'Você salvou seu pinguim!':'salvou o pinguim!')+'</div>'+
+  '<div class="salva-par">'+par+'</div>';
+ el.classList.remove('rodando');void el.offsetWidth;
+ el.classList.add('rodando');}
+function detectarSalvaPinguim(antes,depois){
+ if(!antes||!depois||antes.phase!=='playing')return;
+ if(depois.phase!=='playing'&&depois.phase!=='roundEnd'&&depois.phase!=='matchEnd')return;
+ for(var i=0;i<depois.players.length;i++){
+  var p=depois.players[i];
+  var antesP=antes.players.filter(function(x){return x.id===p.id;})[0];
+  if(!antesP||antesP.out||!p.out||p.handCount!==0||!(p.penguins>0))continue;
+  var chave=depois.round+':'+p.id+':salvou';
+  if(ui.salvaPinguimChave===chave)return;
+  ui.salvaPinguimChave=chave;
+  var reduzido=typeof matchMedia==='function'&&
+   matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var duracao=reduzido?60:3400,agora=Date.now();
+  ui.salvaPinguim={playerId:p.id,nome:p.name,cor:p.color,
+   eu:p.id===ui.myId,penguins:p.penguins,
+   inicio:agora,ate:agora+duracao,duracao:duracao};
+  mostrarSalvaPinguim(ui.salvaPinguim);
+  if(ui.salvaPinguimTimer)clearTimeout(ui.salvaPinguimTimer);
+  ui.salvaPinguimTimer=setTimeout(function(){
+   ui.salvaPinguimTimer=null;ui.salvaPinguim=null;
+   var el=document.getElementById('salva-pinguim');
+   if(el)el.classList.remove('rodando');
+   if(ui.perdaPendente){var pend=ui.perdaPendente;ui.perdaPendente=null;
+    detectarPerdaPinguim(pend[0],pend[1]);}
+   if(ui.view)render();},duracao+60);
+  return;}}
 function detectarPerdaPinguim(antes,depois){
  if(!antes||!depois)return;
  if(antes.phase!=='playing')return;
@@ -1136,6 +1190,8 @@ function detectarPerdaPinguim(antes,depois){
  if(!perdedor||!antesP||!(antesP.penguins>perdedor.penguins))return;
  var chave=depois.round+':'+ev.loserId+':'+perdedor.penguins;
  if(ui.perdaPinguimChave===chave)return;
+ if(ui.salvaPinguim&&ui.salvaPinguim.ate>Date.now()){
+  ui.perdaPendente=[antes,depois];return;}
  ui.perdaPinguimChave=chave;
  var reduzido=typeof matchMedia==='function'&&
   matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1465,6 +1521,7 @@ function refreshView(){
   var viewAnterior=ui.view;
   ui.state=ui.peer.state;
   ui.view=viewFor(ui.state,ui.myId,presenceMap());
+  detectarSalvaPinguim(viewAnterior,ui.view);
   detectarPerdaPinguim(viewAnterior,ui.view);
   if(ui.view&&ui.view.you){var max=ui.view.you.hand.length;
    ui.selecionadas=ui.selecionadas.filter(function(i){return i<max;});}}}
@@ -2673,6 +2730,12 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
     var atraso=Math.max(0,(Date.now()-perda.inicio)/1000);
     return pinguinsHtml(eu.color,perda.antes,'','topo-some',
      'animation-delay:-'+atraso.toFixed(3)+'s');}
+   var salva=ui.salvaPinguim;
+   if(salva&&salva.eu&&eu&&salva.ate>Date.now()){
+    var atrasoS=Math.max(0,(Date.now()-salva.inicio)/1000),topo='';
+    for(var i=0;i<eu.penguins;i++)
+     topo+=pinguimGiroHtml(eu.color,'topo-giro'+(i?' menor':''),atrasoS);
+    return topo;}
    return pinguinsHtml(eu?eu.color:null,eu?eu.penguins:0);})()+'</div>'+
   '<div class="vez-linha">'+(v.phase==='playing'
     ?(minhaVez||pendenteMeu?'<span class="sua-vez">Sua vez</span>'
@@ -3324,7 +3387,8 @@ function openComoJogar(aba){aba=aba||'regras';
   comoPassoHtml(peng2,
    'Seus pinguins',
    ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
-    'Quando alguém perde um pinguim, a animação aparece no meio da tela; se for você, o pinguim da direita do topo some aos poucos.'])+
+    'Quando alguém perde um pinguim, a animação aparece no meio da tela; se for você, o pinguim da direita do topo some aos poucos.',
+    'Quando alguém zera a mão e salva o pinguim, a animação aparece para todo mundo e os pinguins de quem salvou giram uma vez; a mesa continua normalmente.'])+
   comoPassoHtml('<span class="como-telefone-ex" aria-hidden="true">'+
     '<span class="como-telefone"></span>'+comoSetaHtml('gira')+'</span>',
    'Tela em pé',
@@ -3595,6 +3659,12 @@ function aoRedimensionar(){
  timerResize=setTimeout(function(){
   conferirOrientacao();
   if(arrasto)return;
+  /* v28: teclado abrindo/fechando dispara resize; redesenhar aqui
+     substituía o campo focado e o teclado fechava na hora (bug
+     do vídeo ao digitar o nome). Com nome/código focado, não
+     redesenha; ao fechar o teclado o resize seguinte redesenha. */
+  var focado=document.activeElement;
+  if(focado&&(focado.id==='nome'||focado.id==='codigo'))return;
   render();
   if(ui.descarteAberto)openDescarte();},150);}
 addEventListener('resize',aoRedimensionar);
