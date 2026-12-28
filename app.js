@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=32,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=33,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -2650,7 +2650,7 @@ function nomeCampoHtml(){var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName()
 function renderHome(){
  if(ui.pendingInvite)return renderInviteLanding();
  var saved=savedGame(),nomeOk=nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName());
- var html='<main class="tela inicial arvore">'+arvoreSvgHtml()+
+ var html='<main class="tela inicial arvore'+(ui.inicioAberto==='entrar'?' expandida':'')+'">'+arvoreSvgHtml()+
   '<div class="inicial-conteudo"><div class="logo-area">'+arteHtml('arte-inicio')+
   '<p class="sub">Reúna seu bando!</p></div>'+nomeCampoHtml();
  if(saved){var ps=saved.state.players.map(function(p){return p.name;}).join(', ');
@@ -2783,7 +2783,16 @@ function alturaJanela(){return (typeof visualViewport!=='undefined'&&
 function larguraTelaMesa(){var w=larguraJanela();
  return Math.min(w,w>=700?680:520)-28;}
 function escalaAtual(){return escalaTela(larguraTelaMesa(),alturaJanela());}
-function aplicarEscala(){var esc=escalaAtual();
+function aplicarEscala(){
+ /* v33: altura/largura visíveis reais (visualViewport) gravadas
+    sem redesenhar — com o teclado aberto isto encolhe a página
+    e compacta a inicial sem substituir o campo focado (v28). */
+ document.documentElement.style.setProperty('--altura-visivel',alturaJanela()+'px');
+ document.documentElement.style.setProperty('--largura-visivel',larguraJanela()+'px');
+ if(typeof scrollX!=='undefined'&&(scrollX||scrollY))scrollTo(0,0);
+ if(document.documentElement.scrollTop)document.documentElement.scrollTop=0;
+ if(document.body&&document.body.scrollTop)document.body.scrollTop=0;
+ var esc=escalaAtual();
  var escHome=Math.min(esc,Math.max(.82,alturaJanela()/760));
  document.documentElement.style.setProperty('--esc',esc.toFixed(3));
  document.documentElement.style.setProperty('--esc-home',escHome.toFixed(3));
@@ -3684,18 +3693,20 @@ document.addEventListener('pointerup',function(ev){
  else if(a.jaSel){tocarCarta(a.i);}});
 document.addEventListener('pointercancel',function(){
  if(!arrasto)return;arrasto=null;esconderMarcaInsercao();render();});
-/* Tela fixa (checklist Pipoca v70): arrastar não move nem quica a
-   página; só rolam por dentro Como jogar, janelas e lista de quem
-   entrou. */
+/* Tela fixa (v33, igual ao Pipoca v70): arrastar pra cima/baixo
+   não move nem quica a página em nenhuma tela, inclusive sobre
+   botões e campos; só rolam por dentro Como jogar, janelas e
+   lista de quem já entrou, e só enquanto houver conteúdo naquela
+   direção. Arrastar cartas usa pointer events, sem efeito. */
 var toqueRolagemY=null;
 function rolagemInternaPermitida(ev,deltaY){
- var el=ev.target&&ev.target.closest?ev.target.closest('.como-corpo,.modal,.jogadores'):null;
+ var el=ev.target&&ev.target.closest?ev.target.closest('.como-corpo,.modal-caixa,.jogadores'):null;
  while(el){
   if(el.scrollHeight>el.clientHeight+1){
    if(deltaY>0)return el.scrollTop>0;
    if(deltaY<0)return el.scrollTop+el.clientHeight<el.scrollHeight-1;
    return false;}
-  el=el.parentElement&&el.parentElement.closest?el.parentElement.closest('.como-corpo,.modal,.jogadores'):null;}
+  el=el.parentElement&&el.parentElement.closest?el.parentElement.closest('.como-corpo,.modal-caixa,.jogadores'):null;}
  return false;}
 document.addEventListener('touchstart',function(ev){
  toqueRolagemY=ev.touches&&ev.touches[0]?ev.touches[0].clientY:null;},{passive:true});
@@ -3706,6 +3717,18 @@ document.addEventListener('touchend',function(){toqueRolagemY=null;},{passive:tr
 document.addEventListener('touchcancel',function(){toqueRolagemY=null;},{passive:true});
 document.addEventListener('wheel',function(ev){
  if(!rolagemInternaPermitida(ev,-ev.deltaY))ev.preventDefault();},{passive:false});
+document.addEventListener('gesturestart',function(ev){
+ ev.preventDefault();},{passive:false});
+/* v33: teclado aberto compacta a inicial (classe no body); só
+   classe e variáveis CSS mudam, o campo focado não é trocado */
+document.addEventListener('focusin',function(ev){
+ if(ev.target&&ev.target.matches&&ev.target.matches('input,textarea'))
+  document.body.classList.add('teclado-aberto');});
+document.addEventListener('focusout',function(ev){
+ if(ev.target&&ev.target.matches&&ev.target.matches('input,textarea')&&
+  !(ev.relatedTarget&&ev.relatedTarget.matches&&
+   ev.relatedTarget.matches('input,textarea')))
+  document.body.classList.remove('teclado-aberto');});
 document.addEventListener('click',function(ev){
  if(Date.now()<suprimirCliqueAte)return;
  var el=ev.target.closest('[data-action]');if(!el)return;
@@ -3768,9 +3791,10 @@ function conferirOrientacao(){
 addEventListener('resize',conferirOrientacao);
 var timerResize=null;
 function aoRedimensionar(){
+ aplicarEscala(); /* v33: altura visível já, sem redesenhar */
  if(timerResize)clearTimeout(timerResize);
  timerResize=setTimeout(function(){
-  conferirOrientacao();
+  conferirOrientacao();aplicarEscala();
   if(arrasto)return;
   /* v28: teclado abrindo/fechando dispara resize; redesenhar aqui
      substituía o campo focado e o teclado fechava na hora (bug
@@ -3781,8 +3805,9 @@ function aoRedimensionar(){
   render();
   if(ui.descarteAberto)openDescarte();},150);}
 addEventListener('resize',aoRedimensionar);
-if(typeof visualViewport!=='undefined'&&visualViewport.addEventListener)
+if(typeof visualViewport!=='undefined'&&visualViewport.addEventListener){
  visualViewport.addEventListener('resize',aoRedimensionar);
+ visualViewport.addEventListener('scroll',aplicarEscala);}
 addEventListener('orientationchange',function(){
  setTimeout(conferirOrientacao,80);aoRedimensionar();});
 /* convite por QR: #entrar=... */

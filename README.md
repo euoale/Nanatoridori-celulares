@@ -1,6 +1,19 @@
 # Nanatoridori celulares
 
-Versão 32 local (sem push).
+Versão 33 local (sem push).
+v33: tela fixa igual ao Pipoca v70 — a página ocupa exatamente
+a área visível real (visualViewport/--altura-visivel, reserva
+100dvh) e nenhuma tela (inicial, convite, sala, mesa) desce,
+rola ou quica ao arrastar pra cima/baixo, inclusive sobre
+botões e campos; só rolam por dentro Como jogar, janelas e a
+lista de quem já entrou, com overscroll contido. Inicial
+expandida (código+QR, com ou sem partida salva) compacta e a
+arte encolhe primeiro pra caber sem rolar; com o teclado
+aberto compacta mais (arte menor, atalhos/rodapé somem) sem
+cortar campo/botões e sem redesenhar o campo focado. Faixa do
+topo emendada: status-bar black-translucent, theme-color e
+manifest no verde do topo da inicial (#e9f0b6), html no fundo
+da tela atual e safe-area no topo da tela/menu.
 v32: menu do logo semitransparente como no Pipoca (prévia
 aprovada): janela clara translúcida com desfoque, botões
 também translúcidos e véu mais leve — a mesa aparece atrás.
