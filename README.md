@@ -1,6 +1,11 @@
 # Nanatoridori celulares
 
-Versão 62 local (sem push).
+Versão 63 local (sem push).
+v63: fundo branco dentro do D e dos dois O do logo removido
+(transparente, mostrando a árvore atrás); mesma arte
+776x245, sem nenhuma outra alteração nem distorção — só o
+alfa dos três vazados, com contornos e aves preservados.
+PROTO 2.
 v62: rótulo do bando só com o nome do dono — removido o
 NdeN (quantidade e número já estão evidentes nas cartas);
 meu bando continua sem meu nome. Como mexer atualizado.
