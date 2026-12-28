@@ -1,6 +1,10 @@
 # Nanatoridori celulares
 
-Versão 41 local (sem push).
+Versão 42 local (sem push).
+v42: cabeça do pavão da arte inteira — arte regenerada da
+original enviada (cabeça restaurada, respiro transparente
+em volta, 1016x329), faixa do topo atrás do menu e título
+sem corte; nenhum pássaro cortado no menu/inicial. PROTO 2.
 v41: removido o bloco verde escuro da Rodada — fica só o
 texto “Rodada N” abaixo do menu, em azul-marinho com halo
 claro pra continuar legível sobre o fade e a árvore, sem

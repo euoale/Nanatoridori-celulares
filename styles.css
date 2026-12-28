@@ -17,7 +17,7 @@ html,body{margin:0;width:100%;height:var(--altura-visivel,100dvh);
  background-color:#e9f0b6;color:#fff8e7;font-family:system-ui,-apple-system,sans-serif}
 body{position:relative;touch-action:none}
 #faixa-topo{display:none;position:fixed;top:0;left:0;right:0;height:12px;
- z-index:35;pointer-events:none;background-color:#e9f0b6}
+ z-index:29;pointer-events:none;background-color:#e9f0b6}
 @media(display-mode:standalone),(display-mode:fullscreen),(display-mode:minimal-ui){
  #faixa-topo{display:block}}
 body.instalado #faixa-topo{display:block}
@@ -247,7 +247,7 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
  background-size:100% 100%,200% 100%;
  -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.88) 42%,rgba(0,0,0,.45) 74%,transparent 100%);
  mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.88) 42%,rgba(0,0,0,.45) 74%,transparent 100%)}
-.titulo-arte{margin-right:auto;display:flex;align-items:center;min-width:0;flex:1 1 auto;overflow:hidden;background:none;border:0;padding:0;cursor:pointer;font:inherit}
+.titulo-arte{margin-right:auto;display:flex;align-items:center;min-width:0;flex:1 1 auto;overflow:visible;background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .arte-menu{display:block;width:min(calc(158px*var(--esc)),38vw);max-width:100%;height:auto;
  object-fit:contain;filter:drop-shadow(0 1px 1px rgba(23,58,77,.25))}
 .menu-superior .topo-botoes{flex:none}
@@ -261,6 +261,11 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
 .status-bolinha.ruim{background:#e5392e;box-shadow:0 0 8px #e5392e}
 .status-bolinha.tentando{background:#f5c400;box-shadow:0 0 8px #f5c400}
 .status-bolinha.oculta{visibility:hidden}
+/* v42: cabeça do pavão inteira — arte regenerada da original
+   com a cabeça restaurada e respiro transparente em volta
+   (assets-src/arte-menu.webp 1016x329, conteúdo a 15px do
+   topo); #faixa-topo atrás do menu (z29<30) e título com
+   overflow visible, nada corta os pássaros */
 /* v41: Rodada sem bloco — só o texto abaixo do menu */
 .menu-superior .dentinho{position:absolute;left:50%;top:100%;transform:translateX(-50%);
  z-index:20;padding:0 calc(9px*var(--esc)) calc(2px*var(--esc));white-space:nowrap;
