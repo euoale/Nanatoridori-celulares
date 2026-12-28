@@ -4,14 +4,24 @@
    grava --altura-visivel; 100dvh é o reserva) e nunca rola nem
    quica ao arrastar, em nenhuma tela (inicial, convite, sala,
    mesa) — igual ao Pipoca v70. Só rolam por dentro Como jogar,
-   janelas e quem já entrou, com overscroll contido. Fundo
-   padrão já é o verde claro da inicial, pra faixa do topo
-   (barra de status) emendar sem cor diferente. */
+   janelas e quem já entrou, com overscroll contido.
+   v34: no iOS instalado, theme-color/manifest não pintam a
+   barra de status (e black-translucent foi depreciado); quem
+   manda é um elemento fixo opaco, largo e com mais de 10px
+   encostado no topo — #faixa-topo, no HTML inicial, 12px,
+   na cor do topo da tela atual. Só aparece no app instalado
+   (standalone/fullscreen); no navegador fica escondida. */
 html,body{margin:0;width:100%;height:var(--altura-visivel,100dvh);
  max-height:var(--altura-visivel,100dvh);overflow:hidden;overscroll-behavior:none;
  background:linear-gradient(180deg,#e9f0b6 0%,#d7e9ab 34%,#b9dda6 68%,#9fd0a5 100%);
- color:#fff8e7;font-family:system-ui,-apple-system,sans-serif}
+ background-color:#e9f0b6;color:#fff8e7;font-family:system-ui,-apple-system,sans-serif}
 body{position:relative;touch-action:none}
+#faixa-topo{display:none;position:fixed;top:0;left:0;right:0;height:12px;
+ z-index:35;pointer-events:none;background-color:#e9f0b6}
+@media(display-mode:standalone),(display-mode:fullscreen),(display-mode:minimal-ui){
+ #faixa-topo{display:block}}
+body.instalado #faixa-topo{display:block}
+body:has(.menu-superior) #faixa-topo{background-color:#90cc98}
 button{font:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}input{font:inherit;user-select:text;-webkit-user-select:text;touch-action:manipulation}
 #app{height:var(--altura-visivel,100dvh);max-height:var(--altura-visivel,100dvh);overflow:hidden}
 .tela{max-width:520px;margin:0 auto;height:var(--altura-visivel,100dvh);
@@ -246,8 +256,8 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
  text-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none}
 .contagens-faixa{padding-top:calc(20px*var(--esc))}
 /* v20: tela inicial na árvore do verso, botões nas cores dele */
-html:has(.tela.arvore),body:has(.tela.arvore){background:linear-gradient(180deg,#e9f0b6 0%,#d7e9ab 34%,#b9dda6 68%,#9fd0a5 100%)}
-html:has(.lobby),body:has(.lobby){background:radial-gradient(120% 70% at 50% 0%,#14586a 0%,#0b3b42 55%,#072a31 100%)}
+html:has(.tela.arvore),body:has(.tela.arvore){background:linear-gradient(180deg,#e9f0b6 0%,#d7e9ab 34%,#b9dda6 68%,#9fd0a5 100%);background-color:#e9f0b6}
+html:has(.lobby),body:has(.lobby){background:radial-gradient(120% 70% at 50% 0%,#14586a 0%,#0b3b42 55%,#072a31 100%);background-color:#14586a}
 .tela.inicial.arvore{position:relative;color:#173a4d;
  background:linear-gradient(180deg,#e9f0b6 0%,#d7e9ab 34%,#b9dda6 68%,#9fd0a5 100%)}
 .arvore-fundo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -309,7 +319,7 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
 /* v24: animação de perder pinguim — meio da tela, na frente,
    sem bloco/fundo, sem bloquear o toque; o pinguim da direita
    do topo desaparece aos poucos durante a cena */
-#perda-pinguim{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;
+#perda-pinguim{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;visibility:hidden;
  align-items:center;justify-content:center;pointer-events:none;opacity:0}
 #perda-pinguim .perda-nome{font-size:calc(32px*var(--esc));font-weight:900;line-height:1.05;
  text-shadow:0 2px 0 rgba(255,255,255,.75),0 0 16px rgba(255,255,255,.65)}
@@ -319,7 +329,7 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
  margin-top:calc(8px*var(--esc))}
 #perda-pinguim .perda-par img{height:calc(96px*var(--esc))}
 #perda-pinguim .perda-par img.menor{height:calc(80px*var(--esc))}
-#perda-pinguim.rodando{animation:perda-cena 3.4s ease forwards}
+#perda-pinguim.rodando{visibility:visible;animation:perda-cena 3.4s ease forwards}
 #perda-pinguim.rodando .perda-nome,#perda-pinguim.rodando .perda-frase{animation:perda-texto 3.4s ease forwards}
 #perda-pinguim.rodando .perda-fica{animation:perda-fica 3.4s ease forwards}
 #perda-pinguim.rodando .perda-sai{animation:perda-sai 3.4s ease forwards;transform-origin:50% 92%}
@@ -588,7 +598,7 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
    sem bloco e sem bloquear o toque; giro de 360° no eixo
    vertical com frente e costas (volta completa, sem vai-e-volta);
    1 pinguim só quando a pessoa só tem 1 */
-#salva-pinguim{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;
+#salva-pinguim{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;visibility:hidden;
  align-items:center;justify-content:center;pointer-events:none;opacity:0}
 #salva-pinguim .salva-nome{font-size:calc(32px*var(--esc));font-weight:900;line-height:1.05;
  text-shadow:0 2px 0 rgba(255,255,255,.75),0 0 16px rgba(255,255,255,.65)}
@@ -602,7 +612,7 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
 .giro .verso{transform:rotateY(180deg)}
 #salva-pinguim .salva-giro{width:calc(74px*var(--esc));height:calc(96px*var(--esc))}
 #salva-pinguim .salva-giro.unico{width:calc(88px*var(--esc));height:calc(114px*var(--esc))}
-#salva-pinguim.rodando{animation:salva-cena 3.4s ease forwards}
+#salva-pinguim.rodando{visibility:visible;animation:salva-cena 3.4s ease forwards}
 #salva-pinguim.rodando .salva-nome,#salva-pinguim.rodando .salva-frase{animation:perda-texto 3.4s ease forwards}
 #salva-pinguim.rodando .salva-giro{animation:salva-volta 3.4s linear forwards}
 @keyframes salva-cena{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0}}
@@ -656,7 +666,7 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
    bloco/fundo, sem bloquear o toque; fase 1 o último pinguim
    balança, afunda e some soltando peninhas, fase 2 os pinguins
    dos demais entram pulando com confetes e frase dourada */
-#perde-dois{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;
+#perde-dois{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;visibility:hidden;
  align-items:center;justify-content:center;pointer-events:none;opacity:0;padding:0 8px}
 #perde-dois .dois-txt1{font-size:calc(28px*var(--esc));font-weight:900;text-align:center;
  line-height:1.12;color:#173a4d;
@@ -676,7 +686,7 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
  text-shadow:0 2px 0 rgba(255,255,255,.9),0 0 18px rgba(255,210,62,.85)}
 #perde-dois .dois-confete{position:absolute;top:-12px;width:7px;height:11px;
  border-radius:2px;opacity:0}
-#perde-dois.rodando{animation:dois-cena 5.2s ease forwards}
+#perde-dois.rodando{visibility:visible;animation:dois-cena 5.2s ease forwards}
 #perde-dois.rodando .dois-perdedor{animation:dois-afunda 5.2s ease forwards}
 #perde-dois.rodando .dois-pena{animation:dois-pena 5.2s ease forwards}
 #perde-dois.rodando .dois-vencedor{animation:dois-entra 5.2s ease forwards}

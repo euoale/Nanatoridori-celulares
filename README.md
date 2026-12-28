@@ -1,6 +1,18 @@
 # Nanatoridori celulares
 
-Versão 33 local (sem push).
+Versão 34 local (sem push).
+v34: faixa do topo no iOS instalado — theme-color/manifest
+não pintam a barra de status e black-translucent foi
+depreciado (v33 não resolveu no aparelho); agora há
+#faixa-topo no HTML inicial, fixa, opaca, largura total e
+12px, na cor do topo da tela atual (#e9f0b6 inicial,
+#90cc98 com menu superior), visível só no app instalado
+(display-mode standalone/fullscreen/minimal-ui ou
+navigator.standalone), que é de onde o iOS tira a cor da
+barra. Status-bar virou default; animações paradas ficam
+visibility:hidden pra não virarem a fonte da cor. Se o
+atalho tiver sido criado com black-translucent, o iOS pode
+guardar o estilo antigo até recriar o atalho.
 v33: tela fixa igual ao Pipoca v70 — a página ocupa exatamente
 a área visível real (visualViewport/--altura-visivel, reserva
 100dvh) e nenhuma tela (inicial, convite, sala, mesa) desce,
