@@ -1,6 +1,11 @@
 # Nanatoridori celulares
 
-Versão 42 local (sem push).
+Versão 43 local (sem push).
+v43: “Sua vez” e “Vez de NOME” na letra do logo, na versão
+bem menor da prévia aprovada (156x40 na escala do celular,
+proporcional no iPad): letras altas e estreitas, degradê
+amarelo, contorno azul e folhinha. A minha pisca com brilho
+dourado; a do outro fica parada no mesmo tamanho. PROTO 2.
 v42: cabeça do pavão da arte inteira — arte regenerada da
 original enviada (cabeça restaurada, respiro transparente
 em volta, 1016x329), faixa do topo atrás do menu e título

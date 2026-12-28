@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=42,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=43,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -3024,6 +3024,27 @@ function agendarDescarteSutil(chave){
   if(!el)return;ui.descarteSutilMostrou=true;
   el.classList.add('mostra','pisca-uma');
   setTimeout(function(){el.classList.remove('pisca-uma');},2100);},2000);}
+/* v43: “Sua vez”/“Vez de NOME” na letra do logo, versão bem
+   menor da prévia aprovada (156x40 na escala do celular):
+   letras altas/estreitas, degradê amarelo, contorno azul e
+   folhinha; a minha pisca com brilho dourado, a do outro não */
+function vezLogoHtml(minha,nome){
+ var texto=minha?'SUA VEZ':'VEZ DE '+String(nome||'?').toUpperCase();
+ var rotulo=minha?'Sua vez':'Vez de '+(nome||'?');
+ return '<svg class="vez-logo '+(minha?'sua-vez':'esperando')+
+  '" viewBox="0 0 260 68" role="img" aria-label="'+esc(rotulo)+'">'+
+  '<defs><linearGradient id="vezLogoGrad" x1="0" y1="0" x2="0" y2="1">'+
+  '<stop offset="0" stop-color="#fff6c9"/>'+
+  '<stop offset=".45" stop-color="#ffd76a"/>'+
+  '<stop offset="1" stop-color="#e8a51c"/></linearGradient></defs>'+
+  '<g transform="translate(4,58) scale(1,1.32)"><text '+
+  (minha?'font-size="40"':'font-size="27" textLength="248" lengthAdjust="spacingAndGlyphs"')+
+  ' fill="url(#vezLogoGrad)" stroke="#647eab" stroke-width="2.2"'+
+  ' paint-order="stroke" stroke-linejoin="round">'+esc(texto)+'</text></g>'+
+  '<path d="M118 8 q10-9 18-3 q-3 10-14 10 q-5 0-4-7z"'+
+  ' fill="#7fc98f" stroke="#647eab" stroke-width="1.6"/>'+
+  '<path d="M120 13 q7-5 14-7" fill="none" stroke="#2f7d4f"'+
+  ' stroke-width="1.6" stroke-linecap="round"/></svg>';}
 function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
  var v=viewProvisoria(vReal);
  var minhaVez=vReal.currentId===ui.myId&&vReal.phase==='playing'&&!vReal.pending;
@@ -3068,8 +3089,8 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
     return topo;}
    return pinguinsHtml(eu?eu.color:null,eu?eu.penguins:0);})()+'</div>'+
   '<div class="vez-linha">'+(v.phase==='playing'
-    ?(minhaVez||pendenteRealMeu?'<span class="sua-vez">Sua vez</span>'
-      :'<span>Vez de '+nomeDeHtml(atual,true)+'</span>')
+    ?(minhaVez||pendenteRealMeu?vezLogoHtml(true)
+      :vezLogoHtml(false,atual?atual.name:'?'))
     :'')+'</div>';
  /* centro limpo: sem quadrado nem texto. Bando atual na frente
     em leque (o meu um pouquinho inclinado pra esquerda); ao

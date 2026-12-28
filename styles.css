@@ -83,8 +83,10 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
 .quem-contagem{position:absolute;top:calc(100% + 8px*var(--esc));left:50%;transform:translate(-50%,-4px);font-size:calc(17px*var(--esc));font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.75),0 0 10px rgba(255,255,255,.65);opacity:0;pointer-events:none;transition:.22s;z-index:20;white-space:nowrap}
 .quem-contagem.on{opacity:1;transform:translate(-50%,0)}
 .vez-linha{display:flex;align-items:center;justify-content:space-between;min-height:calc(44px*var(--esc));font-size:calc(19px*var(--esc));font-weight:800;padding-top:2px}
-.sua-vez{color:#0b7a43;font-size:calc(26px*var(--esc));font-weight:900;animation:pulsa 1.7s infinite;text-shadow:0 0 16px rgba(11,122,67,.55),0 0 3px #0b7a43}
-@keyframes pulsa{50%{opacity:.5}}
+.vez-logo{width:calc(156px*var(--esc));max-width:62%;height:calc(40px*var(--esc));overflow:visible;flex:none;animation:pulsa 1.7s ease-in-out infinite;filter:drop-shadow(0 0 9px rgba(244,197,66,.75))}
+.vez-logo.esperando{animation:none;filter:drop-shadow(0 1px 5px rgba(255,255,255,.65))}
+.vez-logo text{font-family:Impact,"Arial Narrow Bold","Arial Narrow",sans-serif;font-weight:900;letter-spacing:1px}
+@keyframes pulsa{0%,100%{opacity:1}50%{opacity:.42}}
 /* centro limpo (v11): sem quadrado/moldura/feltro — só o bando no meio */
 .centro-mesa{flex:1 1 auto;min-height:0;position:relative;
  display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 8px calc(64px*var(--esc));text-align:center}
@@ -184,7 +186,7 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
 @media(min-width:700px){.tela{max-width:680px}}
 @media(max-height:760px){.mao{padding-top:calc(10px*var(--esc))}
 }
-@media(prefers-reduced-motion:reduce){.sua-vez,.vire-celular-icone{animation:none}
+@media(prefers-reduced-motion:reduce){.vez-logo,.vire-celular-icone{animation:none}
  .descarte-frente,.descarte-fileira .carta.descarte-frente-carta{transition:none}}
 
 /* v14: pinguins no topo acima do Sua vez, cor do nome */
@@ -322,7 +324,6 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
 .mesa .contagem{background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.5)}
 .mesa .contagem.vez{outline-color:#d9a400}
 .mesa .vez-linha{color:#173a4d}
-.mesa .sua-vez{color:#0b7a43;text-shadow:0 0 14px rgba(11,122,67,.45)}
 .mesa .bando-rotulo{color:#173a4d;text-shadow:0 1px 0 rgba(255,255,255,.65)}
 .mesa .pilha{color:#173a4d}
 .mesa .pilha small{text-shadow:0 1px 0 rgba(255,255,255,.65)}
@@ -333,7 +334,7 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
    nas cartinhas sutis do Sea Salt, tocar mostra só o nome */
 @media(prefers-reduced-motion:reduce){.quem-contagem{transition:none}}
 
-/* v23: Sua vez pisca verde (cor marrom virou cinza claro na v29) */
+/* v23: Sua vez piscava verde; v43 letra do logo bem menor */
 
 /* v24: animação de perder pinguim — meio da tela, na frente,
    sem bloco/fundo, sem bloquear o toque; o pinguim da direita
