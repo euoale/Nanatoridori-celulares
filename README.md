@@ -1,6 +1,11 @@
 # Nanatoridori celulares
 
-Versão 45 local (sem push).
+Versão 46 local (sem push).
+v46: “Sua vez” e “Vez de NOME” reduzidos pra fonte bem menor
+acordada (156 na escala do celular, como a v43; esperando
+16px na mesma escala), com as aves nas mesmas posições
+relativas da v45 e proporcionais no iPad. Só a palavra
+“SUA VEZ” pisca; a ave continua parada. PROTO 2.
 v45: ave do logo por usuário (prévia
 preview-passaros-sua-vez-6 aprovada, imagens do Alexandre):
 periquito, pavão, tucano, corujas e cartola em cima do Z;
