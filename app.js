@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=61,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=62,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -3304,13 +3304,12 @@ function podeJogar(v){if(!selecaoValida(v))return false;
  var cards=ui.selecionadas.length;
  var val=v.you.hand[ui.selecionadas[0]].value;
  return stronger({value:val,cards:new Array(cards)},v.active);}
-/* rótulo do bando: 2de6 = duas cartas de 6, "de" pequenininho
-   embaixo (subscrito), nunca elevado */
-function rotuloBandoHtml(cards,value,dono,deslocamento){
+/* v62: rótulo do bando só com o nome do dono — quantidade e
+   número já estão evidentes nas cartas (sem NdeN) */
+function rotuloBandoHtml(dono,deslocamento){
  return '<p class="bando-rotulo"'+(deslocamento?
-  ' style="transform:translateX('+deslocamento.toFixed(1)+'px)"':'')+'>'+cards.length+
-  '<span class="de-min">de</span>'+value+
-  (dono?' <span class="bando-quem">· '+nomeDeHtml(dono,true)+'</span>':'')+'</p>';}
+  ' style="transform:translateX('+deslocamento.toFixed(1)+'px)"':'')+'>'+
+  (dono?'<span class="bando-quem">'+nomeDeHtml(dono,true)+'</span>':'')+'</p>';}
 /* bando na mesa em leque adequado à tela (v17): atual e anterior
    lado a lado sem sobrepor, quantidade sempre visível */
 function larguraJanela(){return (typeof visualViewport!=='undefined'&&
@@ -3492,7 +3491,7 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
   var ocultarAnterior=pendenteColeta&&ocultando.some(function(o){
    return o.tipo==='jogou'&&
     o.anteriorUids===uidsCartas(v.pending.cards);});
-  var rotulo=rotuloBandoHtml(v.active.cards,v.active.value,dono,
+  var rotulo=rotuloBandoHtml(dono,
    geoBandos.deslocamentoAtual);
   if(ocultarAtual)rotulo=rotulo.replace('class="bando-rotulo"',
    'class="bando-rotulo animando-entrada"');
@@ -4121,11 +4120,11 @@ function openComoJogar(aba){aba=aba||'regras';
    'Arraste todas pra cima',
    ['Selecionou deslizando, <strong>arrastou todas pra mesa e soltou: jogou</strong> — vale <strong>na hora</strong>.',
     'Se não superar, o bando volta e aparece o aviso. Sem botão de jogar: é só o gesto.'])+
-  comoPassoHtml('<span class="como-rotulo-ex">2<span class="de-min">de</span>6</span>'+
+  comoPassoHtml('<span class="como-rotulo-ex">Dudu</span>'+
     '<span class="como-bando-ex">'+comoCartaHtml(6,'inclina-esq')+
     comoCartaHtml(6,'inclina-dir')+'</span>',
    'Bando na mesa em leque',
-   ['O rótulo diz a quantidade: 2de6 são duas cartas de 6.',
+   ['Acima do bando fica <strong>só o nome de quem jogou</strong>; a quantidade e o número já estão nas cartas.',
     'Seu bando fica um pouquinho inclinado pra esquerda, sem seu nome; o do oponente mostra o nome dele.',
     'Quando o oponente joga, o bando dele <strong>surge da esquerda e para no meio</strong>; o superado fica à direita enquanto ele decide. Se ele recolher o anterior, as cartas <strong>saem da mesa voltando pra esquerda</strong>; se descartar, <strong>voam uma a uma pro descarte</strong>. Ao chegar a <strong>sua vez</strong>, a <strong>borda dourada da tela pisca duas vezes</strong> e toca o <strong>som de dois toques</strong> (com vibração curta onde o aparelho permite); nas outras telas, só a contagem de quem joga acende duas vezes.'])+
   comoPassoHtml('<span class="como-contagem-ex">'+

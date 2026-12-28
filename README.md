@@ -1,6 +1,10 @@
 # Nanatoridori celulares
 
-Versão 61 local (sem push).
+Versão 62 local (sem push).
+v62: rótulo do bando só com o nome do dono — removido o
+NdeN (quantidade e número já estão evidentes nas cartas);
+meu bando continua sem meu nome. Como mexer atualizado.
+PROTO 2.
 v61: borda da vez nas bordas reais da tela — inset:0 sem
 safe-area (o vídeo mostrou topo/base parando na área segura,
 laterais certas). PROTO 2.

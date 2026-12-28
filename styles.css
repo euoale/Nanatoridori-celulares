@@ -140,7 +140,6 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
  transform:rotate(var(--rot,0deg)) translateY(var(--dy,0px))}
 .bando-rotulo{align-self:center;text-align:center;font-size:calc(20px*var(--esc));font-weight:900;color:#fff8e7;
  text-shadow:0 2px 8px #000c,0 0 3px #000;margin:0 0 2px;z-index:10;letter-spacing:.5px;position:relative}
-.bando-rotulo .de-min{font-size:.42em;font-weight:800;vertical-align:-.22em;margin:0 2px;opacity:.92}
 .bando-rotulo .bando-quem{font-size:calc(13px*var(--esc));font-weight:800;opacity:.85}
 .pilhas{position:absolute;left:0;right:0;bottom:calc(12px*var(--esc));display:flex;justify-content:flex-start;padding:0 calc(20px*var(--esc));z-index:2}
 /* descarte na região superior (v16), longe da mão */
@@ -487,7 +486,6 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
 .como-arrastar-ex .como-carta{margin-left:calc(-12px*var(--esc-home))}
 .como-arrastar-ex .como-carta:first-child{margin-left:0}
 .como-rotulo-ex{font-size:calc(22px*var(--esc-home));font-weight:900;line-height:1}
-.como-rotulo-ex .de-min{font-size:.42em;font-weight:800;vertical-align:-.22em;margin:0 2px}
 .como-bando-ex .como-carta{margin-left:calc(-13px*var(--esc-home))}
 .como-bando-ex .como-carta:first-child{margin-left:0}
 .como-carta.inclina-esq{transform:rotate(-6deg)}
