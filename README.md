@@ -1,6 +1,15 @@
 # Nanatoridori celulares
 
-Versão 26 local (v25 publicada em https://euoale.github.io/Nanatoridori-celulares/; v26 sem push).
+Versão 27 local (sem push).
+v27: ícone de fundo verde da prévia aprovada (verde-claro do
+verso oficial #dee9a3 → #aed79e; favicon 64, apple-touch 180,
+manifest 192/512, icon.svg e tema/fundo do manifest verdes;
+fonte em assets-src/icone-verde.jpg — atalho antigo na tela
+inicial pode manter o ícone velho, recriar resolve) + vídeo
+Como jogar remontado: na cena "Sua mão e o bando" saiu o
+retângulo em volta e os três 4 ganham a borda vermelha de
+selecionada do jogo e sobem (conferido no quadro dos 27s);
+mesma narração/capítulos, 1min51s, 8 partes reembutidas.
 v26: vídeo Como jogar embutido (1min51s, voz 8, 9 capítulos,
 setas laterais trocam de capítulo, dois toques ±10s, centro
 pausa/toca; 8 partes video-parte-1..8.js baixadas sob demanda

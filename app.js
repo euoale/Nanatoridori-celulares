@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=26,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=27,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'marrom', name: 'Marrom', hex: '#7a3b12', filtro: 'hue-rotate(190deg) saturate(.85) brightness(.68) contrast(1.08)' },
@@ -3070,9 +3070,9 @@ function videoBlobUrlDeBase64(b64) {
 }
 var VIDEO_PARTES = 8;
 /* tamanhos dos arquivos video-parte-N.js, para o progresso somado */
-var VIDEO_PARTES_BYTES = [1145793, 1145793, 1145793, 1145793, 1145793, 1145793, 1145793, 1145789];
+var VIDEO_PARTES_BYTES = [1148212, 1148212, 1148212, 1148212, 1148212, 1148212, 1148212, 1148212];
 function baixarVideoParte(indice, aoFracao) {
-  return fetch('video-parte-' + (indice + 1) + '.js?v=26')
+  return fetch('video-parte-' + (indice + 1) + '.js?v=27')
     .then(function (resp) {
       if (!resp.ok) {
         throw new Error('video-parte-' + (indice + 1) + ' ' + resp.status);
