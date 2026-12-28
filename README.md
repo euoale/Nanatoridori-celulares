@@ -1,6 +1,17 @@
 # Nanatoridori celulares
 
-Versão 52 local (sem push).
+Versão 53 local (sem push).
+v53: fluidez das animações (vídeo do Alexandre) — fila única
+de cartas (uma ação termina antes da próxima, sem clone
+removido no meio), sem esperas mortas (bando do oponente
+entra já no primeiro quadro e o superado se move junto;
+descarte começa na hora), clone preserva largura/rotação do
+leque/inclinação e troca com a carta real no fim do voo
+(deslize de correção se a geometria mudou), pilha oculta
+também no todos-passaram, redesenho não reinicia a comprada.
+Pinguins em fila única: salvar/perder um/dois um por vez,
+depois do voo das cartas, todos acima do bando (23%);
+nova rodada só depois da fila. PROTO 2.
 v52: animações do oponente (prévias preview-bando-adversario +
 preview-oponente-descarta-anterior aprovadas) — quando outro
 jogador joga, o bando dele surge da esquerda e para no meio

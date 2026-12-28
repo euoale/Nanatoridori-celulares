@@ -372,7 +372,9 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
    sem bloco/fundo, sem bloquear o toque; o pinguim da direita
    do topo desaparece aos poucos durante a cena */
 #perda-pinguim{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;visibility:hidden;
- align-items:center;justify-content:center;pointer-events:none;opacity:0}
+ align-items:center;justify-content:flex-start;
+ padding-top:calc(var(--altura-visivel,100dvh)*0.23);
+ pointer-events:none;opacity:0}
 #perda-pinguim .perda-nome{font-size:calc(32px*var(--esc));font-weight:900;line-height:1.05;
  text-shadow:0 2px 0 rgba(255,255,255,.75),0 0 16px rgba(255,255,255,.65)}
 #perda-pinguim .perda-frase{font-size:calc(24px*var(--esc));font-weight:900;color:#173a4d;
@@ -721,7 +723,8 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
    balança, afunda e some soltando peninhas, fase 2 os pinguins
    dos demais entram pulando com confetes e frase dourada */
 #perde-dois{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;visibility:hidden;
- align-items:center;justify-content:center;pointer-events:none;opacity:0;padding:0 8px}
+ align-items:center;justify-content:flex-start;pointer-events:none;opacity:0;
+ padding:calc(var(--altura-visivel,100dvh)*0.23) 8px 0}
 #perde-dois .dois-txt1{font-size:calc(28px*var(--esc));font-weight:900;text-align:center;
  line-height:1.12;color:#173a4d;
  text-shadow:0 2px 0 rgba(255,255,255,.85),0 0 16px rgba(255,255,255,.85)}
@@ -845,7 +848,7 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
 
 /* v37: bando voando pro descarte (prévia aprovada) — clones
    fixed fora do #app, da mesa até a pilha, sem bloquear toque */
-.bando-voa{position:fixed;margin:0;pointer-events:none;
+.bando-voa{position:fixed;margin:0;pointer-events:none;will-change:transform,opacity;
  transform-origin:50% 50%;box-shadow:0 10px 18px rgba(23,58,77,.45)}
 
 /* v52: animações do oponente — reais ocultos enquanto os clones
@@ -854,3 +857,7 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
    arrastável */
 .animando-entrada{opacity:0!important}
 .bando-anterior.de-oponente{cursor:default}
+
+/* v53: fluidez — fila única de cartas/pinguins, sem esperas
+   mortas, clone preserva leque/inclinação e troca com o real
+   no fim do voo; pinguins um por vez acima do bando (23%) */

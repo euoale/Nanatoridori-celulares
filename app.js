@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=52,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=53,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1188,7 +1188,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,perdaPendente:null,
  perdaDois:null,perdaDoisTimer:null,novaRodadaTimer:null,novaRodadaChave:null,
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
- bandoDescarteChave:null,animOponenteFila:[],animOponenteChaves:{},animOponenteOcultando:null,
+ bandoDescarteChave:null,animOponenteFila:[],animOponenteChaves:{},animOponenteOcultando:[],animCartasAtiva:false,compradaAnimChave:null,compradaAnimInicio:0,pinguimFila:[],pinguimAtivo:null,salvaPinguimChaves:{},
  videoAberto:false,videoBlobUrl:null,videoCarregando:null};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
@@ -1307,32 +1307,56 @@ function mostrarSalvaPinguim(info){
   '<div class="salva-par">'+par+'</div>';
  el.classList.remove('rodando');void el.offsetWidth;
  el.classList.add('rodando');}
+/* v53: fila única dos pinguins — salvar, perder um e perder
+   os dois rodam um por vez, na ordem em que aconteceram, todos
+   no espaço acima do bando; a próxima cena só entra quando a
+   anterior termina (e depois do voo das cartas, pra não
+   sobrepor). A nova rodada agenda no fim da cena de perder
+   um, não na detecção. */
+function enfileirarPinguim(item){
+ if(ui.pinguimFila.some(function(x){return x.chave===item.chave;})||
+    (ui.pinguimAtivo&&ui.pinguimAtivo.chave===item.chave))return;
+ ui.pinguimFila.push(item);processarFilaPinguins();}
+function processarFilaPinguins(){
+ if(ui.pinguimAtivo||ui.animCartasAtiva||ui.animOponenteFila.length)return;
+ var item=ui.pinguimFila.shift();if(!item)return;
+ ui.pinguimAtivo=item;
+ var reduzido=movimentoReduzido(),duracao=reduzido?60:item.duracao;
+ var agora=Date.now();item.info.inicio=agora;
+ item.info.ate=agora+duracao;item.info.duracao=duracao;
+ if(item.tipo==='salva'){ui.salvaPinguim=item.info;
+  mostrarSalvaPinguim(item.info);}
+ else if(item.tipo==='perdeDois'){ui.perdaDois=item.info;
+  mostrarPerdeDois(item.info);}
+ else{ui.perdaPinguim=item.info;mostrarPerdaPinguim(item.info);}
+ if(ui.view)render();
+ item.timer=setTimeout(function(){
+  var el=document.getElementById(item.tipo==='salva'?'salva-pinguim':
+   item.tipo==='perdeDois'?'perde-dois':'perda-pinguim');
+  if(el)el.classList.remove('rodando');
+  if(item.tipo==='salva'){ui.salvaPinguim=null;ui.salvaPinguimTimer=null;}
+  else if(item.tipo==='perdeDois'){ui.perdaDois=null;
+   ui.perdaDoisTimer=null;}
+  else{ui.perdaPinguim=null;ui.perdaPinguimTimer=null;
+   agendarNovaRodadaAutomatica(60);}
+  ui.pinguimAtivo=null;ui.perdaPendente=null;
+  processarFilaPinguins();
+  if(ui.view)render();},duracao+60);
+ if(item.tipo==='salva')ui.salvaPinguimTimer=item.timer;
+ else if(item.tipo==='perdeDois')ui.perdaDoisTimer=item.timer;
+ else ui.perdaPinguimTimer=item.timer;}
 function detectarSalvaPinguim(antes,depois){
  if(!antes||!depois||antes.phase!=='playing')return;
  if(depois.phase!=='playing'&&depois.phase!=='roundEnd'&&depois.phase!=='matchEnd')return;
- for(var i=0;i<depois.players.length;i++){
-  var p=depois.players[i];
+ depois.players.forEach(function(p){
   var antesP=antes.players.filter(function(x){return x.id===p.id;})[0];
-  if(!antesP||antesP.out||!p.out||p.handCount!==0||!(p.penguins>0))continue;
+  if(!antesP||antesP.out||!p.out||p.handCount!==0||!(p.penguins>0))return;
   var chave=depois.round+':'+p.id+':salvou';
-  if(ui.salvaPinguimChave===chave)return;
-  ui.salvaPinguimChave=chave;
-  var reduzido=typeof matchMedia==='function'&&
-   matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var duracao=reduzido?60:3400,agora=Date.now();
-  ui.salvaPinguim={playerId:p.id,nome:p.name,cor:p.color,
-   eu:p.id===ui.myId,penguins:p.penguins,
-   inicio:agora,ate:agora+duracao,duracao:duracao};
-  mostrarSalvaPinguim(ui.salvaPinguim);
-  if(ui.salvaPinguimTimer)clearTimeout(ui.salvaPinguimTimer);
-  ui.salvaPinguimTimer=setTimeout(function(){
-   ui.salvaPinguimTimer=null;ui.salvaPinguim=null;
-   var el=document.getElementById('salva-pinguim');
-   if(el)el.classList.remove('rodando');
-   if(ui.perdaPendente){var pend=ui.perdaPendente;ui.perdaPendente=null;
-    detectarPerdaPinguim(pend[0],pend[1]);}
-   if(ui.view)render();},duracao+60);
-  return;}}
+  if(ui.salvaPinguimChaves[chave])return;
+  ui.salvaPinguimChaves[chave]=true;ui.salvaPinguimChave=chave;
+  enfileirarPinguim({tipo:'salva',chave:chave,duracao:3400,
+   info:{playerId:p.id,nome:p.name,cor:p.color,
+    eu:p.id===ui.myId,penguins:p.penguins}});});}
 function detectarPerdaPinguim(antes,depois){
  if(!antes||!depois)return;
  if(antes.phase!=='playing')return;
@@ -1344,207 +1368,62 @@ function detectarPerdaPinguim(antes,depois){
  if(!perdedor||!antesP||!(antesP.penguins>perdedor.penguins))return;
  var chave=depois.round+':'+ev.loserId+':'+perdedor.penguins;
  if(ui.perdaPinguimChave===chave)return;
- if(ui.salvaPinguim&&ui.salvaPinguim.ate>Date.now()){
-  ui.perdaPendente=[antes,depois];return;}
  ui.perdaPinguimChave=chave;
- var reduzido=typeof matchMedia==='function'&&
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
- /* perdeu o segundo pinguim: fim de partida tem a cena própria
-    em duas fases (v31), não a de perder um. Mesmo disparo uma
-    vez só e mesma fila (salva primeiro, acima) da v24/v28. */
  if(depois.phase==='matchEnd'&&perdedor.penguins===0){
-  var duracaoDois=reduzido?60:5200,agoraDois=Date.now();
-  ui.perdaDois={loserId:ev.loserId,nome:perdedor.name,cor:perdedor.color,
-   eu:ev.loserId===ui.myId,antes:antesP.penguins,depois:perdedor.penguins,
-   vencedores:depois.players.filter(function(p){return p.id!==ev.loserId;})
-    .map(function(p){return {nome:p.name,cor:p.color,penguins:p.penguins};}),
-   inicio:agoraDois,ate:agoraDois+duracaoDois,duracao:duracaoDois};
-  mostrarPerdeDois(ui.perdaDois);
-  if(ui.perdaDoisTimer)clearTimeout(ui.perdaDoisTimer);
-  ui.perdaDoisTimer=setTimeout(function(){
-   ui.perdaDoisTimer=null;ui.perdaDois=null;
-   var el=document.getElementById('perde-dois');
-   if(el)el.classList.remove('rodando');
-   if(ui.view)render();},duracaoDois+60);
+  enfileirarPinguim({tipo:'perdeDois',chave:chave,duracao:5200,
+   info:{loserId:ev.loserId,nome:perdedor.name,cor:perdedor.color,
+    eu:ev.loserId===ui.myId,antes:antesP.penguins,depois:perdedor.penguins,
+    vencedores:depois.players.filter(function(p){return p.id!==ev.loserId;})
+     .map(function(p){return {nome:p.name,cor:p.color,penguins:p.penguins};})}});
   return;}
- var duracao=reduzido?60:3400,agora=Date.now();
- ui.perdaPinguim={loserId:ev.loserId,nome:perdedor.name,cor:perdedor.color,
-  eu:ev.loserId===ui.myId,antes:antesP.penguins,depois:perdedor.penguins,
-  inicio:agora,ate:agora+duracao,duracao:duracao};
- mostrarPerdaPinguim(ui.perdaPinguim);
- if(ui.perdaPinguimTimer)clearTimeout(ui.perdaPinguimTimer);
- ui.perdaPinguimTimer=setTimeout(function(){
-  ui.perdaPinguimTimer=null;ui.perdaPinguim=null;
-  var el=document.getElementById('perda-pinguim');
-  if(el)el.classList.remove('rodando');
-  if(ui.view)render();},duracao+60);
-  /* v35: sem tela/botão Nova rodada — terminada a animação de
-     perder um pinguim (para todos), a próxima rodada começa
-     sozinha, com quem perdeu abrindo. Todos os aparelhos
-     agendam e tentam em silêncio: o primeiro nextRound vale
-     (replicado), os demais já veem playing e não fazem nada.
-     Aparelho antigo com botão também pode adiantar. */
-  agendarNovaRodadaAutomatica(duracao+60);}
+ enfileirarPinguim({tipo:'perdeUm',chave:chave,duracao:3400,
+  info:{loserId:ev.loserId,nome:perdedor.name,cor:perdedor.color,
+   eu:ev.loserId===ui.myId,antes:antesP.penguins,
+   depois:perdedor.penguins}});}
 
-/* Animação do bando pro descarte (v37, prévia
-   preview-comprar-descarte aprovada): quando TODOS passam (no
-   último passe — com 2 jogadores, o passe do único oponente),
-   o bando da mesa é descartado e quem o jogou abre de novo.
-   As cartas voam da mesa até a pilha do descarte, uma atrás da
-   outra com arco, encolhendo até o tamanho da pilha e pousando
-   sobre ela (rotate 6deg, como a pilha), em TODAS as telas ao
-   mesmo tempo. Roda na transição real (antes tinha bando,
-   depois lastEvent todosPassaram e mesa limpa): snapshot/
-   partida restaurada sem bando anterior não dispara, e a chave
-   impede repetir no redesenho. Os clones ficam fora do #app
-   (fixed no body, sem bloquear o toque), então o redesenho da
-   mesa — que já mostra a pilha com o novo topo e a carta
-   comprada flutuando — não corta o voo. Passe que não é o
-   último não descarta bando nenhum: nada voa. */
-function detectarBandoDescarte(antes,depois){
- if(!antes||!depois||antes.phase!=='playing'||!antes.active)return;
- var ev=depois.lastEvent;
- if(!ev||ev.kind!=='todosPassaram'||depois.active)return;
- if(depois.discard.length!==antes.discard.length+antes.active.cards.length)return;
- var chave=depois.round+':'+depois.discard.length+':'+
-  antes.active.ownerId+'/'+antes.active.value+'/'+antes.active.cards.length;
- if(ui.bandoDescarteChave===chave)return;
- ui.bandoDescarteChave=chave;
- var reduzido=typeof matchMedia==='function'&&
-  matchMedia('(prefers-reduced-motion: reduce)').matches;
- if(reduzido)return; /* mesa já atualizada, sem voo */
- var cartas=document.querySelectorAll('.bando-atual .carta');
- if(!cartas.length||!cartas[0].animate)return;
- var esc=escalaAtual(),alvo=null;
- var pilha=document.querySelector('.pilha-descarte');
- if(pilha){var pr=pilha.getBoundingClientRect();
-  alvo={cx:pr.left+pr.width/2,cy:pr.top+pr.height/2,largura:pr.width};}
- else{var centro=document.querySelector('.centro-mesa');
-  if(!centro)return;
-  var cr=centro.getBoundingClientRect(),tablet=larguraJanela()>=700;
-  var largura=Math.min((tablet?46:52)*esc,alturaJanela()*0.12);
-  var direita=document.body.classList.contains('aparelho-tablet')?0:
-   (tablet?14:20)*esc;
-  alvo={cx:cr.right-direita-largura/2,
-   cy:cr.top+(tablet?2:8)*esc+largura*(558/360)/2,largura:largura};}
- var clones=[];
- cartas.forEach(function(el,i){
-  var r=el.getBoundingClientRect();
-  if(!r.width)return;
-  var clone=el.cloneNode(true);
-  clone.className='carta bando-voa';
-  clone.removeAttribute('data-action');clone.removeAttribute('data-i');
-  clone.style.cssText='left:'+r.left.toFixed(1)+'px;top:'+
-   r.top.toFixed(1)+'px;width:'+r.width.toFixed(1)+'px;height:'+
-   r.height.toFixed(1)+'px;z-index:'+(55+i);
-  document.body.appendChild(clone);clones.push(clone);
-  var dx=alvo.cx-(r.left+r.width/2),dy=alvo.cy-(r.top+r.height/2);
-  var escala=alvo.largura/r.width;
-  var anim=clone.animate([
-   {transform:'translate(0,0) rotate(0deg) scale(1)',opacity:1},
-   {transform:'translate('+(dx*.55).toFixed(1)+'px,'+
-     (dy*.55-34*esc).toFixed(1)+'px) rotate(10deg) scale('+
-     ((1+escala)/2).toFixed(3)+')',opacity:1,offset:.55},
-   {transform:'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+
-     'px) rotate(6deg) scale('+escala.toFixed(3)+')',opacity:1}],
-   {duration:720,delay:Math.min(i*130,780),
-    easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'});
-  anim.onfinish=function(){if(clone.parentNode)clone.remove();};});
- /* rede de segurança: nenhum clone fica preso na tela */
- setTimeout(function(){clones.forEach(function(c){
-  if(c.parentNode)c.remove();});},720+780+300);}
-
-/* Animações do oponente (v52, prévias
-   preview-bando-adversario + preview-oponente-descarta-anterior
-   aprovadas): quando OUTRO jogador joga, o bando dele surge da
-   esquerda e para no meio (900ms, atraso de 320ms da prévia);
-   o bando superado vai pra direita e um pouco acima, menor,
-   onde fica visível enquanto ele decide recolher ou descartar.
-   Se ele descartar o anterior, as cartas voam uma a uma pra
-   pilha do descarte (720ms, 170ms entre cartas, como na prévia).
-   Só na transição real (antes/depois): snapshot, partida
-   restaurada e as minhas próprias ações não disparam; a chave
-   impede repetir no redesenho. Os clones ficam fora do #app
-   (fixed no body, sem bloquear o toque) e os elementos reais
-   ficam ocultos até pousar — inclusive se a mesa redesenhar no
-   meio (renderMesa confere animOponenteOcultando). Movimento
-   reduzido: sem voo, mesa já atualizada. */
+/* Animações das cartas (v37/v52; fluidez v53): clones fixed
+   fora do #app voam sem bloquear o toque e os reais ficam
+   ocultos até pousar. Fila única: uma ação termina antes da
+   próxima começar (nada de clone removido no meio do voo nem
+   real aparecendo estático pra depois animar). Sem esperas
+   mortas: o bando do oponente entra da esquerda já no
+   primeiro quadro e o superado se move ao mesmo tempo; o
+   descarte começa na hora, carta a carta com atraso curto.
+   O clone preserva largura, rotação do leque e inclinação do
+   bando, e a troca clone->real acontece no mesmo quadro em
+   que o voo termina (com um deslize curto de correção se a
+   mesa mudou de geometria durante o voo). Movimento reduzido:
+   sem voo, mesa já atualizada. */
 function movimentoReduzido(){
  return typeof matchMedia==='function'&&
   matchMedia('(prefers-reduced-motion: reduce)').matches;}
 function uidsCartas(cards){
  return (cards||[]).map(function(c){return c&&c.uid;}).join(',');}
-function rectsCartas(seletor){
- var els=document.querySelectorAll(seletor),rects=[];
- els.forEach(function(el){var r=el.getBoundingClientRect();
-  rects.push({left:r.left,top:r.top,width:r.width,height:r.height});});
- return rects;}
-function detectarAnimacoesOponente(antes,depois){
- if(!antes||!depois||!ui.myId||antes.phase!=='playing')return;
- if(depois.phase!=='playing'&&depois.phase!=='roundEnd'&&
-    depois.phase!=='matchEnd')return;
- if(movimentoReduzido())return;
- var ev=depois.lastEvent||{};
- /* oponente jogou: bando novo dele no centro, sem pendência
-    antes; com anterior, a pendência de recolher é dele e traz
-    exatamente as cartas que estavam na mesa */
- if(depois.active&&depois.active.ownerId!==ui.myId&&!antes.pending&&
-    ev.actorId===depois.active.ownerId&&
-    (ev.kind==='jogou'||ev.kind==='recolher')&&
-    uidsCartas(antes.active&&antes.active.cards)!==
-     uidsCartas(depois.active.cards)){
-  var anterior=antes.active?antes.active.cards:[];
-  var pend=depois.pending;
-  if(anterior.length&&(!pend||pend.kind!=='collect'||
-     pend.playerId!==depois.active.ownerId||
-     uidsCartas(pend.cards)!==uidsCartas(anterior)))return;
-  if(!anterior.length&&pend)return;
-  var chaveJogou=depois.round+':jogou:'+depois.active.ownerId+':'+
-   uidsCartas(depois.active.cards);
-  if(ui.animOponenteChaves[chaveJogou])return;
-  ui.animOponenteChaves[chaveJogou]=true;
-  var rectsAnterior=anterior.length?
-   rectsCartas('.bando-atual .carta'):[];
-  if(rectsAnterior.length!==anterior.length)rectsAnterior=[];
-  ui.animOponenteOcultando={tipo:'jogou',chave:chaveJogou,
-   activeUids:uidsCartas(depois.active.cards),
-   anteriorUids:uidsCartas(anterior),ate:Date.now()+1750};
-  ui.animOponenteFila.push({tipo:'jogou',chave:chaveJogou,
-   anteriorRects:rectsAnterior});
-  return;}
- /* oponente descartou o bando anterior: pendência de recolher
-    dele some, o bando atual fica e o descarte cresce exatamente
-    com aquelas cartas, na mesma ordem */
- var pendAntes=antes.pending;
- if(pendAntes&&pendAntes.kind==='collect'&&
-    pendAntes.playerId!==ui.myId&&!depois.pending&&
-    antes.active&&depois.active&&
-    uidsCartas(antes.active.cards)===uidsCartas(depois.active.cards)&&
-    depois.discard.length===antes.discard.length+pendAntes.cards.length&&
-    uidsCartas(depois.discard.slice(-pendAntes.cards.length))===
-     uidsCartas(pendAntes.cards)){
-  var chaveDesc=depois.round+':descartouAnterior:'+pendAntes.playerId+
-   ':'+uidsCartas(pendAntes.cards)+':'+depois.discard.length;
-  if(ui.animOponenteChaves[chaveDesc])return;
-  ui.animOponenteChaves[chaveDesc]=true;
-  var rects=rectsCartas('.bando-anterior .carta');
-  if(rects.length!==pendAntes.cards.length)return;
-  var total=650+Math.max(0,pendAntes.cards.length-1)*170+720;
-  ui.animOponenteOcultando={tipo:'descartouAnterior',chave:chaveDesc,
-   discardLength:depois.discard.length,
-   discardUids:uidsCartas(pendAntes.cards),ate:Date.now()+total+250};
-  ui.animOponenteFila.push({tipo:'descartouAnterior',chave:chaveDesc,
-   cards:pendAntes.cards.slice(),rects:rects});}}
-function cloneCartaFixa(elOuCarta,rect,z){
+function infoCarta(el,rotacaoExtra){
+ var r=el.getBoundingClientRect(),t='';
+ try{t=getComputedStyle(el).transform||'';}catch(e){}
+ return{left:r.left,top:r.top,width:r.width,height:r.height,
+  largura:el.offsetWidth||r.width,altura:el.offsetHeight||r.height,
+  transform:t==='none'?'':t,rotacaoExtra:rotacaoExtra||0};}
+function infosCartas(seletor,rotacaoExtra){
+ var infos=[];
+ document.querySelectorAll(seletor).forEach(function(el){
+  infos.push(infoCarta(el,rotacaoExtra));});
+ return infos;}
+function baseTransform(info){
+ return ((info.rotacaoExtra?'rotate('+info.rotacaoExtra+'deg) ':'')+
+  (info.transform||'')).trim()||'none';}
+function cloneCartaFixa(elOuCarta,info,z){
  var clone;
  if(elOuCarta&&elOuCarta.nodeType===1)clone=elOuCarta.cloneNode(true);
  else{var caixa=document.createElement('div');
   caixa.innerHTML=cartaHtml(elOuCarta);clone=caixa.firstChild;}
  clone.className='carta bando-voa oponente-voa';
  clone.removeAttribute('data-action');clone.removeAttribute('data-i');
- clone.style.cssText='left:'+rect.left.toFixed(1)+'px;top:'+
-  rect.top.toFixed(1)+'px;width:'+rect.width.toFixed(1)+'px;height:'+
-  rect.height.toFixed(1)+'px;z-index:'+z;
+ var cx=info.left+info.width/2,cy=info.top+info.height/2;
+ clone.style.cssText='left:'+(cx-info.largura/2).toFixed(1)+'px;top:'+
+  (cy-info.altura/2).toFixed(1)+'px;width:'+info.largura.toFixed(1)+
+  'px;height:'+info.altura.toFixed(1)+'px;z-index:'+z;
  document.body.appendChild(clone);return clone;}
 function alvoPilhaDescarte(){
  var pilha=document.querySelector('.pilha-descarte');
@@ -1560,83 +1439,182 @@ function alvoPilhaDescarte(){
   (tablet?14:20)*esc;
  return{cx:cr.right-direita-largura/2,
   cy:cr.top+(tablet?2:8)*esc+largura*(558/360)/2,largura:largura};}
-function revelarAnimacaoOponente(){
- ui.animOponenteOcultando=null;
- document.querySelectorAll('.animando-entrada').forEach(function(el){
-  el.classList.remove('animando-entrada');});}
+function ocultarParaAnimacao(entrada){
+ entrada.ate=Date.now()+15000;
+ ui.animOponenteOcultando.push(entrada);}
+function concluirAnimacaoCartas(item,clones){
+ clones.forEach(function(c){if(c.parentNode)c.remove();});
+ ui.animOponenteOcultando=ui.animOponenteOcultando.filter(
+  function(o){return o.chave!==item.chave;});
+ ui.animCartasAtiva=false;
+ if(ui.view)render(); /* revela o real e já dispara a próxima */
+ processarFilaPinguins();}
+function finalizarAnimacaoCartas(item,clones,total,alvos){
+ setTimeout(function(){
+  var correcoes=[];
+  (alvos||[]).forEach(function(a){
+   if(!a.clone.parentNode)return;
+   var destino=a.centro&&a.centro();if(!destino)return;
+   var r=a.clone.getBoundingClientRect();
+   var dx=destino.x-(r.left+r.width/2),
+    dy=destino.y-(r.top+r.height/2);
+   if(Math.abs(dx)>2||Math.abs(dy)>2)
+    correcoes.push({clone:a.clone,final:a.final,dx:dx,dy:dy});});
+  if(!correcoes.length){concluirAnimacaoCartas(item,clones);return;}
+  correcoes.forEach(function(c){
+   c.clone.animate([{transform:c.final},
+    {transform:'translate('+c.dx.toFixed(1)+'px,'+
+     c.dy.toFixed(1)+'px) '+c.final}],
+    {duration:140,easing:'cubic-bezier(.22,.9,.28,1)',
+     fill:'forwards'});});
+  setTimeout(function(){concluirAnimacaoCartas(item,clones);},140);
+ },total);}
+function centroElemento(el){
+ if(!el)return null;var r=el.getBoundingClientRect();
+ return r.width?{x:r.left+r.width/2,y:r.top+r.height/2}:null;}
+function detectarBandoDescarte(antes,depois){
+ if(!antes||!depois||antes.phase!=='playing'||!antes.active)return;
+ var ev=depois.lastEvent;
+ if(!ev||ev.kind!=='todosPassaram'||depois.active)return;
+ if(depois.discard.length!==antes.discard.length+antes.active.cards.length)return;
+ var chave=depois.round+':bandoDescarte:'+depois.discard.length+':' +
+  uidsCartas(antes.active.cards);
+ if(ui.bandoDescarteChave===chave)return;
+ ui.bandoDescarteChave=chave;
+ if(movimentoReduzido())return;
+ var infos=infosCartas('.bando-atual .carta',
+  antes.active.ownerId===ui.myId?-4:0);
+ if(infos.length!==antes.active.cards.length)return;
+ ocultarParaAnimacao({tipo:'bandoDescarte',chave:chave,
+  discardLength:depois.discard.length,
+  discardUids:uidsCartas(antes.active.cards)});
+ ui.animOponenteFila.push({tipo:'bandoDescarte',chave:chave,
+  cards:antes.active.cards.slice(),infos:infos});}
+function detectarAnimacoesOponente(antes,depois){
+ if(!antes||!depois||!ui.myId||antes.phase!=='playing')return;
+ if(depois.phase!=='playing'&&depois.phase!=='roundEnd'&&
+    depois.phase!=='matchEnd')return;
+ if(movimentoReduzido())return;
+ var ev=depois.lastEvent||{};
+ if(depois.active&&depois.active.ownerId!==ui.myId&&!antes.pending&&
+    ev.actorId===depois.active.ownerId&&
+    (ev.kind==='jogou'||ev.kind==='recolher')&&
+    uidsCartas(antes.active&&antes.active.cards)!==
+     uidsCartas(depois.active.cards)){
+  var anterior=antes.active?antes.active.cards:[];
+  var pend=depois.pending;
+  if(anterior.length&&(!pend||pend.kind!=='collect'||
+     pend.playerId!==depois.active.ownerId||
+     uidsCartas(pend.cards)!==uidsCartas(anterior)))return;
+  if(!anterior.length&&pend)return;
+  var chaveJogou=depois.round+':jogou:'+depois.active.ownerId+':' +
+   uidsCartas(depois.active.cards);
+  if(ui.animOponenteChaves[chaveJogou])return;
+  ui.animOponenteChaves[chaveJogou]=true;
+  var infosAnterior=anterior.length?
+   infosCartas('.bando-atual .carta',0):[];
+  if(infosAnterior.length!==anterior.length)infosAnterior=[];
+  ocultarParaAnimacao({tipo:'jogou',chave:chaveJogou,
+   activeUids:uidsCartas(depois.active.cards),
+   anteriorUids:uidsCartas(anterior)});
+  ui.animOponenteFila.push({tipo:'jogou',chave:chaveJogou,
+   anteriorInfos:infosAnterior});
+  return;}
+ var pendAntes=antes.pending;
+ if(pendAntes&&pendAntes.kind==='collect'&&
+    pendAntes.playerId!==ui.myId&&!depois.pending&&
+    antes.active&&depois.active&&
+    uidsCartas(antes.active.cards)===uidsCartas(depois.active.cards)&&
+    depois.discard.length===antes.discard.length+pendAntes.cards.length&&
+    uidsCartas(depois.discard.slice(-pendAntes.cards.length))===
+     uidsCartas(pendAntes.cards)){
+  var chaveDesc=depois.round+':descartouAnterior:'+pendAntes.playerId+
+   ':'+uidsCartas(pendAntes.cards)+':'+depois.discard.length;
+  if(ui.animOponenteChaves[chaveDesc])return;
+  ui.animOponenteChaves[chaveDesc]=true;
+  var infos=infosCartas('.bando-anterior .carta',6);
+  if(infos.length!==pendAntes.cards.length)return;
+  ocultarParaAnimacao({tipo:'descartouAnterior',chave:chaveDesc,
+   discardLength:depois.discard.length,
+   discardUids:uidsCartas(pendAntes.cards)});
+  ui.animOponenteFila.push({tipo:'descartouAnterior',chave:chaveDesc,
+   cards:pendAntes.cards.slice(),infos:infos});}}
 function executarAnimacoesOponente(){
- if(!ui.animOponenteFila.length)return;
+ if(ui.animCartasAtiva||!ui.animOponenteFila.length)return;
  var item=ui.animOponenteFila.shift();
- /* uma ação nova supersede clones ainda voando da anterior */
- document.querySelectorAll('.oponente-voa').forEach(function(c){
-  if(c.parentNode)c.remove();});
- if(movimentoReduzido()){revelarAnimacaoOponente();return;}
- var esc=escalaAtual(),clones=[];
- function limparDepois(ms){
-  setTimeout(function(){
-   clones.forEach(function(c){if(c.parentNode)c.remove();});
-   /* só revela se nenhuma animação mais nova assumiu a tela */
-   if(!ui.animOponenteOcultando||
-      ui.animOponenteOcultando.chave===item.chave)
-    revelarAnimacaoOponente();},ms);}
+ ui.animCartasAtiva=true;
+ if(movimentoReduzido()){concluirAnimacaoCartas(item,[]);return;}
+ var esc=escalaAtual(),clones=[],alvos=[];
  if(item.tipo==='jogou'){
   var atuais=document.querySelectorAll('.bando-atual .carta');
   if(!atuais.length||!atuais[0].animate){
-   revelarAnimacaoOponente();return;}
+   concluirAnimacaoCartas(item,clones);return;}
   atuais.forEach(function(el,i){
-   var r=el.getBoundingClientRect();if(!r.width)return;
-   var clone=cloneCartaFixa(el,r,56+i);clones.push(clone);
+   var info=infoCarta(el,0);if(!info.width)return;
+   var clone=cloneCartaFixa(el,info,56+i);clones.push(clone);
+   var base=baseTransform(info);
    clone.animate([
-    {transform:'translate('+(-350*esc).toFixed(1)+'px,'+
-      (22*esc).toFixed(1)+'px) rotate(-7deg)',opacity:0},
-    {transform:'translate('+(-190*esc).toFixed(1)+'px,'+
-      (-12*esc).toFixed(1)+'px) rotate(-3deg)',opacity:1,offset:.48},
-    {transform:'translate(0,0) rotate(0deg)',opacity:1}],
-    {duration:900,delay:320,easing:'cubic-bezier(.22,.9,.28,1)',
-     fill:'backwards'});});
-  /* superado: da posição antiga no centro pra direita/acima,
-     menor, onde fica esperando a decisão do oponente */
+    {transform:'translate('+(-330*esc).toFixed(1)+'px,'+
+      (18*esc).toFixed(1)+'px) rotate(-7deg) '+base,opacity:0},
+    {transform:'translate('+(-165*esc).toFixed(1)+'px,'+
+      (-8*esc).toFixed(1)+'px) rotate(-3deg) '+base,opacity:1,
+     offset:.45},
+    {transform:base,opacity:1}],
+    {duration:760,delay:i*45,easing:'cubic-bezier(.22,.9,.28,1)',
+     fill:'both'});
+   alvos.push({clone:clone,final:base,centro:function(){
+    return centroElemento(document.querySelectorAll(
+     '.bando-atual .carta')[i]);}});});
   var anteriores=document.querySelectorAll('.bando-anterior .carta');
-  if(item.anteriorRects.length&&
-     anteriores.length===item.anteriorRects.length){
+  if(item.anteriorInfos.length&&
+     anteriores.length===item.anteriorInfos.length){
    anteriores.forEach(function(el,i){
-    var destino=el.getBoundingClientRect(),origem=item.anteriorRects[i];
+    var destino=infoCarta(el,6),origem=item.anteriorInfos[i];
     if(!destino.width||!origem.width)return;
     var clone=cloneCartaFixa(el,origem,54+i);clones.push(clone);
     var dx=(destino.left+destino.width/2)-(origem.left+origem.width/2);
     var dy=(destino.top+destino.height/2)-(origem.top+origem.height/2);
+    var final='translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+
+     'px) scale('+(destino.largura/origem.largura).toFixed(3)+') '+
+     baseTransform(destino);
     clone.animate([
-     {transform:'translate(0,0) rotate(0deg) scale(1)',opacity:1},
-     {transform:'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+
-       'px) rotate(6deg) scale('+
-       (destino.width/origem.width).toFixed(3)+')',opacity:1}],
-     {duration:620,delay:900,easing:'cubic-bezier(.22,.9,.28,1)',
-      fill:'backwards'});});}
-  /* rótulo aparece quando o bando está chegando (980ms da prévia) */
+     {transform:baseTransform(origem),opacity:1},
+     {transform:final,opacity:1}],
+     {duration:760,delay:i*45,easing:'cubic-bezier(.22,.9,.28,1)',
+      fill:'both'});
+    alvos.push({clone:clone,final:final,centro:function(){
+     return centroElemento(document.querySelectorAll(
+      '.bando-anterior .carta')[i]);}});});}
   setTimeout(function(){
-   if(ui.animOponenteOcultando&&
-      ui.animOponenteOcultando.chave!==item.chave)return;
    var rotulo=document.querySelector('.bando-rotulo');
-   if(rotulo)rotulo.classList.remove('animando-entrada');},980);
-  limparDepois(1750);return;}
- if(item.tipo==='descartouAnterior'){
+   if(rotulo)rotulo.classList.remove('animando-entrada');},500);
+  finalizarAnimacaoCartas(item,clones,
+   760+Math.max(0,atuais.length-1)*45,alvos);return;}
+ if(item.tipo==='descartouAnterior'||item.tipo==='bandoDescarte'){
   var alvo=alvoPilhaDescarte();
-  if(!alvo){revelarAnimacaoOponente();return;}
+  if(!alvo){concluirAnimacaoCartas(item,clones);return;}
+  var passo=item.tipo==='bandoDescarte'?70:90;
   item.cards.forEach(function(carta,i){
-   var r=item.rects[i];if(!r||!r.width)return;
-   var clone=cloneCartaFixa(carta,r,57+i);clones.push(clone);
-   var dx=alvo.cx-(r.left+r.width/2),dy=alvo.cy-(r.top+r.height/2);
-   var escala=alvo.largura/r.width;
+   var info=item.infos[i];if(!info||!info.width)return;
+   var clone=cloneCartaFixa(carta,info,57+i);clones.push(clone);
+   var dx=alvo.cx-(info.left+info.width/2),
+    dy=alvo.cy-(info.top+info.height/2);
+   var escala=alvo.largura/info.largura;
+   var final='translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+
+    'px) rotate(6deg) scale('+escala.toFixed(3)+')';
    clone.animate([
-    {transform:'translate(0,0) rotate(0deg) scale(1)',opacity:1},
+    {transform:baseTransform(info),opacity:1},
     {transform:'translate('+(dx*.55).toFixed(1)+'px,'+
       (dy*.55-42*esc).toFixed(1)+'px) rotate(10deg) scale('+
       ((1+escala)/2).toFixed(3)+')',opacity:1,offset:.55},
-    {transform:'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+
-      'px) rotate(6deg) scale('+escala.toFixed(3)+')',opacity:1}],
-    {duration:720,delay:650+i*170,
-     easing:'cubic-bezier(.3,.7,.3,1)',fill:'backwards'});});
-  limparDepois(650+Math.max(0,item.cards.length-1)*170+720+250);}}
+    {transform:final,opacity:1}],
+    {duration:680,delay:i*passo,
+     easing:'cubic-bezier(.3,.7,.3,1)',fill:'both'});
+   alvos.push({clone:clone,final:final,centro:function(){
+    return centroElemento(document.querySelector('.pilha-descarte'));}});});
+  finalizarAnimacaoCartas(item,clones,
+   680+Math.max(0,item.cards.length-1)*passo,alvos);return;}
+ concluirAnimacaoCartas(item,clones);}
 
 function agendarNovaRodadaAutomatica(atraso){
  var v=ui.view;
@@ -1974,8 +1952,8 @@ function refreshView(){
   detectarPerdaPinguim(viewAnterior,ui.view);
   /* partida restaurada/snapshot já em roundEnd (sem animação):
      a nova rodada também começa sozinha, rapidinho */
-  if(ui.view.phase==='roundEnd'&&!ui.perdaPinguim&&!ui.salvaPinguim&&
-     !ui.perdaPendente)agendarNovaRodadaAutomatica(700);
+  if(ui.view.phase==='roundEnd'&&!animacaoPinguimRodando())
+     agendarNovaRodadaAutomatica(700);
   if(ui.view&&ui.view.you){var max=ui.view.you.hand.length;
    ui.selecionadas=ui.selecionadas.filter(function(i){return i<max;});}}}
 function persistGame() {
@@ -3239,7 +3217,7 @@ function limparLembreteAnterior(){
    no fim, sem animação rodando, mostra a janela na hora. */
 function animacaoPinguimRodando(){
  var agora=Date.now();
- return !!ui.perdaPendente||
+ return !!ui.pinguimAtivo||ui.pinguimFila.length>0||
   !!(ui.salvaPinguim&&ui.salvaPinguim.ate>agora)||
   !!(ui.perdaPinguim&&ui.perdaPinguim.ate>agora)||
   !!(ui.perdaDois&&ui.perdaDois.ate>agora);}
@@ -3335,12 +3313,13 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
     ?88*escalaAtual():0);
   /* v52: durante o voo do oponente, os reais ficam ocultos até
      os clones pousarem (redesenho no meio não duplica) */
-  var ocultando=ui.animOponenteOcultando&&
-   ui.animOponenteOcultando.ate>Date.now()?ui.animOponenteOcultando:null;
-  var ocultarAtual=!!(ocultando&&ocultando.tipo==='jogou'&&
-   ocultando.activeUids===uidsCartas(v.active.cards));
-  var ocultarAnterior=!!(ocultando&&ocultando.tipo==='jogou'&&
-   pendenteColeta&&ocultando.anteriorUids===uidsCartas(v.pending.cards));
+  var ocultando=ui.animOponenteOcultando.filter(
+   function(o){return o.ate>Date.now();});
+  var ocultarAtual=ocultando.some(function(o){
+   return o.tipo==='jogou'&&o.activeUids===uidsCartas(v.active.cards);});
+  var ocultarAnterior=pendenteColeta&&ocultando.some(function(o){
+   return o.tipo==='jogou'&&
+    o.anteriorUids===uidsCartas(v.pending.cards);});
   var rotulo=rotuloBandoHtml(v.active.cards,v.active.value,dono,
    geoBandos.deslocamentoAtual);
   if(ocultarAtual)rotulo=rotulo.replace('class="bando-rotulo"',
@@ -3364,12 +3343,11 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
   v.pending.kind+':'+
   v.pending.cards.map(function(c){return c.value;}).join(',')+':'+
   (v.active?v.active.ownerId+'/'+v.active.value+'/'+v.active.cards.length:''):null;
- var ocultarPilha=!!(ui.animOponenteOcultando&&
-  ui.animOponenteOcultando.tipo==='descartouAnterior'&&
-  ui.animOponenteOcultando.ate>Date.now()&&
-  ui.animOponenteOcultando.discardLength===v.discard.length&&
-  uidsCartas(v.discard.slice(-ui.animOponenteOcultando.discardUids.split(',').length))===
-   ui.animOponenteOcultando.discardUids);
+ var ocultarPilha=ui.animOponenteOcultando.some(function(o){
+  return (o.tipo==='descartouAnterior'||o.tipo==='bandoDescarte')&&
+   o.ate>Date.now()&&o.discardLength===v.discard.length&&
+   uidsCartas(v.discard.slice(-o.discardUids.split(',').length))===
+    o.discardUids;});
  html+=(v.discard.length?'<button class="pilha pilha-descarte'+
    (ocultarPilha?' animando-entrada':'')+'" data-action="descarte" aria-label="Descarte">'+
    cartaHtml(v.discard[v.discard.length-1])+'</button>'
@@ -3396,9 +3374,18 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
   html+='<p class="aguardando">Aguardando '+nomeDeHtml(pp,true)+' decidir…</p>';}
  /* mão fixa, sem reorganizar */
  html+='<section class="mao-area"><div class="marca-insercao" id="marca-insercao"></div>';
- if(pendenteMeu&&v.pending.kind!=='collect'&&v.pending.cards[0])
-  html+='<div class="carta-comprada" data-arrastar-comprada="1">'+
-   cartaHtml(v.pending.cards[0])+'</div>';
+ if(pendenteMeu&&v.pending.kind!=='collect'&&v.pending.cards[0]){
+  /* redesenho não reinicia a entrada da comprada: o atraso
+     negativo continua a animação de onde ela estava */
+  var chaveComprada=v.round+':'+v.pending.kind+':' +
+   (v.pending.cards[0].uid||v.pending.cards[0].value);
+  if(ui.compradaAnimChave!==chaveComprada){
+   ui.compradaAnimChave=chaveComprada;
+   ui.compradaAnimInicio=Date.now();}
+  var atrasoComprada=Math.min(650,Date.now()-ui.compradaAnimInicio);
+  html+='<div class="carta-comprada" data-arrastar-comprada="1" '+
+   'style="animation-delay:-'+atrasoComprada+'ms">'+
+   cartaHtml(v.pending.cards[0])+'</div>';}
  html+='<div class="mao">';
  var hand=v.you?v.you.hand:[];
  var geoMao=geometriaMao(Math.max(1,hand.length),larguraTelaMesa(),
@@ -3995,7 +3982,7 @@ function openComoJogar(aba){aba=aba||'regras';
   comoPassoHtml(peng2,
    'Seus pinguins',
    ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
-    'Quando alguém perde um pinguim, a animação aparece no meio da tela para todo mundo e a <strong>próxima rodada começa sozinha</strong> logo depois, sem botão. Se for você, o pinguim da direita do topo some aos poucos; se for outra pessoa, só o pinguim da direita do seu topo gira uma vez.',
+    'Quando alguém perde um pinguim, a animação aparece acima do bando para todo mundo e a <strong>próxima rodada começa sozinha</strong> logo depois, sem botão. Se for você, o pinguim da direita do topo some aos poucos; se for outra pessoa, só o pinguim da direita do seu topo gira uma vez.',
     'Quando alguém zera a mão e salva o pinguim, um pinguim só gira uma vez no espaço acima do bando, para todo mundo ver; a mesa continua normalmente.',
     'Se alguém perder os dois pinguins, a partida acaba: o último pinguim some soltando peninhas e os pinguins dos demais entram pulando com confetes — os demais vencem juntos. A janela de <strong>Nova partida</strong> só aparece depois que a animação termina.'])+
   comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
