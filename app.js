@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=63,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=65,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -2790,7 +2790,7 @@ function doAction(action) {
     if (!ui.view || !ui.view.players) return '';
     var chips = ui.view.players.map(function (p) {
       return '<span class="chip-entrou' + (p.connected ? '' : ' fora') +
-        '">' + colorDotHtml(p, ui.view) + nomeDeHtml(p) +
+        '">' + colorDotHtml(p, ui.view) + nomeDeHtml(p, true) +
         (p.star ? ' <span class="estrela">★</span>' : '') +
         (p.id === ui.view.youId ? ' (você)' : '') +
         (p.connected ? '' : ' · desconectado') + '</span>';
@@ -2846,7 +2846,7 @@ function doAction(action) {
           'assim que conectar.</p>') +
       inviteBlockHtml() +
       '<button class="botao fantasma" data-action="fechar-modal">' +
-      'Fechar</button>');
+      'Fechar</button>', 'convite');
     if (ui.qrAberto) showQr(inviteQrText());
   }
   function acceptInvite(text, codigoDigitado) {
@@ -3599,12 +3599,12 @@ function render(){aplicarEscala();
  if(ui.view.phase==='lobby')renderLobby();else renderMesa();}
 function openPlacar(){var v=ui.view;if(!v)return;
  openModal('<h2>Placar</h2><ul class="jogadores">'+v.players.map(function(p){
-  return '<li>'+colorDotHtml(p,v)+nomeDeHtml(p)+
+  return '<li>'+colorDotHtml(p,v)+nomeDeHtml(p,true)+
   '<small class="placar-status">'+
   (p.penguins?pinguinsHtml(p.color,p.penguins,'mini'):'sem pinguim')+
   (p.penguins===1?' <span class="perdeu">perdeu 1</span>':'')+
   ' · '+p.handCount+(p.handCount===1?' carta':' cartas')+
-  (p.out?' · saiu da rodada':'')+'</small></li>';}).join('')+'</ul><p>Quem ficar por último com cartas perde um pinguim. Perder os dois perde o jogo.</p>'+'<button class="btn-grande criar" data-action="fechar-modal">Fechar</button>');}
+  (p.out?' · saiu da rodada':'')+'</small></li>';}).join('')+'</ul><p class="placar-regra">Quem ficar por último com cartas perde um pinguim. Perder os dois perde o jogo.</p>'+'<button class="botao fantasma" data-action="fechar-modal">Fechar</button>','placar');}
 /* Descarte à frente (v13): mesma animação das cartas de fora
    da Panela no Pipoca (foraFrenteHtml/animarAberturaFora) —
    fundo apagado, cartas nascem pequenas embaixo no centro

@@ -1,6 +1,18 @@
 # Nanatoridori celulares
 
-Versão 63 local (sem push).
+Versão 65 local (sem push).
+v65: placar na mesma paleta do convite — janela clara
+verde-limão semitransparente com a mesa desfocada atrás,
+texto azul-marinho, linhas de quem joga em bolha clara com
+nomes em cor escura e Fechar discreto; sai o azul-petróleo.
+PROTO 2.
+v64: convite para a sala na paleta do jogo (prévia
+preview-convite-paleta aprovada) — janela clara verde-limão
+semitransparente com a mesa desfocada atrás, texto
+azul-marinho, código no amarelo do logo, chips de quem
+entrou em bolha clara com nomes em cor escura, Mostrar QR
+Code em bolha verde-menta e Fechar discreto; sai o
+azul-petróleo. PROTO 2.
 v63: fundo branco dentro do D e dos dois O do logo removido
 (transparente, mostrando a árvore atrás); mesma arte
 776x245, sem nenhuma outra alteração nem distorção — só o

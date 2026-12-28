@@ -716,6 +716,87 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
 .como-arte-menu{display:block;width:calc(150px*var(--esc-home));max-width:100%;height:auto}
 @media(prefers-reduced-motion:reduce){.modal.menu-logo .modal-caixa{animation:none}}
 
+/* v64: convite para a sala na paleta do jogo (prévia
+   preview-convite-paleta aprovada) — janela clara da copa como
+   o Como jogar/menu do logo, no lugar do azul-petróleo */
+.modal.convite{background:rgba(23,58,77,.28);
+ -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.modal.convite .modal-caixa{background:linear-gradient(180deg,rgba(238,244,194,.88),rgba(207,232,172,.82) 55%,rgba(169,214,164,.78));
+ color:#173a4d;border:1px solid rgba(255,255,255,.72);
+ border-radius:calc(26px*var(--esc-home));
+ padding:calc(24px*var(--esc-home)) calc(20px*var(--esc-home)) calc(18px*var(--esc-home));
+ -webkit-backdrop-filter:blur(8px) saturate(1.15);
+ backdrop-filter:blur(8px) saturate(1.15);
+ box-shadow:0 24px 60px rgba(23,58,77,.45)}
+.modal.convite h2{margin:0 0 calc(18px*var(--esc-home));
+ font-size:calc(29px*var(--esc-home))}
+.modal.convite .legenda{color:rgba(23,58,77,.78)}
+.modal.convite .codigo-sala-destaque span{display:block;
+ font-size:calc(16px*var(--esc-home));opacity:.85}
+.modal.convite .codigo-sala-linha{display:flex;align-items:center;
+ justify-content:center;gap:calc(14px*var(--esc-home));
+ margin:calc(4px*var(--esc-home)) 0 calc(16px*var(--esc-home))}
+.modal.convite .codigo-sala-linha strong{color:#f2c230;
+ font-size:calc(56px*var(--esc-home));letter-spacing:8px;
+ text-shadow:0 2px 0 rgba(23,58,77,.55),2px 0 0 rgba(23,58,77,.35),-2px 0 0 rgba(23,58,77,.35)}
+.modal.convite .atualizar-codigo{flex:none;
+ width:calc(44px*var(--esc-home));height:calc(44px*var(--esc-home));
+ font-size:calc(22px*var(--esc-home));color:#173a4d;
+ background:linear-gradient(180deg,#bfe6da,#76b49e);
+ border:2px solid rgba(255,255,255,.67);
+ box-shadow:inset 0 8px 12px rgba(255,255,255,.45),0 3px 8px rgba(23,58,77,.2)}
+.modal.convite .quem-entrou-titulo{font-size:calc(18px*var(--esc-home));
+ margin:0 0 calc(10px*var(--esc-home))}
+.modal.convite .chips-entrou{gap:calc(8px*var(--esc-home));
+ margin-bottom:calc(18px*var(--esc-home))}
+.modal.convite .chip-entrou{display:inline-flex;align-items:center;
+ background:rgba(255,255,255,.55);
+ border:2px solid rgba(255,255,255,.67);
+ box-shadow:inset 0 8px 12px rgba(255,255,255,.45),0 3px 8px rgba(23,58,77,.14);
+ padding:calc(8px*var(--esc-home)) calc(14px*var(--esc-home));
+ font-weight:800;color:#173a4d}
+.modal.convite .chip-entrou.fora{opacity:.55}
+.modal.convite .cor-bolinha{width:calc(18px*var(--esc-home));
+ height:calc(18px*var(--esc-home));border-width:2.5px;flex:none}
+.modal.convite .botao{font-size:calc(19px*var(--esc-home));
+ padding:calc(17px*var(--esc-home))}
+.modal.convite .botao.secundario{background:linear-gradient(180deg,#bfe6da,#76b49e);
+ color:#173a4d;border:2px solid rgba(255,255,255,.67);border-radius:99px;
+ box-shadow:inset 0 10px 16px rgba(255,255,255,.4),inset 0 -8px 14px rgba(23,58,77,.2),0 4px 10px rgba(23,58,77,.2)}
+.modal.convite .botao.fantasma{background:transparent;border:0;color:#47606f;
+ text-shadow:0 1px 8px rgba(255,255,255,.8);
+ padding:calc(10px*var(--esc-home))}
+
+/* v65: placar na mesma paleta do convite (v64) — janela clara
+   da copa no lugar do azul-petróleo, nomes em cor escura */
+.modal.placar{background:rgba(23,58,77,.28);
+ -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.modal.placar .modal-caixa{background:linear-gradient(180deg,rgba(238,244,194,.88),rgba(207,232,172,.82) 55%,rgba(169,214,164,.78));
+ color:#173a4d;border:1px solid rgba(255,255,255,.72);
+ border-radius:calc(26px*var(--esc-home));
+ padding:calc(24px*var(--esc-home)) calc(20px*var(--esc-home)) calc(18px*var(--esc-home));
+ -webkit-backdrop-filter:blur(8px) saturate(1.15);
+ backdrop-filter:blur(8px) saturate(1.15);
+ box-shadow:0 24px 60px rgba(23,58,77,.45)}
+.modal.placar h2{margin:0 0 calc(18px*var(--esc-home));
+ font-size:calc(29px*var(--esc-home))}
+.modal.placar .jogadores li{background:rgba(255,255,255,.55);
+ border:2px solid rgba(255,255,255,.67);border-radius:calc(18px*var(--esc-home));
+ box-shadow:inset 0 8px 12px rgba(255,255,255,.45),0 3px 8px rgba(23,58,77,.14);
+ padding:calc(12px*var(--esc-home)) calc(14px*var(--esc-home));color:#173a4d}
+.modal.placar .cor-bolinha{width:calc(18px*var(--esc-home));
+ height:calc(18px*var(--esc-home));border-width:2.5px;flex:none}
+.modal.placar .placar-status{color:rgba(23,58,77,.78);
+ font-size:calc(14px*var(--esc-home))}
+.modal.placar .perdeu{color:#c62828;font-size:calc(13px*var(--esc-home))}
+.modal.placar .placar-regra{color:rgba(23,58,77,.86);line-height:1.45;
+ margin:calc(16px*var(--esc-home)) 0 calc(8px*var(--esc-home))}
+.modal.placar .botao{font-size:calc(19px*var(--esc-home));
+ padding:calc(17px*var(--esc-home))}
+.modal.placar .botao.fantasma{background:transparent;border:0;color:#47606f;
+ text-shadow:0 1px 8px rgba(255,255,255,.8);
+ padding:calc(10px*var(--esc-home))}
+
 /* v31: animação de perder os dois pinguins (prévia aprovada) —
    duas fases em ~5,2s, meio da tela de todos, na frente, sem
    bloco/fundo, sem bloquear o toque; fase 1 o último pinguim
