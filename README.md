@@ -1,6 +1,15 @@
 # Nanatoridori celulares
 
-Versão 57 local (sem push).
+Versão 58 local (sem push).
+v58: borda piscando e som da minha vez como Sea Salt/Pipoca.
+Causa de não acontecer: a borda da v54 era absoluta dentro da
+mesa e .tela.mesa>*{position:relative} vencia a especificidade,
+virando item flexível sem altura; e o som nem existia. Agora a
+borda dourada é nó fixo fora do #app (área segura, pisca duas
+vezes) e toca o som de dois toques subindo (880→1318,5 Hz) com
+vibração curta, destravando o áudio no primeiro toque. Se
+cartas/pinguins ainda animam, o aviso espera a fila terminar,
+junto com o “Sua vez”. Como mexer atualizado. PROTO 2.
 v57: frase da animação “Os demais jogadores venceram!”/
 “Você venceu junto com os demais!” em azul céu #1976c9
 (opção B); a v55 tinha pintado só a frase da janela

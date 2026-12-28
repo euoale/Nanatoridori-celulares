@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=57,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=58,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1184,7 +1184,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  corInicial:null,corInicialManual:false,qrAberto:false,conviteAberto:false,
  selecionadas:[],placarVisivel:false,descarteAberto:false,descarteAnimou:false,
  descarteSutilChave:null,descarteSutilTimer:null,descarteSutilMostrou:false,buscaCodigo:null,codigoCandidatos:null,
- ultimoEventoSeq:-1,vezDesde:0,contornoVez:null,contornoVezTimer:null,quemContagemId:null,quemContagemAte:0,quemContagemTimer:null,
+ ultimoEventoSeq:-1,vezDesde:0,contornoVez:null,contornoVezTimer:null,avisoVezPendenteChave:null,quemContagemId:null,quemContagemAte:0,quemContagemTimer:null,
  perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,perdaPendente:null,
  perdaDois:null,perdaDoisTimer:null,novaRodadaTimer:null,novaRodadaChave:null,
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
@@ -1341,7 +1341,7 @@ function processarFilaPinguins(){
    agendarNovaRodadaAutomatica(60);}
   ui.pinguimAtivo=null;ui.perdaPendente=null;
   processarFilaPinguins();
-  if(ui.view)render();},duracao+60);
+  if(ui.view)render();tentarAvisoMinhaVez();},duracao+60);
  if(item.tipo==='salva')ui.salvaPinguimTimer=item.timer;
  else if(item.tipo==='perdeDois')ui.perdaDoisTimer=item.timer;
  else ui.perdaPinguimTimer=item.timer;}
@@ -1448,7 +1448,7 @@ function concluirAnimacaoCartas(item,clones){
   function(o){return o.chave!==item.chave;});
  ui.animCartasAtiva=false;
  if(ui.view)render(); /* revela o real e já dispara a próxima */
- processarFilaPinguins();}
+ processarFilaPinguins();tentarAvisoMinhaVez();}
 function finalizarAnimacaoCartas(item,clones,total,alvos){
  setTimeout(function(){
   var correcoes=[];
@@ -1652,22 +1652,89 @@ function executarAnimacoesOponente(){
    680+Math.max(0,item.cards.length-1)*passo,alvos);return;}
  concluirAnimacaoCartas(item,clones);}
 
-/* v54: contorno da vez como nos outros jogos — ao chegar a
-   vez de alguém, na tela dessa pessoa o contorno dourado da
-   tela brilha duas vezes e apaga; nas outras, só o contorno
-   da contagem de quem está jogando acende duas vezes. Só na
-   transição real (snapshot/restaurada/redesenho não disparam)
-   e o atraso negativo continua a cena sem reiniciar. */
+/* v54/v58: aviso da vez como no Sea Salt & Paper e no Pipoca.
+   Ao chegar a minha vez, a borda dourada da tela pisca duas
+   vezes, com o som de dois toques subindo e vibração curta;
+   nas outras telas, só o contorno da contagem de quem joga
+   acende duas vezes. A v54 desenhava a borda dentro da mesa
+   (.contorno-vez absoluta), mas .tela.mesa>*{position:relative}
+   vencia a especificidade e a borda virava um item flexível
+   sem altura no fim da tela — por isso ela não aparecia, e o
+   som nem existia. Agora a borda é um nó fixo fora do #app,
+   igual aos outros jogos. Se cartas/pinguins ainda estão
+   animando, borda+som esperam a fila terminar (junto com o
+   “Sua vez”, v56); redesenho não repete. */
+var audioCtxVez=null;
+function destravarAudioVez(){
+ try{
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)return;
+  if(!audioCtxVez)audioCtxVez=new AC();
+  if(audioCtxVez.state==='suspended')audioCtxVez.resume();
+ }catch(e){/* sem som neste navegador */}}
+document.addEventListener('pointerdown',destravarAudioVez);
+function tocarNotasDaVez(){
+ if(!audioCtxVez||audioCtxVez.state!=='running')return;
+ var t0=audioCtxVez.currentTime+0.02;
+ [880,1318.5].forEach(function(freq,i){
+  var osc=audioCtxVez.createOscillator();
+  var gain=audioCtxVez.createGain();
+  osc.type='sine';osc.frequency.value=freq;
+  var start=t0+i*0.22;
+  gain.gain.setValueAtTime(0.0001,start);
+  gain.gain.exponentialRampToValueAtTime(0.18,start+0.03);
+  gain.gain.exponentialRampToValueAtTime(0.0001,start+0.35);
+  osc.connect(gain);gain.connect(audioCtxVez.destination);
+  osc.start(start);osc.stop(start+0.4);});}
+function tocarSomDaVez(){
+ try{if(navigator.vibrate)navigator.vibrate([90,70,90]);}
+ catch(e){/* sem vibração */}
+ try{
+  destravarAudioVez();
+  if(audioCtxVez&&audioCtxVez.state==='suspended'&&
+     audioCtxVez.resume){
+   var promessa=audioCtxVez.resume();
+   if(promessa&&promessa.then)
+    promessa.then(function(){tocarNotasDaVez();});}
+  tocarNotasDaVez();
+ }catch(e){/* som é bônus; a borda pisca mesmo assim */}}
+function piscarBordaDaVez(){
+ var el=document.getElementById('brilho-vez');
+ if(!el){el=document.createElement('div');el.id='brilho-vez';
+  el.className='brilho-vez';el.setAttribute('aria-hidden','true');
+  document.body.appendChild(el);}
+ el.classList.remove('brilhando');void el.offsetWidth;
+ el.classList.add('brilhando');}
+function tentarAvisoMinhaVez(){
+ if(!ui.avisoVezPendenteChave)return;
+ if(!ui.role||!ui.view||ui.view.phase!=='playing'||
+    vezDaView(ui.view)!==ui.myId){
+  if(ui.view&&ui.view.phase==='playing'&&
+     vezDaView(ui.view)!==ui.myId)
+   ui.avisoVezPendenteChave=null;
+  return;}
+ if(animacaoPinguimRodando()||ui.animCartasAtiva||
+    ui.animOponenteFila.length)return;
+ ui.avisoVezPendenteChave=null;
+ piscarBordaDaVez();tocarSomDaVez();}
+function anunciarMinhaVez(chave){
+ ui.avisoVezPendenteChave=chave;
+ /* espera o refreshView terminar (detectar salva/perda e o
+    render que dispara o voo das cartas) pra saber se há
+    animação na frente do aviso */
+ setTimeout(tentarAvisoMinhaVez,0);}
 function vezDaView(v){
  if(!v||v.phase!=='playing')return null;
  if(v.pending&&v.pending.kind!=='drawAllPass')
   return v.pending.playerId;
  return v.currentId;}
 function detectarContornoVez(antes,depois){
- if(!antes||!depois||depois.phase!=='playing')return;
+ if(!depois||depois.phase!=='playing'){
+  ui.avisoVezPendenteChave=null;return;}
  var vez=vezDaView(depois),vezAntes=vezDaView(antes);
  if(!vez)return;
- if(antes.phase==='playing'&&antes.round===depois.round&&
+ if(vez!==ui.myId)ui.avisoVezPendenteChave=null;
+ if(antes&&antes.phase==='playing'&&antes.round===depois.round&&
     vezAntes===vez)return;
  var chave=depois.round+':contorno:'+vez+':' +
   uidsCartas(depois.active&&depois.active.cards)+':' +
@@ -1676,6 +1743,7 @@ function detectarContornoVez(antes,depois){
   depois.discard.length+':' +
   depois.players.map(function(p){return p.handCount;}).join(',');
  if(ui.contornoVez&&ui.contornoVez.chave===chave)return;
+ if(vez===ui.myId)anunciarMinhaVez(chave);
  var duracao=movimentoReduzido()?900:1600,agora=Date.now();
  ui.contornoVez={playerId:vez,chave:chave,inicio:agora,
   ate:agora+duracao,duracao:duracao};
@@ -2989,6 +3057,7 @@ function voltarAoInicio(){
  if(ui.buscaCodigo)ui.buscaCodigo.cancelada=true;
  stopRelay();
  ui.role=null;ui.view=null;ui.myId=null;ui.state=null;ui.peer=null;
+ ui.avisoVezPendenteChave=null;ui.contornoVez=null;
  ui.pendingInvite=null;ui.inicioAberto=null;ui.codigoDigitado='';
  ui.selecionadas=[];ui.qrAberto=false;
  ui.ultimoEventoSeq=-1;ui.criandoSala=false;
@@ -3480,9 +3549,6 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
     (ui.selecionadas.indexOf(i)>=0?30:i+1)});});
  if(!hand.length)html+='<p class="mao-vazia">Sem cartas na mão</p>';
  html+='</div></section>';
- if(contornoVezAtivo(ui.myId))
-  html+='<div class="contorno-vez" aria-hidden="true" '+
-   'style="animation-delay:-'+atrasoContornoVez()+'ms"></div>';
  html+='</main>';
  $app.innerHTML=html;atualizarBolinhaStatus();
  if(chaveSutil)agendarDescarteSutil(chaveSutil);
@@ -3494,7 +3560,7 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
    v.pending.cards.map(function(c){return c.value;}).join(',')+':' +
    (v.active?v.active.ownerId+'/'+v.active.value+'/'+v.active.cards.length:''));
  else limparLembreteAnterior();
- executarAnimacoesOponente();}
+ executarAnimacoesOponente();tentarAvisoMinhaVez();}
 function render(){aplicarEscala();
  if(!ui.view){renderHome();return;}
  if(ui.view.phase==='lobby')renderLobby();else renderMesa();}
@@ -4027,7 +4093,7 @@ function openComoJogar(aba){aba=aba||'regras';
    'Bando na mesa em leque',
    ['O rótulo diz a quantidade: 2de6 são duas cartas de 6.',
     'Seu bando fica um pouquinho inclinado pra esquerda, sem seu nome; o do oponente mostra o nome dele.',
-    'Quando o oponente joga, o bando dele <strong>surge da esquerda e para no meio</strong>; o superado fica à direita enquanto ele decide. Se ele recolher o anterior, as cartas <strong>saem da mesa voltando pra esquerda</strong>; se descartar, <strong>voam uma a uma pro descarte</strong>. Ao chegar a vez de alguém, o <strong>contorno dourado brilha duas vezes</strong> — na tela de quem joga e na contagem dele nas outras telas.'])+
+    'Quando o oponente joga, o bando dele <strong>surge da esquerda e para no meio</strong>; o superado fica à direita enquanto ele decide. Se ele recolher o anterior, as cartas <strong>saem da mesa voltando pra esquerda</strong>; se descartar, <strong>voam uma a uma pro descarte</strong>. Ao chegar a <strong>sua vez</strong>, a <strong>borda dourada da tela pisca duas vezes</strong> e toca o <strong>som de dois toques</strong> (com vibração curta onde o aparelho permite); nas outras telas, só a contagem de quem joga acende duas vezes.'])+
   comoPassoHtml('<span class="como-contagem-ex">'+
     '<span class="como-contagem-chip azul">'+
     '<svg class="cartas-simbolo" viewBox="0 0 24 18" aria-hidden="true">'+
