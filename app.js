@@ -1,16 +1,16 @@
-/* Nanatoridori online v20 — P2P estado replicado, MQTT AES-GCM,
+/* Nanatoridori online v22 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=21,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=22,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414', filtro: 'grayscale(1) brightness(.45)' },
     { id: 'vermelho', name: 'Vermelho', hex: '#e5392e', filtro: 'hue-rotate(148deg) saturate(1.6)' },
-    { id: 'azul', name: 'Azul', hex: '#1e88e5', filtro: 'none' },
-    { id: 'amarelo', name: 'Amarelo', hex: '#f5c400', filtro: 'hue-rotate(168deg) saturate(1.8) brightness(1.15)' },
-    { id: 'verde', name: 'Verde', hex: '#1faa59', filtro: 'hue-rotate(285deg) saturate(1.3)' },
-    { id: 'roxo', name: 'Roxo', hex: '#8e44ec', filtro: 'hue-rotate(55deg) saturate(1.4)' },
+    { id: 'azul', name: 'Azul', hex: '#1565c0', filtro: 'saturate(1.25) brightness(.92)' },
+    { id: 'amarelo', name: 'Amarelo', hex: '#c49000', filtro: 'hue-rotate(168deg) saturate(2) brightness(.9) contrast(1.12)' },
+    { id: 'verde', name: 'Verde', hex: '#0b7a43', filtro: 'hue-rotate(285deg) saturate(1.55) brightness(.82) contrast(1.1)' },
+    { id: 'roxo', name: 'Roxo', hex: '#6a1fb8', filtro: 'hue-rotate(55deg) saturate(1.55) brightness(.88) contrast(1.1)' },
     { id: 'laranja', name: 'Laranja', hex: '#f07d12', filtro: 'hue-rotate(178deg) saturate(1.7)' },
     { id: 'rosa', name: 'Rosa', hex: '#ec2f8f', filtro: 'hue-rotate(115deg) saturate(1.5)' }
   ];
@@ -1090,26 +1090,32 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  corInicial:null,corInicialManual:false,qrAberto:false,conviteAberto:false,
  selecionadas:[],placarVisivel:false,descarteAberto:false,descarteAnimou:false,
  descarteSutilChave:null,descarteSutilTimer:null,descarteSutilMostrou:false,buscaCodigo:null,codigoCandidatos:null,
- ultimoEventoSeq:-1,vezDesde:0,
+ ultimoEventoSeq:-1,vezDesde:0,quemContagemId:null,quemContagemAte:0,quemContagemTimer:null,
  pontosCriar:(function(){try{return localStorage.getItem('nanatoridori-pontos')==='1';}catch(e){return false;}})()};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
-function nomeCorHtml(nome,cor){return '<span style="color:'+playerColorInfo(cor).texto+'">'+esc(nome)+'</span>';}
-function nomeDeHtml(p){return nomeCorHtml(p?p.name:'?',p&&p.color);}
+function nomeCorHtml(nome,cor,claro){return '<span style="color:'+playerColorInfo(cor,claro).texto+'">'+esc(nome)+'</span>';}
+function nomeDeHtml(p,claro){return nomeCorHtml(p?p.name:'?',p&&p.color,claro);}
 /* pinguins com o desenho do ícone do app, tingidos na cor da
    pessoa (cor do nome = cor do pinguim) */
 function pinguinsHtml(cor,qtd,classe){
  var f=playerColorInfo(cor).filtro||'none',html='';
  for(var i=0;i<qtd;i++)html+='<img class="pinguim-cor '+(classe||'')+
   '" src="'+(cartasImg().pinguimIcone||cartasImg().pinguim)+
-  '" style="filter:'+f+'" alt="">';
+  '" style="filter:'+f+' drop-shadow(0 2px 3px rgba(23,58,77,.5))" alt="">';
  return html;}
 var toastTimer=null;
-function toast(msg,ms){$toast.textContent=msg;$toast.classList.add('show');
- clearTimeout(toastTimer);toastTimer=setTimeout(function(){$toast.classList.remove('show');},ms||4200);}
-function toastHtml(html,ms){$toast.innerHTML=html;$toast.classList.add('show');
- clearTimeout(toastTimer);toastTimer=setTimeout(function(){$toast.classList.remove('show');},ms||4200);}
+function esconderToast(){clearTimeout(toastTimer);toastTimer=null;
+ $toast.classList.remove('show');}
+function mostrarToast(ms){var dur=ms||4200;
+ $toast.style.setProperty('--toast-ms',dur+'ms');
+ $toast.classList.remove('show');void $toast.offsetWidth;
+ $toast.classList.add('show');clearTimeout(toastTimer);
+ toastTimer=setTimeout(esconderToast,dur);}
+function toast(msg,ms){$toast.textContent=msg;mostrarToast(ms);}
+function toastHtml(html,ms){$toast.innerHTML=html;mostrarToast(ms);}
+$toast.addEventListener('click',esconderToast);
 /* Atualização automática (v5, igual Sea Salt/Pipoca): ao abrir, ao
    voltar para a tela (no máximo 1x/min) e ao voltar ao início,
    busca o index.html sem cache e compara a versão publicada
@@ -1927,8 +1933,7 @@ function doAction(action) {
         persistGame();
         requestWakeLock();
         render();
-        toast('Partida restaurada. Sincronizando com quem estiver ' +
-          'na sala…');
+        toast('Partida restaurada.',3000);
       }).catch(function () {
         setRelayStatus('falhou');
         toast('Não consegui retomar a partida neste navegador.');
@@ -2518,12 +2523,48 @@ function renderLobby(){var v=ui.view;if(!v)return renderHome();
  '<button class="btn-texto" data-action="sair">Sair</button></section>'+
  '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></main>';
  atualizarBolinhaStatus();}
-/* topo da mesa discreto (v10): só a bolinha da cor e quantas
-   cartas cada um tem — sem nomes nem pinguins (ficam no Placar) */
-function contagensHtml(v){return '<div class="contagens-faixa">'+v.players.map(function(p){
- var vez=v.currentId===p.id&&v.phase==='playing';
- return '<span class="contagem'+(vez?' vez':'')+(p.out?' fora':'')+'"'+
-  ' title="'+esc(p.name)+'">'+colorDotHtml(p,v)+p.handCount+'</span>';}).join('')+'</div>';}
+/* topo da mesa discreto: quantas cartas cada um tem, nas
+   cartinhas em leque do Sea Salt — sem bolinha: borda e número
+   na cor da pessoa, miolo em degradê bem sutil dessa cor
+   (quase branco em cima, tinta suave embaixo), menor e menos
+   chamativo. Tocar mostra só o nome da pessoa, sem bloco. */
+function cartinhasQuantidadeHtml(p,i){
+ var info=playerColorInfo(p.color),gid='g-quantidade-'+i;
+ return '<svg class="cartas-simbolo" viewBox="0 0 38 28" aria-hidden="true" focusable="false">'+
+  '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">'+
+  '<stop offset="0" stop-color="'+clarear(info.hex,.94)+'"/>'+
+  '<stop offset=".55" stop-color="'+clarear(info.hex,.84)+'"/>'+
+  '<stop offset="1" stop-color="'+clarear(info.hex,.64)+'"/>'+
+  '</linearGradient></defs><g fill="url(#'+gid+')" stroke="currentColor" stroke-width="1.8">'+
+  '<rect x="4" y="5" width="13" height="19" rx="2.5" transform="rotate(-14 10 24)"></rect>'+
+  '<rect x="21" y="5" width="13" height="19" rx="2.5" transform="rotate(14 28 24)"></rect>'+
+  '<rect x="12.5" y="3" width="13" height="19" rx="2.5"></rect></g></svg>';}
+function contagensHtml(v){
+ var quem=ui.quemContagemAte>Date.now()?v.players.filter(function(p){
+  return p.id===ui.quemContagemId;})[0]:null;
+ return '<div class="contagens-faixa">'+v.players.map(function(p,i){
+  var vez=v.currentId===p.id&&v.phase==='playing';
+  return '<button type="button" class="contagem'+(vez?' vez':'')+(p.out?' fora':'')+'"'+
+   ' data-action="quem-contagem" data-id="'+esc(p.id)+'"'+
+   ' style="color:'+playerColorInfo(p.color).hex+'"'+
+   ' aria-label="'+esc(p.name)+': '+p.handCount+
+   (p.handCount===1?' carta':' cartas')+'">'+
+   cartinhasQuantidadeHtml(p,i)+'<strong>'+p.handCount+'</strong></button>';}).join('')+
+  '<span id="quem-contagem" class="quem-contagem'+(quem?' on':'')+'"'+
+  (quem?' style="color:'+playerColorInfo(quem.color).hex+'"':'')+'>'+
+  (quem?esc(quem.name):'')+'</span></div>';}
+function mostrarQuemContagem(id){
+ var v=ui.view;if(!v)return;
+ var p=v.players.filter(function(x){return x.id===id;})[0];if(!p)return;
+ ui.quemContagemId=p.id;ui.quemContagemAte=Date.now()+2600;
+ var el=document.getElementById('quem-contagem');
+ if(el){el.textContent=p.name;el.style.color=playerColorInfo(p.color).hex;
+  el.classList.add('on');}
+ if(ui.quemContagemTimer)clearTimeout(ui.quemContagemTimer);
+ ui.quemContagemTimer=setTimeout(function(){
+  ui.quemContagemTimer=null;ui.quemContagemId=null;ui.quemContagemAte=0;
+  var atual=document.getElementById('quem-contagem');
+  if(atual)atual.classList.remove('on');},2600);}
 function selecaoValida(v){var hand=v.you.hand,idx=ui.selecionadas;
  if(!idx.length)return false;var val=hand[idx[0]].value;
  return idx.every(function(i,k){return hand[i]&&hand[i].value===val&&(!k||i===idx[k-1]+1);});}
@@ -2537,7 +2578,7 @@ function rotuloBandoHtml(cards,value,dono,deslocamento){
  return '<p class="bando-rotulo"'+(deslocamento?
   ' style="transform:translateX('+deslocamento.toFixed(1)+'px)"':'')+'>'+cards.length+
   '<span class="de-min">de</span>'+value+
-  (dono?' <span class="bando-quem">· '+nomeDeHtml(dono)+'</span>':'')+'</p>';}
+  (dono?' <span class="bando-quem">· '+nomeDeHtml(dono,true)+'</span>':'')+'</p>';}
 /* bando na mesa em leque adequado à tela (v17): atual e anterior
    lado a lado sem sobrepor, quantidade sempre visível */
 function larguraJanela(){return (typeof visualViewport!=='undefined'&&
@@ -2585,7 +2626,7 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
   '<div class="linha-pinguins">'+pinguinsHtml(eu?eu.color:null,eu?eu.penguins:0)+'</div>'+
   '<div class="vez-linha">'+(v.phase==='playing'
     ?(minhaVez||pendenteMeu?'<span class="sua-vez">Sua vez</span>'
-      :'<span>Vez de '+nomeDeHtml(atual)+'</span>')
+      :'<span>Vez de '+nomeDeHtml(atual,true)+'</span>')
     :'')+'</div>';
  /* centro limpo: sem quadrado nem texto. Bando atual na frente
     em leque (o meu um pouquinho inclinado pra esquerda); ao
@@ -2644,7 +2685,7 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
  }
  /* pendente: inserir ou descartar */
  if(v.pending&&!pendenteMeu){var pp=v.players.filter(function(p){return p.id===v.pending.playerId;})[0];
-  html+='<p class="aguardando">Aguardando '+nomeDeHtml(pp)+' decidir…</p>';}
+  html+='<p class="aguardando">Aguardando '+nomeDeHtml(pp,true)+' decidir…</p>';}
  /* mão fixa, sem reorganizar */
  html+='<section class="mao-area"><div class="marca-insercao" id="marca-insercao"></div>';
  if(pendenteMeu&&v.pending.kind!=='collect'&&v.pending.cards[0])
@@ -2775,6 +2816,7 @@ function openComoJogar(aba){aba=aba||'regras';
   [['Deslize o dedo nas cartas iguais','Deslizar sobre cartas iguais e juntas seleciona o bando, mesmo fora da sua vez; elas sobem na mão em leque.'],
    ['Arraste todas pra cima','Selecionou deslizando, arrastou todas pra mesa e soltou: jogou.'],
    ['Bando na mesa em leque','O rótulo diz a quantidade: 2de6 são duas cartas de 6.'],
+   ['Quantas cartas cada um tem','No topo, as cartinhas na cor da pessoa mostram quantas cartas ela tem. Toque nelas: aparece só o nome dela.'],
    ['Recolher arrastando','O bando superado fica à direita do seu, bem visível: arraste ele pra posição que quiser na mão, ou em direção ao descarte, em cima à direita.'],
    ['Comprar do baralho','Passar é tocar no baralho: a carta aparece acima da sua mão, arraste ela pra posição que quiser, ou em direção ao descarte.'],
    ['Descarte em leque','O descarte fica em cima, longe da mão; antes do primeiro, ele aparece sutil piscando uma vez. Toque na pilha: as cartas abrem em leque à frente. Toque para voltar.'],
@@ -3022,6 +3064,7 @@ document.addEventListener('click',function(ev){
   case 'aba':openComoJogar(el.getAttribute('data-aba'));break;
   case 'fechar-modal':closeModal();break;
   case 'placar':openPlacar();break;
+  case 'quem-contagem':mostrarQuemContagem(el.getAttribute('data-id'));break;
   case 'descarte':openDescarte();break;
   case 'fechar-descarte':fecharDescarte();break;
   case 'carta':tocarCarta(+el.getAttribute('data-i'));break;

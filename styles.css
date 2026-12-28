@@ -47,11 +47,14 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
 .cor-bolinha{display:inline-block;width:calc(15px*var(--esc-home));height:calc(15px*var(--esc-home));border-radius:50%;border:2px solid #fff;vertical-align:-2px;margin-right:7px}
 .cor-bolinha.grande{width:calc(30px*var(--esc-home));height:calc(30px*var(--esc-home))}
 .dentinho{align-self:center;background:linear-gradient(#1b6a78,#124e5a);color:#ffd23e;font-style:italic;font-size:calc(12px*var(--esc));padding:calc(3px*var(--esc)) calc(16px*var(--esc));border-radius:0 0 12px 12px;box-shadow:0 3px 6px #0006}
-.contagens-faixa{display:flex;gap:6px;justify-content:center;padding:5px 0 0}
-.contagem{display:inline-flex;align-items:center;background:#08303999;border-radius:99px;padding:calc(3px*var(--esc)) calc(10px*var(--esc)) calc(3px*var(--esc)) calc(7px*var(--esc));font-size:calc(12.5px*var(--esc));font-weight:700;color:#bfe8ec}
-.contagem .cor-bolinha{width:calc(11px*var(--esc));height:calc(11px*var(--esc));margin-right:5px}
-.contagem.vez{outline:2px solid #ffd23e;color:#fff}
+.contagens-faixa{position:relative;display:flex;gap:calc(6px*var(--esc));justify-content:center;padding:5px 0 0}
+.contagem{display:inline-flex;align-items:center;gap:calc(5px*var(--esc));background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.5);border-radius:99px;padding:calc(2px*var(--esc)) calc(8px*var(--esc));font-size:calc(12px*var(--esc));font-weight:800;cursor:pointer}
+.cartas-simbolo{width:calc(20px*var(--esc));height:calc(15px*var(--esc));flex:none;display:block}
+.contagem strong{font-size:calc(14px*var(--esc));line-height:1;text-shadow:0 1px 0 rgba(255,255,255,.55)}
+.contagem.vez{outline:2px solid #d9a400}
 .contagem.fora{opacity:.45}
+.quem-contagem{position:absolute;top:calc(100% + 8px*var(--esc));left:50%;transform:translate(-50%,-4px);font-size:calc(17px*var(--esc));font-weight:900;text-shadow:0 1px 0 rgba(255,255,255,.75),0 0 10px rgba(255,255,255,.65);opacity:0;pointer-events:none;transition:.22s;z-index:20;white-space:nowrap}
+.quem-contagem.on{opacity:1;transform:translate(-50%,0)}
 .vez-linha{display:flex;align-items:center;justify-content:space-between;min-height:calc(44px*var(--esc));font-size:calc(19px*var(--esc));font-weight:800;padding-top:2px}
 .sua-vez{color:#ff3b2f;font-size:calc(26px*var(--esc));font-weight:900;animation:pulsa 1.7s infinite;text-shadow:0 0 16px #ff3b2f99,0 0 3px #ff3b2f}
 @keyframes pulsa{50%{opacity:.5}}
@@ -145,8 +148,9 @@ canvas.qr{display:block;margin:12px auto;background:#fff;border-radius:14px;max-
 .como-corpo{max-height:58svh;overflow:auto;overscroll-behavior:contain;line-height:1.45}
 .passo{display:flex;gap:10px;background:#083039;border-radius:14px;padding:10px;margin:8px 0}
 .passo p{margin:3px 0;color:#d8f2f4}.passo-n{flex:none;width:calc(30px*var(--esc-home));height:calc(30px*var(--esc-home));border-radius:50%;background:#ffd23e;color:#4a2408;font-weight:900;display:flex;align-items:center;justify-content:center}
-#toast{position:fixed;left:50%;bottom:calc(26px*var(--esc));font-size:calc(16px*var(--esc));transform:translate(-50%,80px);background:#123;color:#fff;padding:13px 18px;border-radius:14px;z-index:80;transition:.25s;max-width:92vw;text-align:center;font-weight:700}
-#toast.show{transform:translate(-50%,0)}
+#toast{position:fixed;left:50%;bottom:calc(118px*var(--esc));font-size:calc(16px*var(--esc));transform:translate(-50%,80px);opacity:0;visibility:hidden;background:#123;color:#fff;padding:13px 18px;border-radius:14px;z-index:80;transition:.25s;max-width:92vw;text-align:center;font-weight:700;cursor:pointer}
+#toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;animation:toast-vida var(--toast-ms,4200ms) forwards}
+@keyframes toast-vida{0%,82%{opacity:1;visibility:visible;transform:translate(-50%,0)}100%{opacity:0;visibility:hidden;transform:translate(-50%,80px)}}
 #vire{display:none;position:fixed;inset:0;z-index:100;background:#0b3b42;text-align:center;padding:18vh 28px}
 body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animation:gira 1.6s infinite}
 @keyframes gira{50%{transform:rotate(90deg)}}
@@ -274,8 +278,8 @@ body:has(.tela.mesa){background:#dff0b8}
  filter:blur(3px) saturate(1.04);transform:scale(1.04);pointer-events:none}
 .tela.mesa>*{position:relative;z-index:2}
 .tela.mesa>.menu-superior{z-index:30}
-.mesa .contagem{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.5);color:#173a4d}
-.mesa .contagem.vez{outline-color:#d9a400;color:#173a4d}
+.mesa .contagem{background:rgba(255,255,255,.32);border:1px solid rgba(255,255,255,.5)}
+.mesa .contagem.vez{outline-color:#d9a400}
 .mesa .vez-linha{color:#173a4d}
 .mesa .sua-vez{color:#e02b1d;text-shadow:0 0 14px rgba(255,59,47,.45)}
 .mesa .bando-rotulo{color:#173a4d;text-shadow:0 1px 0 rgba(255,255,255,.65)}
@@ -283,3 +287,7 @@ body:has(.tela.mesa){background:#dff0b8}
 .mesa .pilha small{text-shadow:0 1px 0 rgba(255,255,255,.65)}
 .mesa .mao-vazia,.mesa .aguardando{color:#2c5a63}
 .mesa .descarte-vazio-rotulo{border-color:rgba(23,58,77,.35);color:rgba(23,58,77,.55)}
+
+/* v22: cor de usuário legível sobre a árvore clara; quantidade
+   nas cartinhas sutis do Sea Salt, tocar mostra só o nome */
+@media(prefers-reduced-motion:reduce){.quem-contagem{transition:none}}

@@ -1,6 +1,15 @@
 # Nanatoridori celulares
 
-Versão 21 local (v20 publicada em https://euoale.github.io/Nanatoridori-celulares/; v21 sem push).
+Versão 22 local (v21 publicada em https://euoale.github.io/Nanatoridori-celulares/; v22 sem push).
+v22: cor de usuário legível sobre a árvore clara (amarelo/verde/
+roxo/azul mais fundos, nome na mesa na variante escurecida,
+pinguim com sombra de silhueta) e toast que sai sozinho
+(animação CSS + timer, toque dispensa, acima da mão);
+"Partida restaurada." curto, 3s. Quantidade de cartas no topo
+nas cartinhas em leque do Sea Salt, menores e sutis: sem
+bolinha, borda e número na cor da pessoa, miolo em degradê
+bem leve dessa cor; tocar mostra só o nome dela, sem bloco,
+por 2,6s.
 v21: fundo da mesa = imagem da árvore enviada pelo Alexandre,
 levemente embaçada (blur 3px, cover centro 38%, bordas ampliadas
 pra não vazar), textos da mesa em azul-marinho sobre o fundo
