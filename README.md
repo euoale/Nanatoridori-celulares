@@ -1,6 +1,12 @@
 # Nanatoridori celulares
 
-Versão 58 local (sem push).
+Versão 59 local (sem push).
+v59: fim de partida — a tela do código da sala só surge depois
+que as animações dos pinguins terminam neste aparelho, mesmo se
+outra pessoa tocar Nova partida enquanto a fila ainda roda aqui
+(a mesa do fim fica segurada localmente; o convite/código também
+não abre nem fica aberto durante a fila). Como mexer atualizado.
+PROTO 2.
 v58: borda piscando e som da minha vez como Sea Salt/Pipoca.
 Causa de não acontecer: a borda da v54 era absoluta dentro da
 mesa e .tela.mesa>*{position:relative} vencia a especificidade,

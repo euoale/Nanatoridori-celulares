@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=58,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=59,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1188,7 +1188,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,perdaPendente:null,
  perdaDois:null,perdaDoisTimer:null,novaRodadaTimer:null,novaRodadaChave:null,
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
- bandoDescarteChave:null,animOponenteFila:[],animOponenteChaves:{},animOponenteOcultando:[],animCartasAtiva:false,compradaAnimChave:null,compradaAnimInicio:0,pinguimFila:[],pinguimAtivo:null,salvaPinguimChaves:{},
+ bandoDescarteChave:null,animOponenteFila:[],animOponenteChaves:{},animOponenteOcultando:[],animCartasAtiva:false,compradaAnimChave:null,compradaAnimInicio:0,pinguimFila:[],pinguimAtivo:null,salvaPinguimChaves:{},viewFimSegurada:null,
  videoAberto:false,videoBlobUrl:null,videoCarregando:null};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
@@ -2093,6 +2093,19 @@ function refreshView(){
   detectarContornoVez(viewAnterior,ui.view);
   detectarSalvaPinguim(viewAnterior,ui.view);
   detectarPerdaPinguim(viewAnterior,ui.view);
+  /* v59: se outra pessoa tocar Nova partida enquanto ESTE
+     aparelho ainda está nas animações dos pinguins, o estado já
+     vira lobby, mas a tela do código da sala não surge junto:
+     segura a mesa do fim até a fila inteira terminar. */
+  if(viewAnterior&&ui.view.phase==='lobby'&&
+     (viewAnterior.phase==='matchEnd'||viewAnterior.phase==='roundEnd')&&
+     animacaoPinguimRodando()){
+   ui.viewFimSegurada=viewAnterior;
+   if(ui.conviteAberto){ui.conviteAberto=false;closeModal();}
+  }else if(ui.view.phase!=='lobby')ui.viewFimSegurada=null;
+  if(animacaoPinguimRodando()&&ui.conviteAberto&&
+     (ui.viewFimSegurada||ui.view.phase==='matchEnd')){
+   ui.conviteAberto=false;closeModal();}
   /* partida restaurada/snapshot já em roundEnd (sem animação):
      a nova rodada também começa sozinha, rapidinho */
   if(ui.view.phase==='roundEnd'&&!animacaoPinguimRodando())
@@ -2815,6 +2828,13 @@ function doAction(action) {
     if (ui.qrAberto) showQr(inviteQrText());
   }
   function openInviteModal(manter) {
+    /* v59: código da sala não aparece durante as animações dos
+       pinguins do fim da partida (nem pelo botão Convite). */
+    if (animacaoPinguimRodando() &&
+        (ui.viewFimSegurada || (ui.view && ui.view.phase === 'matchEnd'))) {
+      ui.conviteAberto = false;
+      return;
+    }
     if (!manter) ui.qrAberto = false;
     ui.conviteAberto = true;
     if (!manter) republicarCodigoComFrequencia(ui.relay, 30000);
@@ -3057,7 +3077,7 @@ function voltarAoInicio(){
  if(ui.buscaCodigo)ui.buscaCodigo.cancelada=true;
  stopRelay();
  ui.role=null;ui.view=null;ui.myId=null;ui.state=null;ui.peer=null;
- ui.avisoVezPendenteChave=null;ui.contornoVez=null;
+ ui.avisoVezPendenteChave=null;ui.contornoVez=null;ui.viewFimSegurada=null;
  ui.pendingInvite=null;ui.inicioAberto=null;ui.codigoDigitado='';
  ui.selecionadas=[];ui.qrAberto=false;
  ui.ultimoEventoSeq=-1;ui.criandoSala=false;
@@ -3097,7 +3117,9 @@ function headerHtml(extra,rodada){var v=ui.view;
  'aria-label="Menu do jogo" aria-haspopup="dialog">'+
  arteHtml('arte-menu')+'</button>'+
  '<span class="topo-botoes">'+(extra||'')+
- (v?'<button class="btn-pequeno" data-action="convite">Convite</button>':'')+
+ (v&&!(animacaoPinguimRodando()&&
+   (ui.viewFimSegurada||v.phase==='matchEnd'))
+  ?'<button class="btn-pequeno" data-action="convite">Convite</button>':'')+
  '</span><span id="status-bolinha" class="status-bolinha oculta"></span>'+
  (rodada?'<div class="dentinho">Rodada '+rodada+'</div>':'')+'</header>';}
 /* Menu do logo (v30, igual ao Pipoca, prévia aprovada): tocar
@@ -3563,6 +3585,12 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
  executarAnimacoesOponente();tentarAvisoMinhaVez();}
 function render(){aplicarEscala();
  if(!ui.view){renderHome();return;}
+ if(ui.view.phase==='lobby'&&ui.viewFimSegurada&&
+    animacaoPinguimRodando()){
+  var viewLobby=ui.view;ui.view=ui.viewFimSegurada;
+  try{renderMesa();}finally{ui.view=viewLobby;}
+  return;}
+ if(ui.view.phase==='lobby')ui.viewFimSegurada=null;
  if(ui.view.phase==='lobby')renderLobby();else renderMesa();}
 function openPlacar(){var v=ui.view;if(!v)return;
  openModal('<h2>Placar</h2><ul class="jogadores">'+v.players.map(function(p){
@@ -4133,7 +4161,7 @@ function openComoJogar(aba){aba=aba||'regras';
    ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
     'Quando alguém perde um pinguim, a animação aparece acima do bando para todo mundo e a <strong>próxima rodada começa sozinha</strong> logo depois, sem botão. Se for você, o pinguim da direita do topo some aos poucos; se for outra pessoa, só o pinguim da direita do seu topo gira uma vez.',
     'Quando alguém zera a mão e salva o pinguim, um pinguim só gira uma vez no espaço acima do bando, para todo mundo ver; a mesa continua normalmente. Durante qualquer animação de pinguim, “Sua vez”/“Vez de nome” fica escondido e só aparece quando ela termina.',
-    'Se alguém perder os dois pinguins, a partida acaba: o último pinguim some soltando peninhas e os pinguins dos demais entram pulando com confetes — os demais vencem juntos. A janela de <strong>Nova partida</strong> só aparece depois que a animação termina.'])+
+    'Se alguém perder os dois pinguins, a partida acaba: o último pinguim some soltando peninhas e os pinguins dos demais entram pulando com confetes — os demais vencem juntos. A janela de <strong>Nova partida</strong> e a tela do <strong>código da sala</strong> só aparecem depois que as animações dos pinguins terminam.'])+
   comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
    'Menu do jogo',
    ['Toque na <strong>arte do Nanatoridori</strong>, lá em cima.',
