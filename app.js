@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=20,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=21,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414', filtro: 'grayscale(1) brightness(.45)' },
@@ -2551,6 +2551,8 @@ function aplicarEscala(){var esc=escalaAtual();
  var escHome=Math.min(esc,Math.max(.82,alturaJanela()/760));
  document.documentElement.style.setProperty('--esc',esc.toFixed(3));
  document.documentElement.style.setProperty('--esc-home',escHome.toFixed(3));
+ if(cartasImg().fundo)document.documentElement.style.setProperty(
+  '--fundo-arvore','url('+cartasImg().fundo+')');
  return esc;}
 function bandoLequeHtml(cards,classe,attrs,geo,estilo){
  var meio=(cards.length-1)/2,n=cards.length;

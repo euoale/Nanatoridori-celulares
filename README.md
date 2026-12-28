@@ -1,6 +1,11 @@
 # Nanatoridori celulares
 
-Versão 20 local (v19 publicada em https://euoale.github.io/Nanatoridori-celulares/; v20 sem push).
+Versão 21 local (v20 publicada em https://euoale.github.io/Nanatoridori-celulares/; v21 sem push).
+v21: fundo da mesa = imagem da árvore enviada pelo Alexandre,
+levemente embaçada (blur 3px, cover centro 38%, bordas ampliadas
+pra não vazar), textos da mesa em azul-marinho sobre o fundo
+claro; imagem embutida em cards-data (fundo, 720px WebP) e fonte
+em assets-src/fundo-arvore.webp.
 v20: menu superior estilo Pipoca na paleta do verso oficial
 (lima/verde/teal/azul, degradê animado) com a arte do Alexandre
 no lugar do nome — flexível, encolhe antes dos botões pra nunca

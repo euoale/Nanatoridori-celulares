@@ -262,3 +262,24 @@ body:has(.tela.arvore){background:linear-gradient(180deg,#e9f0b6 0%,#d7e9ab 34%,
 .arvore .icone{border-color:#c65d8c;color:#c65d8c;background:rgba(255,255,255,.53)}
 .arvore footer{color:#2c5a63}
 @media(prefers-reduced-motion:reduce){.menu-superior{animation:none}}
+
+/* v21: fundo da mesa = imagem da árvore do Alexandre, levemente
+   embaçada (blur 3px, como na prévia aprovada); textos da mesa
+   em azul-marinho pra ler sobre o fundo claro */
+body:has(.tela.mesa){background:#dff0b8}
+.tela.mesa{position:relative;overflow:hidden;color:#173a4d;background:#dff0b8}
+.tela.mesa::before{content:"";position:absolute;inset:-24px;z-index:0;
+ background-image:var(--fundo-arvore);background-position:center 38%;
+ background-size:cover;background-repeat:no-repeat;
+ filter:blur(3px) saturate(1.04);transform:scale(1.04);pointer-events:none}
+.tela.mesa>*{position:relative;z-index:2}
+.tela.mesa>.menu-superior{z-index:30}
+.mesa .contagem{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.5);color:#173a4d}
+.mesa .contagem.vez{outline-color:#d9a400;color:#173a4d}
+.mesa .vez-linha{color:#173a4d}
+.mesa .sua-vez{color:#e02b1d;text-shadow:0 0 14px rgba(255,59,47,.45)}
+.mesa .bando-rotulo{color:#173a4d;text-shadow:0 1px 0 rgba(255,255,255,.65)}
+.mesa .pilha{color:#173a4d}
+.mesa .pilha small{text-shadow:0 1px 0 rgba(255,255,255,.65)}
+.mesa .mao-vazia,.mesa .aguardando{color:#2c5a63}
+.mesa .descarte-vazio-rotulo{border-color:rgba(23,58,77,.35);color:rgba(23,58,77,.55)}
