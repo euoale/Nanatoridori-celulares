@@ -727,3 +727,15 @@ body.teclado-aberto .inicial .nome-linha input,body.teclado-aberto .inicial #cod
 body.teclado-aberto .inicial .btn-grande{margin:calc(5px*var(--esc-home)) 0;padding:calc(10px*var(--esc-home))}
 body.teclado-aberto .inicial .entrar-caixa{padding:calc(8px*var(--esc-home))}
 body.teclado-aberto .inicial .aviso-nome{margin:3px 0}
+
+/* v35: nova rodada automática (prévia aprovada) — quem não
+   perdeu, só o pinguim da direita do topo gira uma vez no eixo
+   vertical (volta completa, frente e costas); esquerda parado.
+   Descarte no iPad afastado do bando: sobe pra faixa livre, um
+   pouco menor, e a geometria reserva a coluna dele (app.js). */
+.linha-pinguins .topo-gira-direita{animation:topo-gira-direita 1.45s linear both}
+@keyframes topo-gira-direita{0%{transform:perspective(500px) rotateY(0)}25%{transform:perspective(500px) translateY(calc(-4px*var(--esc))) rotateY(90deg)}50%{transform:perspective(500px) translateY(calc(-6px*var(--esc))) rotateY(180deg)}75%{transform:perspective(500px) translateY(calc(-4px*var(--esc))) rotateY(270deg)}100%{transform:perspective(500px) rotateY(360deg)}}
+@media(min-width:700px){
+ .pilha-descarte{top:calc(2px*var(--esc));right:calc(14px*var(--esc))}
+ .pilha-descarte .carta{width:min(calc(46px*var(--esc)),calc(var(--altura-visivel,100dvh)*0.12))}}
+@media(prefers-reduced-motion:reduce){.linha-pinguins .topo-gira-direita{animation-duration:.01s}}

@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=34,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=35,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -713,7 +713,7 @@ function sanitizeState(state){
     if(passo<passoMin){passo=passoMin;w=disponivel-(n-1)*passo;
       if(w<34){w=34;passo=Math.max(9,(disponivel-w)/(n-1));}}
     return{largura:w,passo:passo,total:w+(n-1)*passo};}
-  function geometriaBandos(nAtual,nAnterior,largura,altura){
+  function geometriaBandos(nAtual,nAnterior,largura,altura,reservaDireita){
     largura=Math.max(280,largura||360);altura=altura||700;
     var esc=escalaTela(largura,altura);
     var comAnterior=nAnterior>0,sobreposicao=6*esc;
@@ -723,9 +723,14 @@ function sanitizeState(state){
       (comAnterior?34:22)*esc,18*esc).total;
     var precisaAnterior=comAnterior?encaixarLeque(nAnterior,1e9,
       capAnterior,20*esc,16*esc).total:0;
-    var dispAtual=largura-16*esc,dispAnterior=0;
+    /* v35 iPad: reserva a coluna do descarte (canto superior
+       direito) — o bando nunca encosta nele; só desloca/encolhe
+       o quanto precisa, respiro visível entre bando e descarte */
+    var reserva=Math.max(0,Math.min(reservaDireita||0,largura*.34));
+    var larguraUtil=largura-reserva;
+    var dispAtual=larguraUtil-16*esc,dispAnterior=0;
     if(comAnterior){
-      var livre=largura-8*esc+sobreposicao;
+      var livre=larguraUtil-8*esc+sobreposicao;
       if(precisaAtual+precisaAnterior<=livre){
         dispAtual=precisaAtual;dispAnterior=precisaAnterior;}
       else{dispAnterior=Math.max(64*esc,Math.min(livre*.52,
@@ -736,12 +741,14 @@ function sanitizeState(state){
     var anterior=comAnterior?encaixarLeque(nAnterior,dispAnterior,
       capAnterior,20*esc,16*esc):null;
     var grupo=atual.total+(anterior?anterior.total-sobreposicao:0);
-    var inicio=Math.max(4*esc,(largura-grupo)/2);
+    var inicio=Math.max(4*esc,Math.min((largura-grupo)/2,
+      larguraUtil-4*esc-grupo));
     var alturaWrap=Math.max(atual.largura,
       anterior?anterior.largura:0)*558/360+22*esc;
     return{atual:atual,anterior:anterior,escala:esc,
       alturaWrap:alturaWrap,
       deslocamentoAtual:inicio+atual.total/2-largura/2,
+      direitaGrupo:inicio+grupo,reservaDireita:reserva,
       direitaAnterior:anterior?Math.max(4*esc,
         largura-(inicio+grupo)):0,
       vao:-sobreposicao,sobreposicao:sobreposicao};}
@@ -1087,7 +1094,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  descarteSutilChave:null,descarteSutilTimer:null,descarteSutilMostrou:false,buscaCodigo:null,codigoCandidatos:null,
  ultimoEventoSeq:-1,vezDesde:0,quemContagemId:null,quemContagemAte:0,quemContagemTimer:null,
  perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,perdaPendente:null,
- perdaDois:null,perdaDoisTimer:null,
+ perdaDois:null,perdaDoisTimer:null,novaRodadaTimer:null,novaRodadaChave:null,
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
  videoAberto:false,videoBlobUrl:null,videoCarregando:null};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
@@ -1278,7 +1285,29 @@ function detectarPerdaPinguim(antes,depois){
   ui.perdaPinguimTimer=null;ui.perdaPinguim=null;
   var el=document.getElementById('perda-pinguim');
   if(el)el.classList.remove('rodando');
-  if(ui.view)render();},duracao+60);}
+  if(ui.view)render();},duracao+60);
+  /* v35: sem tela/botão Nova rodada — terminada a animação de
+     perder um pinguim (para todos), a próxima rodada começa
+     sozinha, com quem perdeu abrindo. Todos os aparelhos
+     agendam e tentam em silêncio: o primeiro nextRound vale
+     (replicado), os demais já veem playing e não fazem nada.
+     Aparelho antigo com botão também pode adiantar. */
+  agendarNovaRodadaAutomatica(duracao+60);}
+function agendarNovaRodadaAutomatica(atraso){
+ var v=ui.view;
+ if(!v||v.phase!=='roundEnd')return;
+ var chave=v.round+':'+v.roundLoserId;
+ if(ui.novaRodadaTimer&&ui.novaRodadaChave===chave)return;
+ if(ui.novaRodadaTimer)clearTimeout(ui.novaRodadaTimer);
+ ui.novaRodadaChave=chave;
+ ui.novaRodadaTimer=setTimeout(function(){
+  ui.novaRodadaTimer=null;ui.novaRodadaChave=null;
+  if(!ui.view||ui.view.phase!=='roundEnd')return;
+  if(ui.peer&&ui.peer.state&&ui.peer.joined){
+   var r=ui.peer.doAction({type:'nextRound'});
+   if(r&&r.ok)return;}
+  /* ainda sincronizando/offline: tenta de novo, sem travar */
+  agendarNovaRodadaAutomatica(1500);},Math.max(0,atraso||0));}
 var toastTimer=null;
 function esconderToast(){clearTimeout(toastTimer);toastTimer=null;
  $toast.classList.remove('show');}
@@ -1596,6 +1625,10 @@ function refreshView(){
   ui.view=viewFor(ui.state,ui.myId,presenceMap());
   detectarSalvaPinguim(viewAnterior,ui.view);
   detectarPerdaPinguim(viewAnterior,ui.view);
+  /* partida restaurada/snapshot já em roundEnd (sem animação):
+     a nova rodada também começa sozinha, rapidinho */
+  if(ui.view.phase==='roundEnd'&&!ui.perdaPinguim&&!ui.salvaPinguim&&
+     !ui.perdaPendente)agendarNovaRodadaAutomatica(700);
   if(ui.view&&ui.view.you){var max=ui.view.you.hand.length;
    ui.selecionadas=ui.selecionadas.filter(function(i){return i<max;});}}}
 function persistGame() {
@@ -2845,6 +2878,14 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
     var atraso=Math.max(0,(Date.now()-perda.inicio)/1000);
     return pinguinsHtml(eu.color,perda.antes,'','topo-some',
      'animation-delay:-'+atraso.toFixed(3)+'s');}
+   if(perda&&!perda.eu&&eu&&eu.penguins>0&&perda.ate>Date.now()){
+    /* v35: quem não perdeu — só o pinguim da DIREITA do topo
+       gira uma vez no eixo vertical; o da esquerda fica parado
+       (com 1 pinguim só, ele é o da direita e gira) */
+    var atrasoG=Math.max(0,(Date.now()-perda.inicio)/1000);
+    return (eu.penguins>1?pinguinsHtml(eu.color,eu.penguins-1):'')+
+     pinguimGiroHtml(eu.color,'topo-giro topo-gira-direita'+
+      (eu.penguins>1?' menor':''),atrasoG);}
    var salva=ui.salvaPinguim;
    if(salva&&salva.eu&&eu&&salva.ate>Date.now()){
     var atrasoS=Math.max(0,(Date.now()-salva.inicio)/1000),topo='';
@@ -2868,7 +2909,9 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
   var nAnterior=(pendenteMeu&&v.pending.kind==='collect')?
    v.pending.cards.length:0;
   var geoBandos=geometriaBandos(v.active.cards.length,nAnterior,
-   larguraTelaMesa(),alturaJanela());
+   larguraTelaMesa(),alturaJanela(),
+   (v.discard.length||pendenteMeu)&&escalaAtual()>1.15
+    ?88*escalaAtual():0);
   html+=rotuloBandoHtml(v.active.cards,v.active.value,dono,
    geoBandos.deslocamentoAtual)+
    '<div class="bando-wrap" style="height:'+geoBandos.alturaWrap.toFixed(1)+'px">';
@@ -2896,17 +2939,15 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
   '" data-action="comprar"'+(podeComprar?'':' disabled')+
   ' aria-label="Comprar do baralho"><span class="baralho-pilha" id="baralho-pilha">'+
   cartaHtml(null)+'</span></button></div></section>';
- if(v.phase==='roundEnd'||v.phase==='matchEnd'){
-  var perdedor=v.players.filter(function(p){return p.id===v.roundLoserId;})[0];
-  html+='<section class="fim"><img class="pinguim-fim" src="'+cartasImg().pinguim+'" alt="">';
-  if(v.phase==='matchEnd'){
-   {var ml=v.players.filter(function(p){return p.id===v.matchLoserId;})[0];
-    html+='<h2>'+nomeDeHtml(ml)+' perdeu o último pinguim</h2><p>Todos os outros vencem juntos! 🎉</p>';}
-   html+='<button class="btn-grande criar" data-action="nova-partida">Nova partida</button>';
-  }else{
-   html+='<h2>'+nomeDeHtml(perdedor)+' ficou com cartas'+' e perdeu um pinguim'+'</h2>'+
-   '<button class="btn-grande criar" data-action="nova-rodada">Nova rodada</button>';}
-  html+='</section>';
+ /* v35: roundEnd sem tela nem botão — a animação de perder um
+    pinguim roda para todos e a próxima rodada começa sozinha
+    (agendarNovaRodadaAutomatica). Só o fim de partida mantém
+    a tela com Nova partida. */
+ if(v.phase==='matchEnd'){
+  var ml=v.players.filter(function(p){return p.id===v.matchLoserId;})[0];
+  html+='<section class="fim"><img class="pinguim-fim" src="'+cartasImg().pinguim+'" alt="">'+
+   '<h2>'+nomeDeHtml(ml)+' perdeu o último pinguim</h2><p>Todos os outros vencem juntos! 🎉</p>'+
+   '<button class="btn-grande criar" data-action="nova-partida">Nova partida</button></section>';
  }
  /* pendente: inserir ou descartar */
  if(v.pending&&!pendenteMeu){var pp=v.players.filter(function(p){return p.id===v.pending.playerId;})[0];
@@ -3502,7 +3543,7 @@ function openComoJogar(aba){aba=aba||'regras';
   comoPassoHtml(peng2,
    'Seus pinguins',
    ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
-    'Quando alguém perde um pinguim, a animação aparece no meio da tela; se for você, o pinguim da direita do topo some aos poucos.',
+    'Quando alguém perde um pinguim, a animação aparece no meio da tela para todo mundo e a <strong>próxima rodada começa sozinha</strong> logo depois, sem botão. Se for você, o pinguim da direita do topo some aos poucos; se for outra pessoa, só o pinguim da direita do seu topo gira uma vez.',
     'Quando alguém zera a mão e salva o pinguim, a animação aparece para todo mundo e os pinguins de quem salvou giram uma vez; a mesa continua normalmente.',
     'Se alguém perder os dois pinguins, a partida acaba: o último pinguim some soltando peninhas e os pinguins dos demais entram pulando com confetes — os demais vencem juntos.'])+
   comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
@@ -3778,7 +3819,6 @@ document.addEventListener('click',function(ev){
   case 'fechar-descarte':fecharDescarte();break;
   case 'carta':tocarCarta(+el.getAttribute('data-i'));break;
   case 'comprar':doAction({type:'pass'});ui.selecionadas=[];break;
-  case 'nova-rodada':doAction({type:'nextRound'});break;
   case 'nova-partida':doAction({type:'newMatch'});break;
  }});
 $modal.addEventListener('click',function(ev){if(ev.target===$modal)closeModal();});

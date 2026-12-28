@@ -1,6 +1,18 @@
 # Nanatoridori celulares
 
-Versão 34 local (sem push).
+Versão 35 local (sem push).
+v35: nova rodada automática — sem a tela/botão "Nova rodada":
+a animação de perder um pinguim roda para todos e, ao terminar,
+a próxima rodada começa sozinha (quem perdeu abre; todos os
+aparelhos agendam e tentam o nextRound em silêncio, o primeiro
+vale; partida restaurada em roundEnd também começa sozinha).
+Quem não perdeu: só o pinguim da direita do topo gira uma vez
+no eixo vertical (esquerda parado; com 1, ele gira). Descarte
+no iPad afastado do bando: sobe pra faixa livre, um pouco menor
+(46px de escala), e a geometria dos bandos reserva a coluna
+dele no tablet — respiro visível, nunca encosta (1–9 cartas,
+com/sem superado, iPad em pé/deitado/split). Fim de partida
+mantém a tela com Nova partida. PROTO 2.
 v34: faixa do topo no iOS instalado — theme-color/manifest
 não pintam a barra de status e black-translucent foi
 depreciado (v33 não resolveu no aparelho); agora há
