@@ -1,6 +1,23 @@
 # Nanatoridori celulares
 
-Versão 50 local (sem push).
+Versão 52 local (sem push).
+v52: animações do oponente (prévias preview-bando-adversario +
+preview-oponente-descarta-anterior aprovadas) — quando outro
+jogador joga, o bando dele surge da esquerda e para no meio
+(900ms, atraso 320ms); o superado vai pra direita/acima,
+menor, e fica visível enquanto ele decide (só o meu anterior
+é arrastável). Se ele descartar o anterior, as cartas voam
+uma a uma pra pilha (720ms, 170ms entre cartas) e a pilha só
+aparece ao pousar. Só na transição real: snapshot/restaurada
+não disparam, minhas ações não animam, redesenho não duplica
+(clones fora do #app, reais ocultos até pousar) e movimento
+reduzido não voa. Como mexer atualizado. PROTO 2.
+v51: a janela de Nova partida só aparece depois que as
+animações dos pinguins terminam (salvar, perder um/dois e a
+perda na fila atrás do salvar; partida restaurada já no fim
+mostra na hora). Na decisão do bando anterior, se nada for
+feito a borda das cartas pisca aos 2s e de novo aos 10s;
+depois disso não pisca mais. Como mexer atualizado. PROTO 2.
 v50: ações imediatas ao soltar — removido o tempo provisório
 de 1 segundo de jogar bando, recolher/descartar o anterior e
 guardar/descartar a comprada (comprar/passar já era imediato);

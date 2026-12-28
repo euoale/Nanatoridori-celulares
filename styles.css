@@ -110,6 +110,12 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
 .bando-anterior:active{cursor:grabbing}
 .bando-anterior .carta{pointer-events:none}
 .bando-anterior.arrastando{z-index:40;transition:none;filter:drop-shadow(0 14px 18px #000a)}
+/* v51: lembrete da decisão — borda dourada pisca (2s e 10s) */
+.bando-anterior.lembrete-pisca .carta{animation:anterior-lembrete 1s ease-in-out 2}
+@keyframes anterior-lembrete{0%,100%{box-shadow:0 6px 14px #0009,0 1px 3px #000a}
+ 50%{box-shadow:0 0 0 3px #ffd23e,0 0 22px #ffd23ecc,0 6px 14px #0009}}
+@media(prefers-reduced-motion:reduce){.bando-anterior.lembrete-pisca .carta{animation:none;
+ box-shadow:0 0 0 3px #ffd23e}}
 /* descarte à frente (v13): mesma animação das cartas de fora
    da Panela no Pipoca — fundo apagado, leque igual ao da mão */
 .descarte-frente{position:fixed;inset:0;z-index:60;
@@ -841,3 +847,10 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
    fixed fora do #app, da mesa até a pilha, sem bloquear toque */
 .bando-voa{position:fixed;margin:0;pointer-events:none;
  transform-origin:50% 50%;box-shadow:0 10px 18px rgba(23,58,77,.45)}
+
+/* v52: animações do oponente — reais ocultos enquanto os clones
+   voam (bando entrando da esquerda, anterior indo pra direita,
+   descarte do anterior pra pilha); anterior do oponente não é
+   arrastável */
+.animando-entrada{opacity:0!important}
+.bando-anterior.de-oponente{cursor:default}
