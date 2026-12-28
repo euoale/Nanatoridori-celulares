@@ -1,6 +1,15 @@
 # Nanatoridori celulares
 
-Versão 38 local (sem push).
+Versão 39 local (sem push).
+v39: jogar bando, recolher/descartar o anterior e guardar/
+descartar a carta comprada só valem 2 segundos depois de
+soltar as cartas, sem contagem na tela. Nesse tempo a ação
+fica provisória só na tela de quem fez — oponentes só veem
+depois — e arrastar as cartas de volta desfaz ou muda o
+destino, reiniciando os 2 segundos. Comprar/passar tocando
+no baralho continua valendo na hora, inclusive o bando voar
+pro descarte quando todos passam; só o destino da comprada
+espera. PROTO 2.
 v38: no topo da mesa, a quantidade de cartas mostrada é só a
 dos oponentes — a do próprio usuário não aparece. As
 cartinhas em leque, borda/número na cor de cada oponente e
