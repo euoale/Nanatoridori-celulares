@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=37,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=38,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -2846,11 +2846,12 @@ function renderLobby(){var v=ui.view;if(!v)return renderHome();
  '<button class="btn-texto" data-action="sair">Sair</button></section>'+
  '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></main>';
  atualizarBolinhaStatus();}
-/* topo da mesa discreto: quantas cartas cada um tem, nas
-   cartinhas em leque do Sea Salt — sem bolinha: borda e número
-   na cor da pessoa, miolo em degradê bem sutil dessa cor
-   (quase branco em cima, tinta suave embaixo), menor e menos
-   chamativo. Tocar mostra só o nome da pessoa, sem bloco. */
+/* topo da mesa discreto: quantas cartas cada oponente tem
+   (a própria quantidade não aparece, v38), nas cartinhas em
+   leque do Sea Salt — sem bolinha: borda e número na cor da
+   pessoa, miolo em degradê bem sutil dessa cor (quase branco
+   em cima, tinta suave embaixo), menor e menos chamativo.
+   Tocar mostra só o nome da pessoa, sem bloco. */
 function cartinhasQuantidadeHtml(p,i){
  var info=playerColorInfo(p.color),gid='g-quantidade-'+i;
  return '<svg class="cartas-simbolo" viewBox="0 0 38 28" aria-hidden="true" focusable="false">'+
@@ -2863,9 +2864,11 @@ function cartinhasQuantidadeHtml(p,i){
   '<rect x="21" y="5" width="13" height="19" rx="2.5" transform="rotate(14 28 24)"></rect>'+
   '<rect x="12.5" y="3" width="13" height="19" rx="2.5"></rect></g></svg>';}
 function contagensHtml(v){
- var quem=ui.quemContagemAte>Date.now()?v.players.filter(function(p){
+ var oponentes=v.players.filter(function(p){return p.id!==ui.myId;});
+ if(!oponentes.length)return '';
+ var quem=ui.quemContagemAte>Date.now()?oponentes.filter(function(p){
   return p.id===ui.quemContagemId;})[0]:null;
- return '<div class="contagens-faixa">'+v.players.map(function(p,i){
+ return '<div class="contagens-faixa">'+oponentes.map(function(p,i){
   var vez=v.currentId===p.id&&v.phase==='playing';
   return '<button type="button" class="contagem'+(vez?' vez':'')+(p.out?' fora':'')+'"'+
    ' data-action="quem-contagem" data-id="'+esc(p.id)+'"'+
@@ -2878,7 +2881,8 @@ function contagensHtml(v){
   (quem?esc(quem.name):'')+'</span></div>';}
 function mostrarQuemContagem(id){
  var v=ui.view;if(!v)return;
- var p=v.players.filter(function(x){return x.id===id;})[0];if(!p)return;
+ var p=v.players.filter(function(x){return x.id===id;})[0];
+ if(!p||p.id===ui.myId)return;
  ui.quemContagemId=p.id;ui.quemContagemAte=Date.now()+2600;
  var el=document.getElementById('quem-contagem');
  if(el){el.textContent=p.name;el.style.color=playerColorInfo(p.color,true).texto;
@@ -3617,9 +3621,9 @@ function openComoJogar(aba){aba=aba||'regras';
     '<rect x="14" y="4" width="9" height="13" rx="2" transform="rotate(14 18 17)"/></svg>'+
     '<strong>5</strong></span>'+
     '<span class="como-contagem-chip rosa"><strong>3</strong></span></span>',
-   'Quantas cartas cada um tem',
-   ['No topo, as <strong>cartinhas na cor da pessoa</strong> mostram quantas cartas ela tem.',
-    'Toque nelas: aparece só o nome dela, sem bloco em volta.'])+
+   'Quantas cartas os oponentes têm',
+   ['No topo, as <strong>cartinhas na cor de cada oponente</strong> mostram quantas cartas ele tem. A sua quantidade não aparece.',
+    'Toque nelas: aparece só o nome dele, sem bloco em volta.'])+
   comoPassoHtml('<span class="como-recolher-ex">'+
     comoCartaHtml(6,'atual-inclina')+
     '<span class="como-anterior-ex">'+comoCartaHtml(5)+'</span>'+

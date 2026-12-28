@@ -1,6 +1,12 @@
 # Nanatoridori celulares
 
-Versão 37 local (sem push).
+Versão 38 local (sem push).
+v38: no topo da mesa, a quantidade de cartas mostrada é só a
+dos oponentes — a do próprio usuário não aparece. As
+cartinhas em leque, borda/número na cor de cada oponente e
+tocar pra ver só o nome continuam iguais; sem oponente, a
+faixa nem é renderizada (sem espaço estranho). Como mexer
+atualizado. PROTO 2.
 v37: bando voa pro descarte (prévia preview-comprar-descarte
 aprovada) — quando todos passam (no último passe; com 2
 jogadores, o passe do único oponente), as cartas do bando da
