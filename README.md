@@ -1,6 +1,13 @@
 # Nanatoridori celulares
 
-Versão 25 local (v24 publicada em https://euoale.github.io/Nanatoridori-celulares/; v25 sem push).
+Versão 26 local (v25 publicada em https://euoale.github.io/Nanatoridori-celulares/; v26 sem push).
+v26: vídeo Como jogar embutido (1min51s, voz 8, 9 capítulos,
+setas laterais trocam de capítulo, dois toques ±10s, centro
+pausa/toca; 8 partes video-parte-1..8.js baixadas sob demanda
+com "Preparando o vídeo… X%") + aviso virar celular na paleta
+do verso com celular desenhado girando (celular deitado bloqueia,
+iPad/tablet deitado joga). Botões da tela principal menos largos
+e regras de pontos removidas (tela e função) vieram na v25.
 v25: botões da tela principal na opção C aprovada (bolhas da
 copa: pílula com brilho, tons claros, texto azul-marinho;
 Continuar azul claro, Criar verde copa, Entrar rosa claro,
@@ -110,7 +117,7 @@ de compras (47), passar compra e insere onde quiser ou descarta;
 o único oponente passando descarta o bando e o dono abre de novo.
 Topo da mesa sem nomes/pinguins: só bolinha da cor + contagem de
 cartas discreta; Placar mostra status de cada pessoa
-(pinguins, cartas e pontos no modo pontos). Como jogar
+(pinguins e cartas). Como jogar
 atualizado (2 a 6, 8 cartas). PROTO 2 (versão antiga na sala é
 avisada a recarregar). Partida salva da v9 com cartas da frente:
 elas voltam ao baralho na migração, nenhuma some.
@@ -162,7 +169,7 @@ adjacente (pode parte); mais forte = mais cartas, ou mesmo tanto e
 número maior; recolher bando anterior inteiro ou descartar; passar
 compra e insere onde quiser ou descarta; todos passam descarta o
 bando e o dono abre; último com cartas perde pinguim, perder os dois
-perde o jogo. Opção regras de pontos (4/2/0, 10+ vence) ao criar.
+perde o jogo.
 
 Cartas 1–7 e pinguim recortados da imagem enviada pelo Alexandre
 (`assets-src/`), embutidos em `cards-data.js`.
