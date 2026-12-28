@@ -320,3 +320,124 @@ body:has(.tela.mesa){background:#dff0b8}
 @media(prefers-reduced-motion:reduce){#perda-pinguim.rodando,#perda-pinguim.rodando .perda-nome,
  #perda-pinguim.rodando .perda-frase,#perda-pinguim.rodando .perda-fica,
  #perda-pinguim.rodando .perda-sai,.linha-pinguins .pinguim-cor.topo-some{animation-duration:.01s}}
+
+
+/* v25: botões da tela principal opção C (bolhas da copa) —
+   pílula com brilho, tons claros da copa, texto azul-marinho,
+   exatamente como na prévia aprovada */
+.arvore .btn-grande{border-radius:99px;border:2px solid rgba(255,255,255,.67);
+ box-shadow:inset 0 10px 16px rgba(255,255,255,.4),inset 0 -8px 14px rgba(23,58,77,.2),0 4px 10px rgba(23,58,77,.2);
+ color:#173a4d}
+.arvore .btn-grande small{color:#2c5a63;opacity:1}
+.arvore .btn-grande:active{transform:translateY(2px);
+ box-shadow:inset 0 10px 16px rgba(255,255,255,.4),inset 0 -8px 14px rgba(23,58,77,.2),0 2px 6px rgba(23,58,77,.2)}
+.arvore .continuar{background:linear-gradient(180deg,#b9cdea,#7d97c4)}
+.arvore .criar{background:linear-gradient(180deg,#cdeeb0,#7fc98f)}
+.arvore .entrar{background:linear-gradient(180deg,#ffd3e2,#f49ac1)}
+.arvore .btn-grande.qr{background:linear-gradient(180deg,#bfe6da,#76b49e)}
+.arvore .btn-grande.cinza,.arvore .btn-grande.cinza-sem-nome{
+ background:linear-gradient(#c9cdc2,#a8aea0);color:#f4f6ee;border-color:#8a9182}
+
+/* v25: Como jogar dinâmico — janela clara na árvore, abas e
+   Entendi em bolha da copa, passo com desenho grande de cartas
+   reais + título e tópicos curtos (padrão Pipoca/Sea Salt) */
+.modal.como .modal-caixa{background:linear-gradient(180deg,#eef4c2,#cfe8ac 55%,#a9d6a4);
+ color:#173a4d;box-shadow:0 18px 44px rgba(23,58,77,.45)}
+.modal.como h2{margin:0 0 calc(10px*var(--esc-home));text-align:center}
+.modal.como .abas{gap:calc(8px*var(--esc-home))}
+.modal.como .abas button{border-radius:99px;border:2px solid rgba(255,255,255,.67);
+ background:linear-gradient(180deg,#ffffff88,#ffffff44);color:#2c5a63;
+ box-shadow:inset 0 8px 12px rgba(255,255,255,.45),0 3px 8px rgba(23,58,77,.18);
+ padding:calc(10px*var(--esc-home));font-size:calc(15px*var(--esc-home))}
+.modal.como .abas button.ativa{background:linear-gradient(180deg,#cdeeb0,#7fc98f);color:#173a4d}
+.modal.como .como-corpo{max-height:62svh;padding-right:2px}
+.modal.como .btn-grande.criar{border-radius:99px;border:2px solid rgba(255,255,255,.67);
+ background:linear-gradient(180deg,#cdeeb0,#7fc98f);color:#173a4d;
+ box-shadow:inset 0 10px 16px rgba(255,255,255,.4),inset 0 -8px 14px rgba(23,58,77,.2),0 4px 10px rgba(23,58,77,.2)}
+.como-passo{display:flex;gap:calc(12px*var(--esc-home));align-items:center;
+ padding:calc(12px*var(--esc-home)) 0;border-top:2px solid rgba(255,255,255,.45)}
+.como-passo:first-child{border-top:none;padding-top:calc(4px*var(--esc-home))}
+.como-desenho{flex:none;width:calc(148px*var(--esc-home));min-height:calc(112px*var(--esc-home));
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+ background:radial-gradient(120% 100% at 50% 0%,rgba(255,255,255,.75),rgba(255,255,255,.28) 70%);
+ border:2px solid rgba(255,255,255,.6);border-radius:calc(18px*var(--esc-home));
+ box-shadow:inset 0 10px 16px rgba(255,255,255,.45),0 4px 10px rgba(23,58,77,.16);
+ padding:calc(8px*var(--esc-home));overflow:hidden;position:relative}
+.como-texto{min-width:0}
+.como-texto h3{margin:0 0 4px;font-size:calc(17px*var(--esc-home))}
+.como-texto ul{margin:0;padding-left:calc(17px*var(--esc-home))}
+.como-texto li{margin:3px 0;font-size:calc(14.5px*var(--esc-home));line-height:1.35}
+.como-carta{width:calc(40px*var(--esc-home));aspect-ratio:360/558;object-fit:cover;
+ border-radius:calc(6px*var(--esc-home));box-shadow:0 4px 9px rgba(23,58,77,.35);flex:none}
+.como-carta.sel{outline:3px solid #ff3b2f;box-shadow:0 0 14px rgba(255,59,47,.55),0 6px 12px rgba(23,58,77,.35)}
+.como-carta.sobe{transform:translateY(calc(-10px*var(--esc-home)))}
+.como-leque,.como-mao-exemplo,.como-bando-ex,.como-descarte-ex{display:flex;align-items:flex-end;justify-content:center}
+.como-leque .como-carta,.como-descarte-ex .como-carta{margin-left:calc(-14px*var(--esc-home));transform-origin:50% 115%}
+.como-leque .como-carta:first-child,.como-descarte-ex .como-carta:first-child{margin-left:0}
+.como-leque .como-carta:nth-child(1){transform:rotate(-9deg)}
+.como-leque .como-carta:nth-child(2){transform:rotate(-3deg) translateY(-3px)}
+.como-leque .como-carta:nth-child(3){transform:rotate(3deg) translateY(-3px)}
+.como-leque .como-carta:nth-child(4){transform:rotate(9deg)}
+.como-mao-exemplo .como-carta{margin-left:calc(-10px*var(--esc-home))}
+.como-mao-exemplo .como-carta:first-child{margin-left:0}
+.como-mao-exemplo .como-carta.sobe{animation:como-sobe 2.2s ease-in-out infinite}
+@keyframes como-sobe{0%,100%{transform:translateY(calc(-6px*var(--esc-home)))}50%{transform:translateY(calc(-13px*var(--esc-home)))}}
+.como-dedo{position:absolute;bottom:calc(14px*var(--esc-home));left:22%;
+ width:calc(20px*var(--esc-home));height:calc(20px*var(--esc-home));border-radius:50%;
+ border:3px solid #173a4d;background:rgba(255,255,255,.55);
+ animation:como-desliza 2.2s ease-in-out infinite}
+@keyframes como-desliza{0%,100%{transform:translateX(0)}50%{transform:translateX(calc(52px*var(--esc-home)))}}
+.como-pinguins{display:flex;align-items:flex-end;gap:2px}
+.como-pinguins .pinguim-cor{height:calc(44px*var(--esc-home))}
+.como-pinguins .pinguim-cor:nth-child(2){height:calc(37px*var(--esc-home))}
+.como-forca{display:flex;align-items:center;gap:calc(5px*var(--esc-home))}
+.como-grupo{display:flex}
+.como-grupo .como-carta{width:calc(27px*var(--esc-home));margin-left:calc(-11px*var(--esc-home))}
+.como-grupo .como-carta:first-child{margin-left:0}
+.como-maior{font-size:calc(24px*var(--esc-home));font-weight:900;color:#2e7a4a}
+.como-recolher-ex,.como-passar-ex,.como-arrastar-ex{display:flex;align-items:center;justify-content:center;position:relative}
+.como-carta.atual-inclina{transform:rotate(-4deg);z-index:2}
+.como-anterior-ex{margin-left:calc(-6px*var(--esc-home));transform:rotate(6deg) translateY(calc(-8px*var(--esc-home)))}
+.como-seta{color:#2e7a4a;display:inline-flex;flex:none}
+.como-seta svg{width:calc(22px*var(--esc-home));height:calc(38px*var(--esc-home))}
+.como-seta.baixo{transform:rotate(160deg);margin-left:calc(2px*var(--esc-home))}
+.como-seta.direita{transform:rotate(90deg)}
+.como-seta.cima{animation:como-seta-sobe 1.6s ease-in-out infinite}
+@keyframes como-seta-sobe{0%,100%{transform:translateY(3px)}50%{transform:translateY(-4px)}}
+.como-carta.baralho-ex{transform:rotate(-6deg)}
+.como-carta.flutua{animation:como-flutua 2s ease-in-out infinite;outline:2px solid #d9a400}
+@keyframes como-flutua{0%,100%{transform:translateY(0)}50%{transform:translateY(calc(-8px*var(--esc-home)))}}
+.como-arrastar-ex .como-carta{margin-left:calc(-12px*var(--esc-home))}
+.como-arrastar-ex .como-carta:first-child{margin-left:0}
+.como-rotulo-ex{font-size:calc(22px*var(--esc-home));font-weight:900;line-height:1}
+.como-rotulo-ex .de-min{font-size:.42em;font-weight:800;vertical-align:-.22em;margin:0 2px}
+.como-bando-ex .como-carta{margin-left:calc(-13px*var(--esc-home))}
+.como-bando-ex .como-carta:first-child{margin-left:0}
+.como-carta.inclina-esq{transform:rotate(-6deg)}
+.como-carta.inclina-dir{transform:rotate(6deg)}
+.como-contagem-ex{display:flex;gap:calc(7px*var(--esc-home))}
+.como-contagem-chip{display:inline-flex;align-items:center;gap:5px;background:rgba(255,255,255,.55);
+ border:1px solid rgba(255,255,255,.7);border-radius:99px;
+ padding:calc(4px*var(--esc-home)) calc(10px*var(--esc-home));font-weight:900}
+.como-contagem-chip.azul{color:#1565c0}.como-contagem-chip.rosa{color:#c2185b}
+.como-contagem-chip .cartas-simbolo{width:calc(20px*var(--esc-home));height:calc(15px*var(--esc-home))}
+.como-contagem-chip svg rect{fill:rgba(21,101,192,.16);stroke:#1565c0;stroke-width:1.6}
+.como-pontos-ex{display:flex;gap:calc(7px*var(--esc-home))}
+.como-ponto-chip{width:calc(34px*var(--esc-home));height:calc(34px*var(--esc-home));border-radius:50%;
+ display:flex;align-items:center;justify-content:center;font-weight:900;
+ background:linear-gradient(180deg,#fff3b0,#f5c400);border:2px solid rgba(255,255,255,.75);
+ box-shadow:inset 0 6px 10px rgba(255,255,255,.55),0 3px 7px rgba(23,58,77,.25)}
+.como-descarte-ex .como-carta:nth-child(1){transform:rotate(-12deg)}
+.como-descarte-ex .como-carta:nth-child(2){transform:rotate(-4deg) translateY(-4px)}
+.como-descarte-ex .como-carta:nth-child(3){transform:rotate(4deg) translateY(-4px)}
+.como-descarte-ex .como-carta:nth-child(4){transform:rotate(12deg)}
+.como-telefone-ex{display:flex;align-items:center;gap:calc(8px*var(--esc-home))}
+.como-telefone{width:calc(38px*var(--esc-home));height:calc(68px*var(--esc-home));
+ border:3px solid #173a4d;border-radius:calc(9px*var(--esc-home));
+ background:linear-gradient(180deg,#cdeeb0,#76b49e);
+ box-shadow:inset 0 8px 12px rgba(255,255,255,.5)}
+.como-seta.gira{transform:rotate(35deg)}
+@media(max-width:430px){.como-passo{flex-direction:column;align-items:stretch}
+ .como-desenho{width:100%}}
+@media(prefers-reduced-motion:reduce){.como-mao-exemplo .como-carta.sobe,.como-dedo,
+ .como-seta.cima,.como-carta.flutua{animation:none}}

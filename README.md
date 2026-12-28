@@ -1,6 +1,15 @@
 # Nanatoridori celulares
 
-Versão 24 local (v23 publicada em https://euoale.github.io/Nanatoridori-celulares/; v24 sem push).
+Versão 25 local (v24 publicada em https://euoale.github.io/Nanatoridori-celulares/; v25 sem push).
+v25: botões da tela principal na opção C aprovada (bolhas da
+copa: pílula com brilho, tons claros, texto azul-marinho;
+Continuar azul claro, Criar verde copa, Entrar rosa claro,
+QR teal claro, cinza sem nome) e Como jogar dinâmico no
+padrão Pipoca/Sea Salt — janela clara na árvore, abas e
+Entendi em bolha, Regras e Como mexer em passos com painel
+de desenho grande (cartas reais em leque, setas, pinguins,
+dedo deslizando animado), título + tópicos curtos; empilha
+no celular, proporcional no iPad, movimento reduzido respeitado.
 v24: animação de perder pinguim no meio da tela de todo mundo,
 na frente, sem bloco/fundo e sem bloquear o toque; na minha
 tela sem meu nome ("Você perdeu um pinguim"), o pinguim da

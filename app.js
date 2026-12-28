@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=24,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=25,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'marrom', name: 'Marrom', hex: '#7a3b12', filtro: 'hue-rotate(190deg) saturate(.85) brightness(.68) contrast(1.08)' },
@@ -2864,25 +2864,139 @@ function fecharDescarte(imediato){
  if(imediato){el.remove();return;}
  el.classList.remove('aberta');
  setTimeout(function(){if(el.parentNode)el.remove();},360);}
+/* Como jogar dinâmico (v25, no padrão Pipoca/Sea Salt): duas
+   abas, cada passo com painel de desenho grande — cartas reais
+   do jogo em leque, setas e pinguins — e título + tópicos
+   curtos. Regras também em passos visuais, não só texto. */
+function comoCartaHtml(valor,classe){
+ var src=valor==='verso'?cartasImg().verso:cartasImg()[String(valor)];
+ return '<img class="como-carta '+(classe||'')+'" src="'+src+
+  '" alt="" draggable="false">';}
+function comoSetaHtml(classe){
+ return '<span class="como-seta '+(classe||'')+'" aria-hidden="true">'+
+  '<svg viewBox="0 0 30 52"><path d="M8 48 Q 4 24 17 8 '+
+  'M9 15 L18 5 L25 16" fill="none" stroke="currentColor" '+
+  'stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'+
+  '</svg></span>';}
+function comoPassoHtml(desenho,titulo,itens){
+ return '<div class="como-passo"><div class="como-desenho" '+
+  'aria-hidden="true">'+desenho+'</div><div class="como-texto"><h3>'+
+  titulo+'</h3><ul>'+itens.map(function(item){
+   return '<li>'+item+'</li>';}).join('')+'</ul></div></div>';}
+function comoLequeHtml(valores,classe){
+ return '<span class="como-leque '+(classe||'')+'">'+valores.map(
+  function(v,i){var meio=(valores.length-1)/2;
+   return comoCartaHtml(v,'leque-carta'+(v&&v.sel?' sel':''));
+  }).join('')+'</span>';}
 function openComoJogar(aba){aba=aba||'regras';
- var regras='<p><b>Objetivo:</b> livrar-se de todas as cartas. Quem ficar por último perde um pinguim; perder os dois perde o jogo e todos os outros vencem juntos.</p>'+
- '<p><b>Mão fixa:</b> nunca reorganize a ordem. Só jogam juntos números iguais <b>adjacentes</b> — pode jogar parte de um bando maior.</p>'+
- '<p><b>Jogar:</b> área vazia, qualquer bando. Área ocupada, precisa ser mais forte: mesmo tanto e número maior, ou <b>mais cartas</b> (quatro 1 vencem três 7).</p>'+
- '<p>Depois de jogar, recolha o bando anterior <b>inteiro</b> para qualquer posição da mão, ou descarte.</p>'+
- '<p><b>Passar:</b> compre 1 carta e insira onde quiser, ou descarte. Se todos passarem, o bando da mesa é descartado e quem o jogou abre de novo.</p>'+
- '<p><b>2 a 6 jogadores:</b> 8 cartas cada, também com 2 — sem cartas da frente. O resto do baralho fica para comprar ao passar.</p>'+
- '<p><b>Pontos (opcional):</b> primeiro a zerar 4, meio 2, último 0; 10+ vence.</p>';
- var mexer='<div class="passos">'+
-  [['Deslize o dedo nas cartas iguais','Deslizar sobre cartas iguais e juntas seleciona o bando, mesmo fora da sua vez; elas sobem na mão em leque.'],
-   ['Arraste todas pra cima','Selecionou deslizando, arrastou todas pra mesa e soltou: jogou.'],
-   ['Bando na mesa em leque','O rótulo diz a quantidade: 2de6 são duas cartas de 6.'],
-   ['Quantas cartas cada um tem','No topo, as cartinhas na cor da pessoa mostram quantas cartas ela tem. Toque nelas: aparece só o nome dela.'],
-   ['Recolher arrastando','O bando superado fica à direita do seu, bem visível: arraste ele pra posição que quiser na mão, ou em direção ao descarte, em cima à direita.'],
-   ['Comprar do baralho','Passar é tocar no baralho: a carta aparece acima da sua mão, arraste ela pra posição que quiser, ou em direção ao descarte.'],
-   ['Descarte em leque','O descarte fica em cima, longe da mão; antes do primeiro, ele aparece sutil piscando uma vez. Toque na pilha: as cartas abrem em leque à frente. Toque para voltar.'],
-   ['Seus pinguins','Ficam no topo, na cor do seu nome. O Placar mostra os de todo mundo. Quando alguém perde um pinguim, a animação aparece no meio da tela; se for você, o pinguim da direita do topo some aos poucos.'],
-   ['Tela em pé','No celular, jogue com a tela em pé. No iPad/tablet, deitado pode.']]
-  .map(function(p,i){return '<div class="passo"><span class="passo-n">'+(i+1)+'</span><div><b>'+p[0]+'</b><p>'+p[1]+'</p></div></div>';}).join('')+'</div>';
+ var peng2='<span class="como-pinguins">'+pinguinsHtml('azul',2)+'</span>';
+ var regras=
+  comoPassoHtml(peng2+comoLequeHtml([1,3,5,7]),
+   'O objetivo',
+   ['Livre-se de <strong>todas as suas cartas</strong>.',
+    'Quem ficar por último com cartas <strong>perde um pinguim</strong>.',
+    'Perder os dois perde o jogo — <strong>todos os outros vencem juntos</strong>.',
+    '<strong>2 a 6 jogadores:</strong> 8 cartas cada, também com 2 — sem cartas da frente. O resto fica no baralho.'])+
+  comoPassoHtml('<span class="como-mao-exemplo">'+
+    comoCartaHtml(3)+comoCartaHtml(4,'sel sobe')+
+    comoCartaHtml(4,'sel sobe')+comoCartaHtml(4,'sel sobe')+
+    comoCartaHtml(1)+'</span>',
+   'Mão fixa, bando junto',
+   ['A ordem da mão <strong>nunca muda</strong>: não reorganize.',
+    'Só jogam juntos números iguais <strong>adjacentes</strong> — os três 4 da figura.',
+    'Pode jogar <strong>parte</strong> de um bando maior; os que sobram se juntam.'])+
+  comoPassoHtml('<span class="como-forca">'+
+    '<span class="como-grupo">'+comoCartaHtml(1)+comoCartaHtml(1)+
+    comoCartaHtml(1)+comoCartaHtml(1)+'</span>'+
+    '<span class="como-maior">&gt;</span>'+
+    '<span class="como-grupo">'+comoCartaHtml(7)+comoCartaHtml(7)+
+    comoCartaHtml(7)+'</span></span>',
+   'O que é mais forte',
+   ['Mesa vazia: <strong>qualquer bando</strong> abre.',
+    '<strong>Mais cartas</strong> vence: quatro 1 vencem três 7.',
+    'Mesmo tanto: vence o <strong>número maior</strong>. Igual não supera.'])+
+  comoPassoHtml('<span class="como-recolher-ex">'+
+    comoCartaHtml(6,'atual-inclina')+
+    '<span class="como-anterior-ex">'+comoCartaHtml(5)+'</span>'+
+    comoSetaHtml('baixo')+'</span>',
+   'Depois de superar',
+   ['O bando anterior fica <strong>à direita do seu, bem visível</strong>.',
+    'Recolha ele <strong>inteiro</strong> para qualquer posição da sua mão…',
+    '…ou <strong>descarte</strong> ele. Você escolhe onde ele entra — é assim que se montam bandos novos.'])+
+  comoPassoHtml('<span class="como-passar-ex">'+
+    comoCartaHtml('verso','baralho-ex')+comoSetaHtml('direita')+
+    comoCartaHtml(2,'flutua')+'</span>',
+   'Passar é comprar',
+   ['Não quer ou não consegue superar? <strong>Compre 1 carta</strong> do baralho.',
+    'Insira ela <strong>onde quiser</strong> na mão, ou descarte.',
+    'Se <strong>todos passarem</strong>, o bando da mesa é descartado e quem o jogou abre de novo.'])+
+  comoPassoHtml('<span class="como-pontos-ex">'+
+    '<span class="como-ponto-chip">4</span>'+
+    '<span class="como-ponto-chip">2</span>'+
+    '<span class="como-ponto-chip">0</span></span>'+peng2,
+   'Fim da rodada',
+   ['Quem zera a mão sai da rodada; o <strong>último com cartas perde um pinguim</strong> e começa a próxima.',
+    '<strong>Pontos (opcional, ao criar a sala):</strong> primeiro a zerar 4, meio 2, último 0; <strong>10+ vence</strong>.']);
+ var mexer=
+  comoPassoHtml('<span class="como-mao-exemplo desliza-ex">'+
+    comoCartaHtml(3)+comoCartaHtml(4,'sel sobe')+
+    comoCartaHtml(4,'sel sobe')+comoCartaHtml(4,'sel sobe')+
+    comoCartaHtml(1)+'<span class="como-dedo"></span></span>',
+   'Deslize o dedo nas cartas iguais',
+   ['Deslizar sobre cartas iguais e juntas <strong>seleciona o bando</strong>, mesmo fora da sua vez.',
+    'Elas sobem na mão em leque, com borda vermelha. Deslizar de volta encolhe.'])+
+  comoPassoHtml('<span class="como-arrastar-ex">'+
+    comoCartaHtml(4,'sel')+comoCartaHtml(4,'sel')+
+    comoSetaHtml('cima')+'</span>',
+   'Arraste todas pra cima',
+   ['Selecionou deslizando, <strong>arrastou todas pra mesa e soltou: jogou</strong>.',
+    'Se não superar, o bando volta e aparece o aviso. Sem botão de jogar: é só o gesto.'])+
+  comoPassoHtml('<span class="como-rotulo-ex">2<span class="de-min">de</span>6</span>'+
+    '<span class="como-bando-ex">'+comoCartaHtml(6,'inclina-esq')+
+    comoCartaHtml(6,'inclina-dir')+'</span>',
+   'Bando na mesa em leque',
+   ['O rótulo diz a quantidade: 2de6 são duas cartas de 6.',
+    'Seu bando fica um pouquinho inclinado pra esquerda, sem seu nome; o do oponente mostra o nome dele.'])+
+  comoPassoHtml('<span class="como-contagem-ex">'+
+    '<span class="como-contagem-chip azul">'+
+    '<svg class="cartas-simbolo" viewBox="0 0 24 18" aria-hidden="true">'+
+    '<rect x="2" y="4" width="9" height="13" rx="2" transform="rotate(-14 6 17)"/>'+
+    '<rect x="8" y="3" width="9" height="13" rx="2"/>'+
+    '<rect x="14" y="4" width="9" height="13" rx="2" transform="rotate(14 18 17)"/></svg>'+
+    '<strong>5</strong></span>'+
+    '<span class="como-contagem-chip rosa"><strong>3</strong></span></span>',
+   'Quantas cartas cada um tem',
+   ['No topo, as <strong>cartinhas na cor da pessoa</strong> mostram quantas cartas ela tem.',
+    'Toque nelas: aparece só o nome dela, sem bloco em volta.'])+
+  comoPassoHtml('<span class="como-recolher-ex">'+
+    comoCartaHtml(6,'atual-inclina')+
+    '<span class="como-anterior-ex">'+comoCartaHtml(5)+'</span>'+
+    comoSetaHtml('baixo')+'</span>',
+   'Recolher arrastando',
+   ['O bando superado fica à direita do seu, bem visível: <strong>arraste ele pra posição que quiser na mão</strong> — a marca dourada mostra onde entra.',
+    'Pra descartar, arraste <strong>em direção ao descarte</strong>, em cima à direita: a direção basta, sem acertar a posição.'])+
+  comoPassoHtml('<span class="como-passar-ex">'+
+    comoCartaHtml('verso','baralho-ex')+comoSetaHtml('direita')+
+    comoCartaHtml(2,'flutua')+'</span>',
+   'Comprar do baralho',
+   ['Passar é <strong>tocar no baralho</strong> (ele pisca de vez em quando quando dá pra comprar).',
+    'A carta aparece <strong>acima da sua mão</strong>: arraste ela pra posição que quiser, ou em direção ao descarte.'])+
+  comoPassoHtml('<span class="como-descarte-ex">'+
+    comoCartaHtml(2,'leque-carta')+comoCartaHtml(5,'leque-carta')+
+    comoCartaHtml(7,'leque-carta')+comoCartaHtml(3,'leque-carta')+
+    '</span>',
+   'Descarte em leque',
+   ['O descarte fica em cima, longe da mão; antes do primeiro, ele aparece sutil piscando uma vez.',
+    'Toque na pilha: as cartas <strong>abrem em leque à frente</strong>. Toque para voltar.'])+
+  comoPassoHtml(peng2,
+   'Seus pinguins',
+   ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
+    'Quando alguém perde um pinguim, a animação aparece no meio da tela; se for você, o pinguim da direita do topo some aos poucos.'])+
+  comoPassoHtml('<span class="como-telefone-ex" aria-hidden="true">'+
+    '<span class="como-telefone"></span>'+comoSetaHtml('gira')+'</span>',
+   'Tela em pé',
+   ['No celular, jogue com a <strong>tela em pé</strong>. No iPad/tablet, deitado pode.',
+    'A tela fica fixa no tamanho do aparelho: arrastar não move a página.']);
  openModal('<h2>Como jogar</h2><div class="abas">'+
   '<button class="'+(aba==='regras'?'ativa':'')+'" data-action="aba" data-aba="regras">Regras do jogo</button>'+
   '<button class="'+(aba==='mexer'?'ativa':'')+'" data-action="aba" data-aba="mexer">Como mexer na tela</button></div>'+
