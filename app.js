@@ -1,8 +1,8 @@
-/* Nanatoridori online v29 — P2P estado replicado, MQTT AES-GCM,
+/* Nanatoridori online v30 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=29,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=30,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -2514,13 +2514,35 @@ function sairDaSala() {
 function arteHtml(classe){return '<img class="'+classe+'" src="'+
  cartasImg().arte+'" alt="Nanatoridori" draggable="false">';}
 function headerHtml(extra,rodada){var v=ui.view;
- return '<header class="topo menu-superior"><span class="titulo-arte">'+
- arteHtml('arte-menu')+'</span>'+
+ return '<header class="topo menu-superior">'+
+ '<button class="titulo-arte" data-action="menu-logo" '+
+ 'aria-label="Menu do jogo" aria-haspopup="dialog">'+
+ arteHtml('arte-menu')+'</button>'+
  '<span class="topo-botoes">'+(extra||'')+
- '<button class="btn-pequeno" data-action="como-jogar">Como jogar</button>'+
  (v?'<button class="btn-pequeno" data-action="convite">Convite</button>':'')+
  '</span><span id="status-bolinha" class="status-bolinha oculta"></span>'+
  (rodada?'<div class="dentinho">Rodada '+rodada+'</div>':'')+'</header>';}
+/* Menu do logo (v30, igual ao Pipoca, prévia aprovada): tocar
+   na arte abre a janela do jogo — título, os pinguins DO JOGO
+   na cor do usuário (quantos ele tiver), bolinhas pra trocar
+   de cor (os pinguins mudam junto), Como jogar, Ver o vídeo,
+   Sair da sala e Fechar. Fecha tocando fora ou em Fechar. */
+function openMenuLogo(){var v=ui.view;if(!v)return;
+ var eu=v.players.filter(function(p){return p.id===ui.myId;})[0];
+ var cor=eu?eu.color:corParaEntrar();
+ var cores=PLAYER_COLORS.map(function(c){
+  return '<button data-action="cor-menu" data-cor="'+c.id+'" '+
+   'style="background:'+c.hex+'" aria-label="Cor '+esc(c.name)+'"'+
+   (c.id===cor?' class="on"':'')+'></button>';}).join('');
+ openModal('<div class="menu-logo"><h2>Nanatoridori</h2>'+
+  '<div class="menu-logo-selo">'+
+  pinguinsHtml(cor,eu?eu.penguins:2,'menu-logo-pinguim')+'</div>'+
+  '<div class="menu-logo-cores">'+cores+'</div>'+
+  '<button class="menu-logo-botao" data-action="como-jogar">Como jogar</button>'+
+  '<button class="menu-logo-botao ver-video" data-action="ver-video">Ver o vídeo</button>'+
+  '<button class="menu-logo-fantasma" data-action="sair">Sair da sala</button>'+
+  '<button class="menu-logo-fantasma" data-action="fechar-modal">Fechar</button>'+
+  '</div>','menu-logo');}
 /* tela inicial no conceito da árvore do verso (v20): copa em
    bolhas verdes/teal/azuis, castelinhos, tronco azul-claro atrás
    dos botões e cordão de luzinhas; arte substitui a letra e o
@@ -3390,6 +3412,10 @@ function openComoJogar(aba){aba=aba||'regras';
    ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
     'Quando alguém perde um pinguim, a animação aparece no meio da tela; se for você, o pinguim da direita do topo some aos poucos.',
     'Quando alguém zera a mão e salva o pinguim, a animação aparece para todo mundo e os pinguins de quem salvou giram uma vez; a mesa continua normalmente.'])+
+  comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
+   'Menu do jogo',
+   ['Toque na <strong>arte do Nanatoridori</strong>, lá em cima.',
+    'Abre <strong>Como jogar</strong>, <strong>Ver o vídeo</strong>, a troca da <strong>sua cor</strong> e <strong>Sair da sala</strong>.'])+
   comoPassoHtml('<span class="como-telefone-ex" aria-hidden="true">'+
     '<span class="como-telefone"></span>'+comoSetaHtml('gira')+'</span>',
    'Tela em pé',
@@ -3632,6 +3658,8 @@ document.addEventListener('click',function(ev){
   case 'alternar-qr':ui.qrAberto=!ui.qrAberto;openInviteModal(true);break;
   case 'mostrar-qr':openInviteModal(true);break;
   case 'convite':openInviteModal();break;
+  case 'menu-logo':openMenuLogo();break;
+  case 'cor-menu':if(doAction({type:'setColor',color:el.getAttribute('data-cor')}))openMenuLogo();break;
   case 'como-jogar':openComoJogar();break;
   case 'ver-video':abrirVideo();break;
   case 'video-tentar-de-novo':abrirVideo(true);break;

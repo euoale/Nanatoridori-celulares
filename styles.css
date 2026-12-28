@@ -210,7 +210,7 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
  background-size:200% 100%;animation:brilho-menu 9s ease-in-out infinite alternate;
  box-shadow:0 3px 12px rgba(0,0,0,.45)}
 @keyframes brilho-menu{from{background-position:0% 0}to{background-position:100% 0}}
-.titulo-arte{margin-right:auto;display:flex;align-items:center;min-width:0;flex:1 1 auto;overflow:hidden}
+.titulo-arte{margin-right:auto;display:flex;align-items:center;min-width:0;flex:1 1 auto;overflow:hidden;background:none;border:0;padding:0;cursor:pointer;font:inherit}
 .arte-menu{display:block;width:min(calc(158px*var(--esc)),38vw);max-width:100%;height:auto;
  object-fit:contain;filter:drop-shadow(0 1px 1px rgba(23,58,77,.25))}
 .menu-superior .topo-botoes{flex:none}
@@ -599,3 +599,33 @@ body:has(.tela.mesa){background:#dff0b8}
 @media(prefers-reduced-motion:reduce){#salva-pinguim.rodando,#salva-pinguim.rodando .salva-nome,
  #salva-pinguim.rodando .salva-frase,#salva-pinguim.rodando .salva-giro,
  .linha-pinguins .topo-giro{animation-duration:.01s}}
+
+/* v30: menu do logo igual ao Pipoca (prévia aprovada) — janela
+   clara da copa, pinguins do jogo na cor do usuário */
+.modal.menu-logo{background:rgba(23,58,77,.45);
+ -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.modal.menu-logo .modal-caixa{width:100%;max-width:min(92vw,calc(380px*var(--esc-home)));
+ border-radius:calc(26px*var(--esc-home));
+ padding:calc(22px*var(--esc-home)) calc(20px*var(--esc-home)) calc(16px*var(--esc-home));
+ background:linear-gradient(180deg,#fffef2,#eef7d8);color:#173a4d;
+ border:1px solid #fff;box-shadow:0 24px 60px rgba(23,58,77,.5);
+ animation:menu-logo-entra .28s cubic-bezier(.22,1.2,.36,1)}
+@keyframes menu-logo-entra{from{transform:translateY(36px);opacity:0}}
+.menu-logo h2{margin:0 0 6px;font-size:calc(30px*var(--esc-home));color:#173a4d}
+.menu-logo-selo{text-align:center;margin:8px 0 6px}
+.menu-logo-selo .pinguim-cor{height:calc(52px*var(--esc-home))}
+.menu-logo-selo .pinguim-cor:nth-child(2){height:calc(45px*var(--esc-home));opacity:.92}
+.menu-logo-cores{display:flex;gap:7px;justify-content:center;margin:2px 0 10px}
+.menu-logo-cores button{width:26px;height:26px;border-radius:50%;padding:0;margin:0;
+ border:2px solid #fff;box-shadow:0 1px 4px rgba(23,58,77,.33);cursor:pointer}
+.menu-logo-cores button.on{outline:3px solid #173a4d}
+.menu-logo-botao{display:block;width:100%;border-radius:18px;padding:16px;
+ font:inherit;font-size:19px;font-weight:800;margin:10px 0;cursor:pointer;
+ background:linear-gradient(180deg,#cdeeb0,#7fc98f);color:#173a4d;
+ border:1px solid rgba(255,255,255,.8);
+ box-shadow:inset 0 2px 3px rgba(255,255,255,.6),0 4px 10px rgba(23,58,77,.2)}
+.menu-logo-botao.ver-video{background:linear-gradient(180deg,#bfe6da,#76b49e)}
+.menu-logo-fantasma{display:block;width:100%;background:transparent;border:0;
+ font:inherit;font-size:17px;font-weight:700;padding:10px;cursor:pointer;color:#47606f}
+.como-arte-menu{display:block;width:calc(150px*var(--esc-home));max-width:100%;height:auto}
+@media(prefers-reduced-motion:reduce){.modal.menu-logo .modal-caixa{animation:none}}

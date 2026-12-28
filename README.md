@@ -1,6 +1,12 @@
 # Nanatoridori celulares
 
-Versão 29 local (sem push).
+Versão 30 local (sem push).
+v30: menu do logo igual ao Pipoca (prévia aprovada): tocar na
+arte abre janela clara da copa — título, pinguins do jogo na
+cor do usuário (quantos tiver), bolinhas pra trocar de cor
+(pinguins mudam junto), Como jogar, Ver o vídeo, Sair da sala
+e Fechar; Como jogar saiu do topo. Como mexer ganhou o passo
+"Menu do jogo".
 v29: cor de jogador marrom trocada por cinza claro #9aa3ad
 (pinguim em grayscale claro; nome/contagem na variante
 escurecida #4d5257 pra ler sobre a árvore clara; marrom,
