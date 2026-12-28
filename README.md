@@ -1,6 +1,9 @@
 # Nanatoridori celulares
 
-Versão 70 local (sem push).
+Versão 71 local (sem push).
+v71: letra de “Vez de NOME” 10% maior
+(18 para 19,8 na escala do celular); “Sua vez”
+no mesmo tamanho. PROTO 2.
 v70: topo das letras do código da sala no convite com
 contorno completo e respiro, sem corte. PROTO 2.
 v69: amarelo e laranja opção D da prévia
