@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=36,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=37,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1120,6 +1120,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,perdaPendente:null,
  perdaDois:null,perdaDoisTimer:null,novaRodadaTimer:null,novaRodadaChave:null,
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
+ bandoDescarteChave:null,
  videoAberto:false,videoBlobUrl:null,videoCarregando:null};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
@@ -1317,6 +1318,75 @@ function detectarPerdaPinguim(antes,depois){
      (replicado), os demais já veem playing e não fazem nada.
      Aparelho antigo com botão também pode adiantar. */
   agendarNovaRodadaAutomatica(duracao+60);}
+
+/* Animação do bando pro descarte (v37, prévia
+   preview-comprar-descarte aprovada): quando TODOS passam (no
+   último passe — com 2 jogadores, o passe do único oponente),
+   o bando da mesa é descartado e quem o jogou abre de novo.
+   As cartas voam da mesa até a pilha do descarte, uma atrás da
+   outra com arco, encolhendo até o tamanho da pilha e pousando
+   sobre ela (rotate 6deg, como a pilha), em TODAS as telas ao
+   mesmo tempo. Roda na transição real (antes tinha bando,
+   depois lastEvent todosPassaram e mesa limpa): snapshot/
+   partida restaurada sem bando anterior não dispara, e a chave
+   impede repetir no redesenho. Os clones ficam fora do #app
+   (fixed no body, sem bloquear o toque), então o redesenho da
+   mesa — que já mostra a pilha com o novo topo e a carta
+   comprada flutuando — não corta o voo. Passe que não é o
+   último não descarta bando nenhum: nada voa. */
+function detectarBandoDescarte(antes,depois){
+ if(!antes||!depois||antes.phase!=='playing'||!antes.active)return;
+ var ev=depois.lastEvent;
+ if(!ev||ev.kind!=='todosPassaram'||depois.active)return;
+ if(depois.discard.length!==antes.discard.length+antes.active.cards.length)return;
+ var chave=depois.round+':'+depois.discard.length+':'+
+  antes.active.ownerId+'/'+antes.active.value+'/'+antes.active.cards.length;
+ if(ui.bandoDescarteChave===chave)return;
+ ui.bandoDescarteChave=chave;
+ var reduzido=typeof matchMedia==='function'&&
+  matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(reduzido)return; /* mesa já atualizada, sem voo */
+ var cartas=document.querySelectorAll('.bando-atual .carta');
+ if(!cartas.length||!cartas[0].animate)return;
+ var esc=escalaAtual(),alvo=null;
+ var pilha=document.querySelector('.pilha-descarte');
+ if(pilha){var pr=pilha.getBoundingClientRect();
+  alvo={cx:pr.left+pr.width/2,cy:pr.top+pr.height/2,largura:pr.width};}
+ else{var centro=document.querySelector('.centro-mesa');
+  if(!centro)return;
+  var cr=centro.getBoundingClientRect(),tablet=larguraJanela()>=700;
+  var largura=Math.min((tablet?46:52)*esc,alturaJanela()*0.12);
+  var direita=document.body.classList.contains('aparelho-tablet')?0:
+   (tablet?14:20)*esc;
+  alvo={cx:cr.right-direita-largura/2,
+   cy:cr.top+(tablet?2:8)*esc+largura*(558/360)/2,largura:largura};}
+ var clones=[];
+ cartas.forEach(function(el,i){
+  var r=el.getBoundingClientRect();
+  if(!r.width)return;
+  var clone=el.cloneNode(true);
+  clone.className='carta bando-voa';
+  clone.removeAttribute('data-action');clone.removeAttribute('data-i');
+  clone.style.cssText='left:'+r.left.toFixed(1)+'px;top:'+
+   r.top.toFixed(1)+'px;width:'+r.width.toFixed(1)+'px;height:'+
+   r.height.toFixed(1)+'px;z-index:'+(55+i);
+  document.body.appendChild(clone);clones.push(clone);
+  var dx=alvo.cx-(r.left+r.width/2),dy=alvo.cy-(r.top+r.height/2);
+  var escala=alvo.largura/r.width;
+  var anim=clone.animate([
+   {transform:'translate(0,0) rotate(0deg) scale(1)',opacity:1},
+   {transform:'translate('+(dx*.55).toFixed(1)+'px,'+
+     (dy*.55-34*esc).toFixed(1)+'px) rotate(10deg) scale('+
+     ((1+escala)/2).toFixed(3)+')',opacity:1,offset:.55},
+   {transform:'translate('+dx.toFixed(1)+'px,'+dy.toFixed(1)+
+     'px) rotate(6deg) scale('+escala.toFixed(3)+')',opacity:1}],
+   {duration:720,delay:Math.min(i*130,780),
+    easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'});
+  anim.onfinish=function(){if(clone.parentNode)clone.remove();};});
+ /* rede de segurança: nenhum clone fica preso na tela */
+ setTimeout(function(){clones.forEach(function(c){
+  if(c.parentNode)c.remove();});},720+780+300);}
+
 function agendarNovaRodadaAutomatica(atraso){
  var v=ui.view;
  if(!v||v.phase!=='roundEnd')return;
@@ -1647,6 +1717,7 @@ function refreshView(){
   var viewAnterior=ui.view;
   ui.state=ui.peer.state;
   ui.view=viewFor(ui.state,ui.myId,presenceMap());
+  detectarBandoDescarte(viewAnterior,ui.view);
   detectarSalvaPinguim(viewAnterior,ui.view);
   detectarPerdaPinguim(viewAnterior,ui.view);
   /* partida restaurada/snapshot já em roundEnd (sem animação):
@@ -3561,7 +3632,8 @@ function openComoJogar(aba){aba=aba||'regras';
     comoCartaHtml(2,'flutua')+'</span>',
    'Comprar do baralho',
    ['Passar é <strong>tocar no baralho</strong> (ele pisca de vez em quando quando dá pra comprar).',
-    'A carta aparece <strong>acima da sua mão</strong>: arraste ela pra posição que quiser, ou em direção ao descarte.'])+
+    'A carta aparece <strong>acima da sua mão</strong>: arraste ela pra posição que quiser, ou em direção ao descarte.',
+    'Se <strong>todos passarem</strong>, o bando da mesa <strong>voa pro descarte</strong> e quem o jogou abre de novo.'])+
   comoPassoHtml('<span class="como-descarte-ex">'+
     comoCartaHtml(2,'leque-carta')+comoCartaHtml(5,'leque-carta')+
     comoCartaHtml(7,'leque-carta')+comoCartaHtml(3,'leque-carta')+

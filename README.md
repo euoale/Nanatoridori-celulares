@@ -1,6 +1,16 @@
 # Nanatoridori celulares
 
-Versão 36 local (sem push).
+Versão 37 local (sem push).
+v37: bando voa pro descarte (prévia preview-comprar-descarte
+aprovada) — quando todos passam (no último passe; com 2
+jogadores, o passe do único oponente), as cartas do bando da
+mesa voam até a pilha do descarte em todas as telas ao mesmo
+tempo, uma atrás da outra com arco, encolhendo até o tamanho
+da pilha e pousando sobre ela; a carta comprada de quem passou
+por último flutua sobre a mão como antes e quem jogou o bando
+abre de novo. Passe que não é o último não descarta bando
+nenhum. Clones fora do #app, sem bloquear o toque; snapshot/
+restaurada não dispara; movimento reduzido sem voo. PROTO 2.
 v36: iPad/tablet só em retrato (prévia aprovada) — em paisagem
 aparece "Vire o iPad de volta / Pra jogar, deixe o iPad em pé"
 (celular/tablet nomeados do mesmo jeito; iPadOS que se apresenta
