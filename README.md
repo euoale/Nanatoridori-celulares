@@ -1,6 +1,11 @@
 # Nanatoridori celulares
 
-Versão 65 local (sem push).
+Versão 66 local (sem push).
+v66: só a tela Saindo na paleta do jogo (prévia
+preview-paleta-restante) — janela clara verde-limão
+semitransparente com a mesa desfocada atrás e texto
+azul-marinho; as outras telas da prévia ficam intactas.
+PROTO 2.
 v65: placar na mesma paleta do convite — janela clara
 verde-limão semitransparente com a mesa desfocada atrás,
 texto azul-marinho, linhas de quem joga em bolha clara com

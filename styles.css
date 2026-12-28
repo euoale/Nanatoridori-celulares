@@ -797,6 +797,23 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
  text-shadow:0 1px 8px rgba(255,255,255,.8);
  padding:calc(10px*var(--esc-home))}
 
+/* v66: só a tela Saindo na paleta do jogo (prévia
+   preview-paleta-restante aprovada só pra ela) — janela clara
+   da copa; as demais janelas de momento seguem intactas */
+.modal.saindo{background:rgba(23,58,77,.28);
+ -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.modal.saindo .modal-caixa{background:linear-gradient(180deg,rgba(238,244,194,.9),rgba(207,232,172,.84) 55%,rgba(169,214,164,.8));
+ color:#173a4d;border:1px solid rgba(255,255,255,.72);
+ border-radius:calc(26px*var(--esc-home));
+ padding:calc(24px*var(--esc-home)) calc(20px*var(--esc-home)) calc(18px*var(--esc-home));
+ -webkit-backdrop-filter:blur(8px) saturate(1.15);
+ backdrop-filter:blur(8px) saturate(1.15);
+ box-shadow:0 24px 60px rgba(23,58,77,.45)}
+.modal.saindo h2{margin:0 0 calc(14px*var(--esc-home));
+ font-size:calc(29px*var(--esc-home));line-height:1.12}
+.modal.saindo .legenda{color:rgba(23,58,77,.8);line-height:1.45;
+ margin:0 0 calc(14px*var(--esc-home))}
+
 /* v31: animação de perder os dois pinguins (prévia aprovada) —
    duas fases em ~5,2s, meio da tela de todos, na frente, sem
    bloco/fundo, sem bloquear o toque; fase 1 o último pinguim

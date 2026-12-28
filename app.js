@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=65,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=66,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -3099,7 +3099,7 @@ function sairDaSala() {
     }
     if (ui.peer) ui.peer.announceLeave();
     if (!outrosPresentes) clearRoomCode(relay);
-    openModal('<h2>Saindo…</h2><p class="legenda">Um instante.</p>');
+    openModal('<h2>Saindo…</h2><p class="legenda">Um instante.</p>','saindo');
     setTimeout(function () {
       voltarAoInicio();
       toast('Você saiu da sala. Os outros continuam jogando.');
