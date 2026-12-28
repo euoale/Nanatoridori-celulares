@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=71,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=72,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -771,8 +771,22 @@ function sanitizeState(state){
   function aparelhoCelular(menorLadoTela, temToque, agente) {
     return tipoAparelhoTela(menorLadoTela, temToque, agente) === 'celular';
   }
-  function deveVirarAparelho(tipo, largura, altura) {
-    return !!tipo && Number(largura) > Number(altura);
+  /* v72: deitado pela orientação REAL do aparelho, não pela
+     proporção da área visível, igual ao Pipoca v75. No Android,
+     abrir o teclado encolhe a altura visível para menos que a
+     largura e a conta largura>altura fingia paisagem, mostrando
+     o aviso de virar ao digitar nome/código.
+     screen.orientation.type não muda com o teclado: manda nele
+     quando existe; sem ele, campo focado (teclado aberto) nunca
+     conta como deitado. Vale celular, iPad e tablet. */
+  function deveVirarAparelho(tipo, largura, altura, tipoOrientacao,
+      digitando) {
+    if (!tipo) return false;
+    var orientacao = String(tipoOrientacao || '');
+    if (orientacao.indexOf('landscape') === 0) return true;
+    if (orientacao.indexOf('portrait') === 0) return false;
+    if (digitando) return false;
+    return Number(largura) > Number(altura);
   }
   /* Largura útil da coluna. No tablet ela ocupa a tela inteira
      (sem as faixas laterais da coluna antiga de 680px); o respiro
@@ -4394,13 +4408,14 @@ document.addEventListener('gesturestart',function(ev){
 /* v33: teclado aberto compacta a inicial (classe no body); só
    classe e variáveis CSS mudam, o campo focado não é trocado */
 document.addEventListener('focusin',function(ev){
- if(ev.target&&ev.target.matches&&ev.target.matches('input,textarea'))
-  document.body.classList.add('teclado-aberto');});
+ if(ev.target&&ev.target.matches&&ev.target.matches('input,textarea')){
+  document.body.classList.add('teclado-aberto');conferirOrientacao();}});
 document.addEventListener('focusout',function(ev){
  if(ev.target&&ev.target.matches&&ev.target.matches('input,textarea')&&
   !(ev.relatedTarget&&ev.relatedTarget.matches&&
-   ev.relatedTarget.matches('input,textarea')))
-  document.body.classList.remove('teclado-aberto');});
+   ev.relatedTarget.matches('input,textarea'))){
+  document.body.classList.remove('teclado-aberto');
+  conferirOrientacao();}});
 document.addEventListener('click',function(ev){
  if(Date.now()<suprimirCliqueAte)return;
  var el=ev.target.closest('[data-action]');if(!el)return;
@@ -4468,9 +4483,20 @@ function conferirOrientacao(){
  var texto=document.getElementById('vire-texto');
  if(titulo)titulo.textContent='Vire o '+nome+' de volta';
  if(texto)texto.textContent='Pra jogar, deixe o '+nome+' em pé';
+ var focado=document.activeElement;
+ var digitando=!!(focado&&focado.matches&&
+  focado.matches('input,textarea'))||
+  document.body.classList.contains('teclado-aberto');
+ var tipoOrientacao=window.screen&&window.screen.orientation&&
+  window.screen.orientation.type;
  document.body.classList.toggle('vire-aparelho',
-  deveVirarAparelho(tipo,innerWidth,innerHeight));}
+  deveVirarAparelho(tipo,innerWidth,innerHeight,tipoOrientacao,
+   digitando));}
 addEventListener('resize',conferirOrientacao);
+if(window.screen&&window.screen.orientation&&
+   window.screen.orientation.addEventListener)
+ window.screen.orientation.addEventListener('change',
+  conferirOrientacao);
 var timerResize=null;
 function aoRedimensionar(){
  aplicarEscala(); /* v33: altura visível já, sem redesenhar */

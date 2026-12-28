@@ -1,6 +1,11 @@
 # Nanatoridori celulares
 
-Versão 71 local (sem push).
+Versão 72 local (sem push).
+v72: teclado Android não finge paisagem, igual ao Pipoca
+v75 — aviso de virar pela orientação real do aparelho; sem
+ela, digitando/teclado aberto nunca conta como deitado.
+Paisagem de verdade segue bloqueando celular, iPad e
+tablet. PROTO 2.
 v71: letra de “Vez de NOME” 10% maior
 (18 para 19,8 na escala do celular); “Sua vez”
 no mesmo tamanho. PROTO 2.
