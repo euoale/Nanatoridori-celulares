@@ -1,6 +1,11 @@
 # Nanatoridori celulares
 
-Versão 23 local (v22 publicada em https://euoale.github.io/Nanatoridori-celulares/; v23 sem push).
+Versão 24 local (v23 publicada em https://euoale.github.io/Nanatoridori-celulares/; v24 sem push).
+v24: animação de perder pinguim no meio da tela de todo mundo,
+na frente, sem bloco/fundo e sem bloquear o toque; na minha
+tela sem meu nome ("Você perdeu um pinguim"), o pinguim da
+direita do topo desaparecendo aos poucos durante a cena.
+Uma vez só por perda, redesenho não reinicia.
 v23: cor de usuário preta trocada por marrom (preto/cinza antigos
 migram pra marrom) e "Sua vez" piscando em verde.
 v22: cor de usuário legível sobre a árvore clara (amarelo/verde/

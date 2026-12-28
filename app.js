@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=23,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=24,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'marrom', name: 'Marrom', hex: '#7a3b12', filtro: 'hue-rotate(190deg) saturate(.85) brightness(.68) contrast(1.08)' },
@@ -1091,6 +1091,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  selecionadas:[],placarVisivel:false,descarteAberto:false,descarteAnimou:false,
  descarteSutilChave:null,descarteSutilTimer:null,descarteSutilMostrou:false,buscaCodigo:null,codigoCandidatos:null,
  ultimoEventoSeq:-1,vezDesde:0,quemContagemId:null,quemContagemAte:0,quemContagemTimer:null,
+ perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,
  pontosCriar:(function(){try{return localStorage.getItem('nanatoridori-pontos')==='1';}catch(e){return false;}})()};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
@@ -1099,12 +1100,62 @@ function nomeCorHtml(nome,cor,claro){return '<span style="color:'+playerColorInf
 function nomeDeHtml(p,claro){return nomeCorHtml(p?p.name:'?',p&&p.color,claro);}
 /* pinguins com o desenho do ícone do app, tingidos na cor da
    pessoa (cor do nome = cor do pinguim) */
-function pinguinsHtml(cor,qtd,classe){
+function pinguinsHtml(cor,qtd,classe,classeUltimo,estiloUltimo){
  var f=playerColorInfo(cor).filtro||'none',html='';
  for(var i=0;i<qtd;i++)html+='<img class="pinguim-cor '+(classe||'')+
+  (i===qtd-1&&classeUltimo?' '+classeUltimo:'')+
   '" src="'+(cartasImg().pinguimIcone||cartasImg().pinguim)+
-  '" style="filter:'+f+' drop-shadow(0 2px 3px rgba(23,58,77,.5))" alt="">';
+  '" style="filter:'+f+' drop-shadow(0 2px 3px rgba(23,58,77,.5))'+
+  (i===qtd-1&&estiloUltimo?';'+estiloUltimo:'')+'" alt="">';
  return html;}
+/* Animação de perder pinguim (v24, das prévias aprovadas): no
+   meio da tela de todo mundo, na frente, sem bloco/fundo e sem
+   bloquear o toque. Na minha tela não vai meu nome ("Você
+   perdeu um pinguim"); o pinguim da direita lá do topo é que
+   vai desaparecendo aos poucos (ver renderMesa). O nó fica fora
+   do #app, então redesenho da mesa não reinicia a animação. */
+function mostrarPerdaPinguim(info){
+ var el=document.getElementById('perda-pinguim');
+ if(!el){el=document.createElement('div');el.id='perda-pinguim';
+  el.setAttribute('aria-hidden','true');document.body.appendChild(el);}
+ var f=playerColorInfo(info.cor).filtro||'none';
+ var img=function(classe){return '<img class="'+classe+'" src="'+
+  (cartasImg().pinguimIcone||cartasImg().pinguim)+
+  '" style="filter:'+f+' drop-shadow(0 6px 8px rgba(23,58,77,.45))" alt="">';};
+ var ultimo=info.depois===0;
+ el.innerHTML=(info.eu?'':'<div class="perda-nome" style="color:'+
+   playerColorInfo(info.cor).hex+'">'+esc(info.nome)+'</div>')+
+  '<div class="perda-frase">'+(info.eu?'Você perdeu ':'perdeu ')+
+  (ultimo?'o último pinguim':'um pinguim')+'</div>'+
+  '<div class="perda-par">'+(ultimo?'':img('perda-fica'))+
+  img('perda-sai'+(ultimo?'':' menor'))+'</div>';
+ el.classList.remove('rodando');void el.offsetWidth;
+ el.classList.add('rodando');}
+function detectarPerdaPinguim(antes,depois){
+ if(!antes||!depois||depois.pontos)return;
+ if(antes.phase!=='playing')return;
+ if(depois.phase!=='roundEnd'&&depois.phase!=='matchEnd')return;
+ var ev=depois.lastEvent;
+ if(!ev||ev.kind!=='fimRodada'||!ev.loserId)return;
+ var perdedor=depois.players.filter(function(p){return p.id===ev.loserId;})[0];
+ var antesP=antes.players.filter(function(p){return p.id===ev.loserId;})[0];
+ if(!perdedor||!antesP||!(antesP.penguins>perdedor.penguins))return;
+ var chave=depois.round+':'+ev.loserId+':'+perdedor.penguins;
+ if(ui.perdaPinguimChave===chave)return;
+ ui.perdaPinguimChave=chave;
+ var reduzido=typeof matchMedia==='function'&&
+  matchMedia('(prefers-reduced-motion: reduce)').matches;
+ var duracao=reduzido?60:3400,agora=Date.now();
+ ui.perdaPinguim={loserId:ev.loserId,nome:perdedor.name,cor:perdedor.color,
+  eu:ev.loserId===ui.myId,antes:antesP.penguins,depois:perdedor.penguins,
+  inicio:agora,ate:agora+duracao,duracao:duracao};
+ mostrarPerdaPinguim(ui.perdaPinguim);
+ if(ui.perdaPinguimTimer)clearTimeout(ui.perdaPinguimTimer);
+ ui.perdaPinguimTimer=setTimeout(function(){
+  ui.perdaPinguimTimer=null;ui.perdaPinguim=null;
+  var el=document.getElementById('perda-pinguim');
+  if(el)el.classList.remove('rodando');
+  if(ui.view)render();},duracao+60);}
 var toastTimer=null;
 function esconderToast(){clearTimeout(toastTimer);toastTimer=null;
  $toast.classList.remove('show');}
@@ -1416,8 +1467,10 @@ function presenceMap() {
   }
 function refreshView(){
  if(ui.peer&&ui.peer.state&&ui.myId&&findPlayer(ui.peer.state,ui.myId)){
+  var viewAnterior=ui.view;
   ui.state=ui.peer.state;
   ui.view=viewFor(ui.state,ui.myId,presenceMap());
+  detectarPerdaPinguim(viewAnterior,ui.view);
   if(ui.view&&ui.view.you){var max=ui.view.you.hand.length;
    ui.selecionadas=ui.selecionadas.filter(function(i){return i<max;});}}}
 function persistGame() {
@@ -2623,7 +2676,14 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
  var html='<main class="tela mesa">'+headerHtml(
   '<button class="btn-pequeno" data-action="placar">Placar</button>',v.round)+
   contagensHtml(v)+
-  '<div class="linha-pinguins">'+pinguinsHtml(eu?eu.color:null,eu?eu.penguins:0)+'</div>'+
+  '<div class="linha-pinguins">'+(function(){
+   var perda=ui.perdaPinguim;
+   if(perda&&perda.eu&&eu&&eu.penguins===perda.depois&&
+      perda.ate>Date.now()){
+    var atraso=Math.max(0,(Date.now()-perda.inicio)/1000);
+    return pinguinsHtml(eu.color,perda.antes,'','topo-some',
+     'animation-delay:-'+atraso.toFixed(3)+'s');}
+   return pinguinsHtml(eu?eu.color:null,eu?eu.penguins:0);})()+'</div>'+
   '<div class="vez-linha">'+(v.phase==='playing'
     ?(minhaVez||pendenteMeu?'<span class="sua-vez">Sua vez</span>'
       :'<span>Vez de '+nomeDeHtml(atual,true)+'</span>')
@@ -2820,7 +2880,7 @@ function openComoJogar(aba){aba=aba||'regras';
    ['Recolher arrastando','O bando superado fica à direita do seu, bem visível: arraste ele pra posição que quiser na mão, ou em direção ao descarte, em cima à direita.'],
    ['Comprar do baralho','Passar é tocar no baralho: a carta aparece acima da sua mão, arraste ela pra posição que quiser, ou em direção ao descarte.'],
    ['Descarte em leque','O descarte fica em cima, longe da mão; antes do primeiro, ele aparece sutil piscando uma vez. Toque na pilha: as cartas abrem em leque à frente. Toque para voltar.'],
-   ['Seus pinguins','Ficam no topo, na cor do seu nome. O Placar mostra os de todo mundo.'],
+   ['Seus pinguins','Ficam no topo, na cor do seu nome. O Placar mostra os de todo mundo. Quando alguém perde um pinguim, a animação aparece no meio da tela; se for você, o pinguim da direita do topo some aos poucos.'],
    ['Tela em pé','No celular, jogue com a tela em pé. No iPad/tablet, deitado pode.']]
   .map(function(p,i){return '<div class="passo"><span class="passo-n">'+(i+1)+'</span><div><b>'+p[0]+'</b><p>'+p[1]+'</p></div></div>';}).join('')+'</div>';
  openModal('<h2>Como jogar</h2><div class="abas">'+

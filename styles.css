@@ -293,3 +293,30 @@ body:has(.tela.mesa){background:#dff0b8}
 @media(prefers-reduced-motion:reduce){.quem-contagem{transition:none}}
 
 /* v23: preto de usuário virou marrom; Sua vez pisca verde */
+
+/* v24: animação de perder pinguim — meio da tela, na frente,
+   sem bloco/fundo, sem bloquear o toque; o pinguim da direita
+   do topo desaparece aos poucos durante a cena */
+#perda-pinguim{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;pointer-events:none;opacity:0}
+#perda-pinguim .perda-nome{font-size:calc(32px*var(--esc));font-weight:900;line-height:1.05;
+ text-shadow:0 2px 0 rgba(255,255,255,.75),0 0 16px rgba(255,255,255,.65)}
+#perda-pinguim .perda-frase{font-size:calc(24px*var(--esc));font-weight:900;color:#173a4d;
+ text-shadow:0 2px 0 rgba(255,255,255,.75),0 0 16px rgba(255,255,255,.65)}
+#perda-pinguim .perda-par{display:flex;align-items:flex-end;gap:calc(6px*var(--esc));
+ margin-top:calc(8px*var(--esc))}
+#perda-pinguim .perda-par img{height:calc(96px*var(--esc))}
+#perda-pinguim .perda-par img.menor{height:calc(80px*var(--esc))}
+#perda-pinguim.rodando{animation:perda-cena 3.4s ease forwards}
+#perda-pinguim.rodando .perda-nome,#perda-pinguim.rodando .perda-frase{animation:perda-texto 3.4s ease forwards}
+#perda-pinguim.rodando .perda-fica{animation:perda-fica 3.4s ease forwards}
+#perda-pinguim.rodando .perda-sai{animation:perda-sai 3.4s ease forwards;transform-origin:50% 92%}
+@keyframes perda-cena{0%{opacity:0}8%{opacity:1}82%{opacity:1}100%{opacity:0}}
+@keyframes perda-texto{0%{transform:translateY(14px) scale(.92)}14%{transform:translateY(0) scale(1.04)}20%{transform:translateY(0) scale(1)}82%{transform:translateY(0);opacity:1}100%{transform:translateY(-8px);opacity:0}}
+@keyframes perda-fica{0%{transform:translateY(26px) scale(.8)}14%{transform:translateY(0) scale(1.05)}20%{transform:translateY(0) scale(1)}34%{transform:rotate(-4deg)}42%{transform:rotate(4deg)}50%{transform:rotate(0)}64%{transform:translateY(-9px)}72%{transform:translateY(0)}100%{transform:translateY(0)}}
+@keyframes perda-sai{0%{transform:translateY(26px) scale(.8) rotate(0)}14%{transform:translateY(0) scale(1.05) rotate(0)}20%{transform:translateY(0) scale(1) rotate(0)}34%{transform:rotate(-7deg)}46%{transform:rotate(9deg) translate(8px,4px)}62%{transform:rotate(24deg) translate(26px,18px)}82%,100%{transform:rotate(38deg) translate(58px,54px);opacity:0}}
+.linha-pinguins .pinguim-cor.topo-some{animation:topo-some 3.4s ease forwards}
+@keyframes topo-some{0%,18%{opacity:.92}34%{opacity:.78}50%{opacity:.58}66%{opacity:.38}82%{opacity:.16}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#perda-pinguim.rodando,#perda-pinguim.rodando .perda-nome,
+ #perda-pinguim.rodando .perda-frase,#perda-pinguim.rodando .perda-fica,
+ #perda-pinguim.rodando .perda-sai,.linha-pinguins .pinguim-cor.topo-some{animation-duration:.01s}}
