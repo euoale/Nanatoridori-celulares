@@ -263,9 +263,10 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
 .status-bolinha.ruim{background:#e5392e;box-shadow:0 0 8px #e5392e}
 .status-bolinha.tentando{background:#f5c400;box-shadow:0 0 8px #f5c400}
 .status-bolinha.oculta{visibility:hidden}
-/* v42: cabeça do pavão inteira — arte regenerada da original
-   com a cabeça restaurada e respiro transparente em volta
-   (assets-src/arte-menu.webp 1016x329, conteúdo a 15px do
+/* v44: pavão com uma cabeça só — arte original restaurada
+   exatamente como era (a v42 tinha inventado uma segunda
+   cabeça), só com respiro transparente em volta
+   (assets-src/arte-menu.webp 776x245, conteúdo a 16px do
    topo); #faixa-topo atrás do menu (z29<30) e título com
    overflow visible, nada corta os pássaros */
 /* v41: Rodada sem bloco — só o texto abaixo do menu */
