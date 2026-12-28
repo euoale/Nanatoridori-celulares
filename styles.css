@@ -866,12 +866,14 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
    mortas, clone preserva leque/inclinação e troca com o real
    no fim do voo; pinguins um por vez acima do bando (23%) */
 
-/* v54/v58: borda da vez como Sea Salt/Pipoca — nó fixo fora
-   do #app, dentro da área segura, sem capturar toque; pisca
+/* v54/v58/v61: borda da vez como Sea Salt/Pipoca — nó fixo fora
+   do #app, nas bordas reais da tela (inset:0, sem safe-area:
+   o vídeo mostrou topo/base parando na área segura), sem
+   capturar toque; pisca
    duas vezes e apaga. (A v54 punha a borda absoluta dentro da
    mesa e .tela.mesa>*{position:relative} a anulava.)
    Esperando: só a contagem de quem joga acende duas vezes */
-.brilho-vez{position:fixed;z-index:65;pointer-events:none;opacity:0;top:env(safe-area-inset-top);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom);left:env(safe-area-inset-left)}
+.brilho-vez{position:fixed;z-index:65;pointer-events:none;opacity:0;inset:0}
 .brilho-vez.brilhando{animation:contorno-vez 1.6s ease-in-out 1}
 @keyframes contorno-vez{0%{opacity:0;box-shadow:inset 0 0 0 0 rgba(242,194,48,0)}22%{opacity:1;box-shadow:inset 0 0 0 calc(7px*var(--esc)) rgba(242,194,48,.95),inset 0 0 calc(42px*var(--esc)) rgba(242,194,48,.55)}48%{opacity:0;box-shadow:inset 0 0 0 0 rgba(242,194,48,0)}72%{opacity:1;box-shadow:inset 0 0 0 calc(7px*var(--esc)) rgba(242,194,48,.95),inset 0 0 calc(42px*var(--esc)) rgba(242,194,48,.55)}100%{opacity:0;box-shadow:inset 0 0 0 0 rgba(242,194,48,0)}}
 .contagem.vez-brilha{border-color:#ffd23e;animation:contagem-vez-brilho 1.6s ease-in-out 1}
