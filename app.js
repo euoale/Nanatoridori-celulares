@@ -1,8 +1,8 @@
-/* Nanatoridori online v17 — P2P estado replicado, MQTT AES-GCM,
+/* Nanatoridori online v19 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=18,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=19,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414', filtro: 'grayscale(1) brightness(.45)' },
@@ -701,11 +701,14 @@ function sanitizeState(state){
     return !!temToque && menor > 0;
   }
 
-  /* Geometria dos leques (v17/v18, prévias aprovadas): bando
-     atual adequado à tela, superado à direita com boa parte
-     visível e só um pedacinho do canto tampado; mão cabendo em
-     iPhone/iPad/Android/tablet, nenhuma carta fora da tela.
-     Funções puras pra testar a conta em qualquer aparelho. */
+  /* Geometria dos leques (v17-v19): uma escala só, proporcional
+     à tela — iPhone é a base (365x852 de conteúdo = escala 1);
+     iPad/tablet crescem na mesma proporção em mão, bando,
+     superado, pilhas, pinguins e rótulos, limitados pela altura
+     pra caber deitado. Funções puras pra testar qualquer aparelho. */
+  function escalaTela(largura,altura){
+    largura=largura||365;altura=altura||852;
+    return Math.max(.82,Math.min(largura/365,altura/620,1.8));}
   function encaixarLeque(n,disponivel,larguraMax,sobreposicao,passoMin){
     n=Math.max(1,n|0);disponivel=Math.max(60,disponivel);
     var w=Math.min(larguraMax,disponivel);
@@ -717,54 +720,52 @@ function sanitizeState(state){
     return{largura:w,passo:passo,total:w+(n-1)*passo};}
   function geometriaBandos(nAtual,nAnterior,largura,altura){
     largura=Math.max(280,largura||360);altura=altura||700;
-    var comAnterior=nAnterior>0,sobreposicao=6;
-    var capAtual=Math.min(comAnterior?72:84,.15*altura,
-      largura>=660?104:84);
-    var capAnterior=Math.min(66,.12*altura);
+    var esc=escalaTela(largura,altura);
+    var comAnterior=nAnterior>0,sobreposicao=6*esc;
+    var capAtual=Math.min((comAnterior?72:84)*esc,.17*altura);
+    var capAnterior=Math.min(66*esc,.14*altura);
     var precisaAtual=encaixarLeque(nAtual,1e9,capAtual,
-      comAnterior?34:22,18).total;
+      (comAnterior?34:22)*esc,18*esc).total;
     var precisaAnterior=comAnterior?encaixarLeque(nAnterior,1e9,
-      capAnterior,20,16).total:0;
-    var dispAtual=largura-16,dispAnterior=0;
+      capAnterior,20*esc,16*esc).total:0;
+    var dispAtual=largura-16*esc,dispAnterior=0;
     if(comAnterior){
-      var livre=largura-8+sobreposicao;
+      var livre=largura-8*esc+sobreposicao;
       if(precisaAtual+precisaAnterior<=livre){
         dispAtual=precisaAtual;dispAnterior=precisaAnterior;}
-      else{dispAnterior=Math.max(64,Math.min(livre*.52,
+      else{dispAnterior=Math.max(64*esc,Math.min(livre*.52,
           livre*precisaAnterior/(precisaAtual+precisaAnterior)));
         dispAtual=livre-dispAnterior;}}
     var atual=encaixarLeque(nAtual,dispAtual,capAtual,
-      comAnterior?34:22,18);
+      (comAnterior?34:22)*esc,18*esc);
     var anterior=comAnterior?encaixarLeque(nAnterior,dispAnterior,
-      capAnterior,20,16):null;
+      capAnterior,20*esc,16*esc):null;
     var grupo=atual.total+(anterior?anterior.total-sobreposicao:0);
-    var inicio=Math.max(4,(largura-grupo)/2);
-    return{atual:atual,anterior:anterior,
+    var inicio=Math.max(4*esc,(largura-grupo)/2);
+    var alturaWrap=Math.max(atual.largura,
+      anterior?anterior.largura:0)*558/360+22*esc;
+    return{atual:atual,anterior:anterior,escala:esc,
+      alturaWrap:alturaWrap,
       deslocamentoAtual:inicio+atual.total/2-largura/2,
-      direitaAnterior:anterior?Math.max(4,
+      direitaAnterior:anterior?Math.max(4*esc,
         largura-(inicio+grupo)):0,
       vao:-sobreposicao,sobreposicao:sobreposicao};}
   function geometriaMao(n,largura,altura){
     n=Math.max(1,n|0);largura=Math.max(280,largura||360);
     altura=altura||700;
-    var u=largura/393;
+    var esc=escalaTela(largura,altura);
     var angTotal=Math.min(34,(n-1)*3);
-    var w=Math.min(84*u,124,largura-20);
-    if(largura>=660)w=Math.min(w,88);
-    else w=Math.min(w,64,.145*(largura+28));
-    if(altura<=760)w=Math.min(w,54);
-    w=Math.min(w,.12*altura>0?.12*altura:w);
-    var passoMin=17*Math.min(u,1.5),disponivel=largura-20;
-    for(var it=0;it<3;it++){
+    var w=57*esc,passoMin=17*esc,disponivel=largura-20;
+    for(var it=0;it<4;it++){
       var angR=angTotal/2*Math.PI/180,alt=w*558/360;
       var extra=Math.max(0,(w*Math.cos(angR)+alt*Math.sin(angR)-w)/2);
       disponivel=largura-20-2*extra;
       if(n>1&&(disponivel-w)/(n-1)<passoMin)
-        w=Math.max(40,disponivel-passoMin*(n-1));
+        w=Math.max(30,disponivel-passoMin*(n-1));
       else break;}
     var passo=n>1?Math.min(w*.62,(disponivel-w)/(n-1)):0;
     if(n>1&&passo<9){passo=9;w=Math.max(30,disponivel-(n-1)*passo);}
-    return{largura:w,passo:passo,total:w+(n-1)*passo,
+    return{largura:w,passo:passo,total:w+(n-1)*passo,escala:esc,
       angTotal:angTotal,disponivel:disponivel};}
   function direcaoDescarte(dx,dy){return dy<-55&&dx>25;}
   function cloneJson(o) { return JSON.parse(JSON.stringify(o)); }
@@ -1074,6 +1075,7 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  makeDeduper:makeDeduper,makeSeqGuard:makeSeqGuard,
  VERSAO_ATUAL:VERSAO_ATUAL,PROTO:PROTO,aparelhoCelular:aparelhoCelular,
  geometriaBandos:geometriaBandos,geometriaMao:geometriaMao,
+ escalaTela:escalaTela,
  direcaoDescarte:direcaoDescarte,
  makePeer:makePeer,planJoin:planJoin,entryDestination:entryDestination,
  inviteMatchesCode:inviteMatchesCode,chooseCodeCandidates:chooseCodeCandidates,
@@ -2501,9 +2503,18 @@ function rotuloBandoHtml(cards,value,dono,deslocamento){
   (dono?' <span class="bando-quem">· '+nomeDeHtml(dono)+'</span>':'')+'</p>';}
 /* bando na mesa em leque adequado à tela (v17): atual e anterior
    lado a lado sem sobrepor, quantidade sempre visível */
-function larguraTelaMesa(){
- var w=typeof innerWidth!=='undefined'?innerWidth:393;
+function larguraJanela(){return (typeof visualViewport!=='undefined'&&
+ visualViewport.width)||(typeof innerWidth!=='undefined'?innerWidth:393);}
+function alturaJanela(){return (typeof visualViewport!=='undefined'&&
+ visualViewport.height)||(typeof innerHeight!=='undefined'?innerHeight:852);}
+function larguraTelaMesa(){var w=larguraJanela();
  return Math.min(w,w>=700?680:520)-28;}
+function escalaAtual(){return escalaTela(larguraTelaMesa(),alturaJanela());}
+function aplicarEscala(){var esc=escalaAtual();
+ var escHome=Math.min(esc,Math.max(.82,alturaJanela()/760));
+ document.documentElement.style.setProperty('--esc',esc.toFixed(3));
+ document.documentElement.style.setProperty('--esc-home',escHome.toFixed(3));
+ return esc;}
 function bandoLequeHtml(cards,classe,attrs,geo,estilo){
  var meio=(cards.length-1)/2,n=cards.length;
  var passoAng=n>1?Math.min(8,24/(n-1)):0;
@@ -2550,10 +2561,10 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
   var nAnterior=(pendenteMeu&&v.pending.kind==='collect')?
    v.pending.cards.length:0;
   var geoBandos=geometriaBandos(v.active.cards.length,nAnterior,
-   larguraTelaMesa(),typeof innerHeight!=='undefined'?innerHeight:800);
+   larguraTelaMesa(),alturaJanela());
   html+=rotuloBandoHtml(v.active.cards,v.active.value,dono,
    geoBandos.deslocamentoAtual)+
-   '<div class="bando-wrap">';
+   '<div class="bando-wrap" style="height:'+geoBandos.alturaWrap.toFixed(1)+'px">';
   if(nAnterior)
    html+=bandoLequeHtml(v.pending.cards,'bando-anterior',
     'data-arrastar-anterior="1" title="Arraste pra sua mão"',
@@ -2604,7 +2615,7 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
  html+='<div class="mao">';
  var hand=v.you?v.you.hand:[];
  var geoMao=geometriaMao(Math.max(1,hand.length),larguraTelaMesa(),
-  typeof innerHeight!=='undefined'?innerHeight:800);
+  alturaJanela());
  hand.forEach(function(c,i){
   var meio=(hand.length-1)/2,frac=meio?(i-meio)/meio:0;
   html+=cartaHtml(c,{classe:ui.selecionadas.indexOf(i)>=0?'sel':'',
@@ -2621,7 +2632,7 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
  else{ui.descarteSutilChave=null;ui.descarteSutilMostrou=false;
   if(ui.descarteSutilTimer){clearTimeout(ui.descarteSutilTimer);
    ui.descarteSutilTimer=null;}}}
-function render(){
+function render(){aplicarEscala();
  if(!ui.view){renderHome();return;}
  if(ui.view.phase==='lobby')renderLobby();else renderMesa();}
 function openPlacar(){var v=ui.view;if(!v)return;
@@ -2644,7 +2655,7 @@ function openPlacar(){var v=ui.view;if(!v)return;
    carta. Descarte grande abre em fileiras de até 8, cada uma
    em leque, pra continuar legível. Tocar fecha. */
 function geometriaLequeDescarte(n,cartaW){
- var meio=(n-1)/2,largura=Math.min(innerWidth,520)-24;
+ var meio=(n-1)/2,largura=Math.min(larguraJanela(),520*escalaAtual())-24;
  var passoAng=n>1?Math.min(5.5,22/(n-1)):0;
  var angMax=Math.abs(meio)*passoAng;
  var giro=0.62*(cartaW*558/360)*Math.sin(angMax*Math.PI/180);
@@ -2663,8 +2674,9 @@ function openDescarte(){var v=ui.view;if(!v)return;
  var cartas=v.discard,fileiras=[];
  for(var k=0;k<cartas.length;k+=8)fileiras.push(cartas.slice(k,k+8));
  var nFil=Math.max(fileiras.length,1);
- var cartaW=Math.min(innerWidth*0.26,112,
-  innerHeight*(nFil>3?0.085:nFil>2?0.10:nFil>1?0.13:0.17));
+ var escD=escalaAtual();
+ var cartaW=Math.min(larguraJanela()*0.26*escD,112*escD,
+  alturaJanela()*(nFil>3?0.085:nFil>2?0.10:nFil>1?0.13:0.17)*escD);
  var corpo=fileiras.length?fileiras.map(function(fil,f){
   return '<div class="descarte-fileira">'+fil.map(function(c,i){
    var d=i-(fil.length-1)/2;
@@ -2764,7 +2776,8 @@ function mostrarMarcaInsercao(x,y){
  var mao=document.querySelector('.mao'),area=document.querySelector('.mao-area');
  if(!marca||!mao||!area)return -1;
  var r=mao.getBoundingClientRect(),ra=area.getBoundingClientRect();
- var dentro=y>r.top-52&&y<r.bottom+34&&x>r.left-24&&x<r.right+24;
+ var escM=escalaAtual();
+ var dentro=y>r.top-52*escM&&y<r.bottom+34*escM&&x>r.left-24*escM&&x<r.right+24*escM;
  if(!dentro){marca.style.display='none';return -1;}
  var idx=indiceInsercaoMao(x);
  var cartas=document.querySelectorAll('.mao .carta[data-i]'),left;
@@ -2782,8 +2795,9 @@ function sobreDescarte(x,y,dx,dy){
  var rd=desc?desc.getBoundingClientRect():null;
  /* direção basta (v17): arrastar pra cima e pra direita, em
     direção ao descarte, já descarta — sem acertar a posição */
- var dentro=!!(rd&&((x>rd.left-16&&x<rd.right+16&&
-   y>rd.top-30&&y<rd.bottom+16)||direcaoDescarte(dx||0,dy||0)));
+ var escS=escalaAtual();
+ var dentro=!!(rd&&((x>rd.left-16*escS&&x<rd.right+16*escS&&
+   y>rd.top-30*escS&&y<rd.bottom+16*escS)||direcaoDescarte(dx||0,dy||0)));
  if(desc)desc.classList.toggle('alvo',dentro);
  return dentro;}
 /* Deslizar o dedo (v16): deslizar sobre cartas iguais e juntas
@@ -2867,7 +2881,7 @@ document.addEventListener('pointermove',function(ev){
    return;}
   var mao=document.querySelector('.mao');
   var rm=mao?mao.getBoundingClientRect():null;
-  if(!arrasto.levantou&&dy>-56&&rm&&ev.clientY>rm.top-70){
+  if(!arrasto.levantou&&dy>-56*escalaAtual()&&rm&&ev.clientY>rm.top-70*escalaAtual()){
    /* deslizando sobre a mão: seleciona as iguais adjacentes */
    var alvo=cartaMaoSobX(ev.clientX);
    if(alvo>=0)selecionarDeslizando(arrasto.ancora,alvo);
@@ -2877,7 +2891,7 @@ document.addEventListener('pointermove',function(ev){
   var dxL=ev.clientX-arrasto.xLev,dyL=ev.clientY-arrasto.yLev;
   document.querySelectorAll('.mao .carta.sel').forEach(function(el){
    el.classList.add('arrastando');
-   el.style.transform='translate('+dxL+'px,'+(dyL-18)+'px) '+
+   el.style.transform='translate('+dxL+'px,'+(dyL-18*escalaAtual())+'px) '+
     'rotate(var(--rot,0deg))';});}});
 document.addEventListener('pointerup',function(ev){
  if(!arrasto)return;
@@ -2986,11 +3000,18 @@ function conferirOrientacao(){
  document.body.classList.toggle('vire-celular',!!(celular&&deitado));}
 addEventListener('resize',conferirOrientacao);
 var timerResize=null;
-addEventListener('resize',function(){
+function aoRedimensionar(){
  if(timerResize)clearTimeout(timerResize);
  timerResize=setTimeout(function(){
-  if(!arrasto&&ui.view)render();},150);});
-addEventListener('orientationchange',function(){setTimeout(conferirOrientacao,80);});
+  conferirOrientacao();
+  if(arrasto)return;
+  render();
+  if(ui.descarteAberto)openDescarte();},150);}
+addEventListener('resize',aoRedimensionar);
+if(typeof visualViewport!=='undefined'&&visualViewport.addEventListener)
+ visualViewport.addEventListener('resize',aoRedimensionar);
+addEventListener('orientationchange',function(){
+ setTimeout(conferirOrientacao,80);aoRedimensionar();});
 /* convite por QR: #entrar=... */
 (function(){var m=location.hash.match(/entrar=([A-Za-z0-9\-_]+)/);
  if(m){var inv=decodeInvite(m[1]);if(inv)ui.pendingInvite=inv;}})();
@@ -2999,5 +3020,5 @@ setInterval(function(){
  var b=document.getElementById('baralho-pilha');if(!b)return;
  b.classList.remove('pisca');void b.offsetWidth;b.classList.add('pisca');
  setTimeout(function(){b.classList.remove('pisca');},1450);},30000);
-conferirOrientacao();render();verificarAtualizacao(true);
+conferirOrientacao();aplicarEscala();render();verificarAtualizacao(true);
 })(typeof window!=='undefined'?window:globalThis);

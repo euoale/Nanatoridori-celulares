@@ -1,6 +1,15 @@
 # Nanatoridori celulares
 
-Versão 18 local (v17 publicada em https://euoale.github.io/Nanatoridori-celulares/; v18 sem push).
+Versão 19 local (v18 publicada em https://euoale.github.io/Nanatoridori-celulares/; v19 sem push).
+v19: paridade iPad x iPhone — escala proporcional à tela
+(iPhone 365x852 = 1; iPad em pé ~1,79, deitado ~1,32, split
+~1,31) aplicada a mão, bando/superado, pilhas, pinguins,
+rótulos, comprada, descarte em leque, início/lobby/modal/QR;
+cartas maiores aproveitando a tela, sem estourar. Auditoria:
+tetos fixos de 64/84px e ramo tablet inalcançável removidos;
+resize/girar redesenha todas as telas e o descarte aberto
+(visualViewport, split view); início não corta deitado;
+sem menu de toque longo no iPad.
 v18: prévias aprovadas — bando superado à direita e um pouco
 acima, com boa parte visível (só um pedacinho do canto inferior
 esquerdo tampado pelo bando novo); minha carta jogada um
