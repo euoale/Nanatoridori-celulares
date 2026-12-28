@@ -1,8 +1,8 @@
-/* Nanatoridori online v19 — P2P estado replicado, MQTT AES-GCM,
+/* Nanatoridori online v20 — P2P estado replicado, MQTT AES-GCM,
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre), pontos opcional. Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=19,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=20,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'preto', name: 'Preto', hex: '#141414', filtro: 'grayscale(1) brightness(.45)' },
@@ -2396,12 +2396,49 @@ function sairDaSala() {
       toast('Você saiu da sala. Os outros continuam jogando.');
     }, relay && relay.mqtt && relay.mqtt.connected ? 600 : 50);
   }
-function headerHtml(extra){var v=ui.view;
- return '<header class="topo"><span class="logo-mini">Nanatoridori</span>'+
+/* menu superior estilo Pipoca (v20): faixa em degradê animado na
+   paleta do verso oficial (lima/verde/teal/azul), arte do
+   Alexandre no lugar do nome — flexível, encolhe antes dos
+   botões pra nunca sobrepor (iPhone e iPad proporcional via
+   --esc); Rodada em dentinho pendurado abaixo do menu, igual
+   Pipoca, sem ocupar espaço no menu */
+function arteHtml(classe){return '<img class="'+classe+'" src="'+
+ cartasImg().arte+'" alt="Nanatoridori" draggable="false">';}
+function headerHtml(extra,rodada){var v=ui.view;
+ return '<header class="topo menu-superior"><span class="titulo-arte">'+
+ arteHtml('arte-menu')+'</span>'+
  '<span class="topo-botoes">'+(extra||'')+
  '<button class="btn-pequeno" data-action="como-jogar">Como jogar</button>'+
  (v?'<button class="btn-pequeno" data-action="convite">Convite</button>':'')+
- '</span><span id="bolinha" class="bolinha"></span></header>';}
+ '</span><span id="status-bolinha" class="status-bolinha oculta"></span>'+
+ (rodada?'<div class="dentinho">Rodada '+rodada+'</div>':'')+'</header>';}
+/* tela inicial no conceito da árvore do verso (v20): copa em
+   bolhas verdes/teal/azuis, castelinhos, tronco azul-claro atrás
+   dos botões e cordão de luzinhas; arte substitui a letra e o
+   pinguim único do topo sai (ficam os dois ao lado do nome) */
+function arvoreSvgHtml(){return '<svg class="arvore-fundo" viewBox="0 0 430 748"'+
+ ' preserveAspectRatio="xMidYMin slice" aria-hidden="true">'+
+ '<g opacity=".55"><circle cx="86" cy="150" r="78" fill="#90cc98"/>'+
+ '<circle cx="196" cy="104" r="92" fill="#b5d4a3"/>'+
+ '<circle cx="322" cy="140" r="86" fill="#76b49e"/>'+
+ '<circle cx="392" cy="232" r="64" fill="#647eab" opacity=".65"/>'+
+ '<circle cx="40" cy="252" r="62" fill="#5aa469"/>'+
+ '<circle cx="150" cy="218" r="70" fill="#7fc98f"/>'+
+ '<circle cx="282" cy="222" r="66" fill="#4f7fa8" opacity=".55"/></g>'+
+ '<g opacity=".8"><path d="M44 196 l16-26 16 26 v34 h-32z" fill="#a8d8d0"/>'+
+ '<path d="M40 198 l20-32 20 32z" fill="#2c3e70"/>'+
+ '<rect x="55" y="206" width="10" height="14" rx="4" fill="#ffe9a3"/>'+
+ '<path d="M352 262 l15-24 15 24 v32 h-30z" fill="#a8d8d0"/>'+
+ '<path d="M348 264 l19-30 19 30z" fill="#2c3e70"/>'+
+ '<rect x="362" y="272" width="9" height="13" rx="4" fill="#ffe9a3"/></g>'+
+ '<path d="M196 300 C200 420 202 560 200 748 L232 748 C230 560 232 420 236 300'+
+ ' C226 318 206 318 196 300Z" fill="#a8d8e8" opacity=".38"/>'+
+ '<path d="M210 330 C160 300 110 292 62 306" stroke="#a8d8e8" stroke-width="13"'+
+ ' fill="none" stroke-linecap="round" opacity=".38"/>'+
+ '<path d="M222 330 C272 300 322 292 370 306" stroke="#a8d8e8" stroke-width="13"'+
+ ' fill="none" stroke-linecap="round" opacity=".38"/>'+
+ '<path d="M70 286 Q215 336 360 286" stroke="#2c5a63" stroke-width="2"'+
+ ' fill="none" stroke-dasharray="1 9" stroke-linecap="round" opacity=".6"/></svg>';}
 function nomeCampoHtml(){var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
  var cor=corParaEntrar();
  return '<label class="nome-rotulo">Seu nome</label><div class="nome-linha">'+
@@ -2410,9 +2447,9 @@ function nomeCampoHtml(){var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName()
 function renderHome(){
  if(ui.pendingInvite)return renderInviteLanding();
  var saved=savedGame(),nomeOk=nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName());
- var html='<main class="tela inicial"><div class="logo-area">'+
-  '<img class="pinguim-logo" src="'+cartasImg().pinguim+'" alt="">'+
-  '<h1>Nanatoridori</h1><p class="sub">Reúna seu bando!</p></div>'+nomeCampoHtml();
+ var html='<main class="tela inicial arvore">'+arvoreSvgHtml()+
+  '<div class="inicial-conteudo"><div class="logo-area">'+arteHtml('arte-inicio')+
+  '<p class="sub">Reúna seu bando!</p></div>'+nomeCampoHtml();
  if(saved){var ps=saved.state.players.map(function(p){return p.name;}).join(', ');
   html+='<button class="btn-grande continuar" data-action="continuar">Continuar partida salva'+
    '<small>'+esc(ps)+(saved.state.round?' · Rodada '+saved.state.round:' · Sala aberta')+'</small></button>'+
@@ -2433,16 +2470,16 @@ function renderHome(){
   '<button class="btn-grande qr" data-action="ler-qr">Ler QR Code</button></div>';}
  html+='<p id="aviso-nome" class="aviso-nome">Preencha seu nome para entrar</p>'+
   '<div class="icones-inicio"><button data-action="como-jogar"><span class="icone">?</span>Como jogar</button></div>'+
-  '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></main>';
+  '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></div></main>';
  $app.innerHTML=html;ligarCamposInicio();atualizarBotoesNome();atualizarBotaoEntrarCodigo();}
 function renderInviteLanding(){
  var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
- $app.innerHTML='<main class="tela inicial"><div class="logo-area">'+
- '<img class="pinguim-logo" src="'+cartasImg().pinguim+'" alt=""><h1>Nanatoridori</h1>'+
+ $app.innerHTML='<main class="tela inicial arvore">'+arvoreSvgHtml()+
+ '<div class="inicial-conteudo"><div class="logo-area">'+arteHtml('arte-inicio')+
  '<p class="sub">Você foi convidado para uma sala</p></div>'+nomeCampoHtml()+
  '<button class="btn-grande entrar" data-action="aceitar-convite">Entrar na sala</button>'+
  '<p id="aviso-nome" class="aviso-nome">Preencha seu nome para entrar</p>'+
- '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></main>';
+ '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></div></main>';
  ligarCamposInicio();atualizarBotoesNome();}
 function ligarCamposInicio(){
  var nome=document.getElementById('nome');
@@ -2541,8 +2578,7 @@ function renderMesa(){var v=ui.view;if(!v)return renderHome();
  var atual=v.players.filter(function(p){return p.id===v.currentId;})[0];
  var eu=v.players.filter(function(p){return p.id===ui.myId;})[0];
  var html='<main class="tela mesa">'+headerHtml(
-  '<button class="btn-pequeno" data-action="placar">Placar</button>')+
-  '<div class="dentinho">Rodada '+v.round+'</div>'+
+  '<button class="btn-pequeno" data-action="placar">Placar</button>',v.round)+
   contagensHtml(v)+
   '<div class="linha-pinguins">'+pinguinsHtml(eu?eu.color:null,eu?eu.penguins:0)+'</div>'+
   '<div class="vez-linha">'+(v.phase==='playing'

@@ -8,8 +8,7 @@ button{font:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-w
 .tela{max-width:520px;margin:0 auto;height:100%;display:flex;flex-direction:column;
  padding:10px 14px calc(12px + env(safe-area-inset-bottom))}
 .inicial{text-align:center;overflow-y:auto;overscroll-behavior:contain;min-height:0}
-.logo-area{margin:2svh 0 1svh}.pinguim-logo{height:min(calc(150px*var(--esc-home)),21svh);filter:drop-shadow(0 10px 18px #0008)}
-h1{margin:2px 0;font-size:clamp(calc(32px*var(--esc-home)),6svh,calc(42px*var(--esc-home)));letter-spacing:.5px;color:#ffd23e;text-shadow:0 3px 0 #7a4a00}
+.logo-area{margin:2svh 0 1svh}
 .sub{margin:0;color:#bfe8ec;font-size:calc(16px*var(--esc-home))}
 .nome-rotulo{display:block;text-align:left;font-weight:700;margin:calc(14px*var(--esc-home)) 2px 6px;font-size:calc(16px*var(--esc-home))}
 .nome-linha{display:flex;gap:10px;align-items:center}
@@ -35,7 +34,6 @@ h1{margin:2px 0;font-size:clamp(calc(32px*var(--esc-home)),6svh,calc(42px*var(--
 .icone{display:flex;width:calc(52px*var(--esc-home));height:calc(52px*var(--esc-home));margin:0 auto 5px;border:2px solid #ffd23e;border-radius:50%;align-items:center;justify-content:center;font-size:calc(26px*var(--esc-home));color:#ffd23e}
 footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;padding-top:10px}
 .topo{display:flex;align-items:center;gap:7px;padding:2px 0 6px}
-.logo-mini{font-weight:900;color:#ffd23e;font-size:calc(20px*var(--esc));margin-right:auto;text-shadow:0 2px 0 #7a4a00}
 .topo-botoes{display:flex;gap:6px}.btn-pequeno{background:#175d68;color:#fff;border:0;border-radius:99px;padding:calc(8px*var(--esc)) calc(12px*var(--esc));font-weight:700;font-size:calc(15px*var(--esc));box-shadow:inset 0 1px 0 #ffffff33,0 2px 5px #0007}
 .bolinha{width:calc(11px*var(--esc));height:calc(11px*var(--esc));border-radius:50%;background:#888;flex:none}
 .bolinha.on{background:#35d465;box-shadow:0 0 8px #35d465}.bolinha.off{background:#e5392e}
@@ -154,7 +152,7 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
 @keyframes gira{50%{transform:rotate(90deg)}}
 @media(min-width:700px){.tela{max-width:680px}}
 @media(max-height:760px){.mao{padding-top:calc(10px*var(--esc))}
-  .pinguim-logo{height:min(110px,16svh)}}
+}
 @media(prefers-reduced-motion:reduce){.sua-vez,.vire-celular-icone{animation:none}
  .descarte-frente,.descarte-fileira .carta.descarte-frente-carta{transition:none}}
 
@@ -198,3 +196,69 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
 .baralho-btn{transform:rotate(-6deg)}
 @media(prefers-reduced-motion:reduce){.descarte-alvo{transition:none}
  .descarte-alvo.pisca-uma .descarte-vazio-rotulo{animation:none}}
+
+/* v20: menu superior estilo Pipoca, paleta do verso oficial
+   (lima #dfe7a3, verde #90cc98/#b5d4a3, teal #76b49e, azul
+   #647eab); arte flexível encolhe antes dos botões, sem sobrepor */
+.menu-superior{position:relative;z-index:30;flex:none;flex-wrap:nowrap;overflow:visible;
+ margin:-10px -14px 0;padding:calc(6px*var(--esc)) calc(10px*var(--esc));
+ background:linear-gradient(90deg,#b5d4a3,#90cc98 34%,#76b49e 68%,#647eab);
+ background-size:200% 100%;animation:brilho-menu 9s ease-in-out infinite alternate;
+ box-shadow:0 3px 12px rgba(0,0,0,.45)}
+@keyframes brilho-menu{from{background-position:0% 0}to{background-position:100% 0}}
+.titulo-arte{margin-right:auto;display:flex;align-items:center;min-width:0;flex:1 1 auto;overflow:hidden}
+.arte-menu{display:block;width:min(calc(158px*var(--esc)),38vw);max-width:100%;height:auto;
+ object-fit:contain;filter:drop-shadow(0 1px 1px rgba(23,58,77,.25))}
+.menu-superior .topo-botoes{flex:none}
+.menu-superior .btn-pequeno{flex:none;white-space:nowrap;background:rgba(255,255,255,.28);
+ border:1px solid rgba(255,255,255,.44);color:#173a4d;box-shadow:none;
+ font-size:calc(12.5px*var(--esc));padding:calc(5px*var(--esc)) calc(8px*var(--esc))}
+.menu-superior .btn-pequeno:active{background:rgba(255,255,255,.55)}
+.status-bolinha{width:calc(11px*var(--esc));height:calc(11px*var(--esc));border-radius:50%;
+ flex:none;background:#e5eb9b;box-shadow:0 0 8px rgba(229,235,155,.8);border:1px solid rgba(23,58,77,.33)}
+.status-bolinha.ok{background:#35d465;box-shadow:0 0 8px #35d465}
+.status-bolinha.ruim{background:#e5392e;box-shadow:0 0 8px #e5392e}
+.status-bolinha.tentando{background:#f5c400;box-shadow:0 0 8px #f5c400}
+.status-bolinha.oculta{visibility:hidden}
+/* Rodada dentinho igual Pipoca: aba pendurada abaixo do menu */
+.menu-superior .dentinho{position:absolute;left:50%;top:100%;transform:translateX(-50%);
+ z-index:20;padding:0 calc(9px*var(--esc)) calc(2px*var(--esc));white-space:nowrap;
+ background:linear-gradient(180deg,#1d4a5e,#173a4d);
+ border:1px solid rgba(223,231,163,.65);border-top:none;
+ border-radius:0 0 calc(8px*var(--esc)) calc(8px*var(--esc));
+ box-shadow:0 2px 5px rgba(0,0,0,.4);font-size:calc(10.5px*var(--esc));
+ line-height:1.35;font-weight:600;color:rgba(255,248,231,.92);
+ text-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none}
+.contagens-faixa{padding-top:calc(20px*var(--esc))}
+/* v20: tela inicial na árvore do verso, botões nas cores dele */
+body:has(.tela.arvore){background:linear-gradient(180deg,#e9f0b6 0%,#d7e9ab 34%,#b9dda6 68%,#9fd0a5 100%)}
+.tela.inicial.arvore{position:relative;color:#173a4d;
+ background:linear-gradient(180deg,#e9f0b6 0%,#d7e9ab 34%,#b9dda6 68%,#9fd0a5 100%)}
+.arvore-fundo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.inicial-conteudo{position:relative;z-index:2;display:flex;flex-direction:column;flex:1;min-height:0}
+.arvore .logo-area{margin:calc(10px*var(--esc-home)) 0 calc(2px*var(--esc-home))}
+.arte-inicio{display:block;width:min(96%,calc(392px*var(--esc-home)));max-height:24svh;
+ object-fit:contain;margin:0 auto;filter:drop-shadow(0 6px 10px rgba(23,58,77,.2))}
+.arvore .sub{color:#2c5a63;font-weight:700;margin-top:calc(4px*var(--esc-home))}
+.arvore .nome-rotulo{color:#173a4d}
+.arvore .nome-linha input,.arvore #codigo{border-color:#76b49e;background:rgba(255,255,255,.8);color:#173a4d}
+.arvore .nome-linha input:focus,.arvore #codigo:focus{border-color:#2f8f6e;background:#fff;outline:none}
+.arvore .cor-dot{box-shadow:0 3px 8px rgba(23,58,77,.27)}
+.arvore .btn-grande{box-shadow:0 4px 0 rgba(23,58,77,.33)}
+.arvore .btn-grande:active{transform:translateY(2px);box-shadow:0 2px 0 rgba(23,58,77,.33)}
+.arvore .continuar{background:linear-gradient(#7d97c4,#4a6396)}
+.arvore .criar{background:linear-gradient(#57b98a,#2e8560)}
+.arvore .entrar{background:linear-gradient(#eda0bd,#c65d8c)}
+.arvore .btn-grande.qr{background:linear-gradient(#76b49e,#3d7f74)}
+.arvore .btn-grande.cinza,.arvore .btn-grande.cinza-sem-nome{filter:none;opacity:1;
+ background:linear-gradient(#b9beb4,#979e94);color:#f4f6ee}
+.arvore .btn-texto{color:#2c5a63}
+.arvore .pontos-linha{background:rgba(255,255,255,.55);border:2px solid rgba(255,255,255,.4);color:#173a4d}
+.arvore .chave{background:#8fa8a0}
+.arvore .pontos-linha input:checked+.chave{background:#2e8560}
+.arvore .entrar-caixa{background:rgba(255,255,255,.55);border:2px solid rgba(255,255,255,.4)}
+.arvore .aviso-nome{color:#8a5a00}
+.arvore .icones-inicio button{color:#173a4d}
+.arvore .icone{border-color:#c65d8c;color:#c65d8c;background:rgba(255,255,255,.53)}
+.arvore footer{color:#2c5a63}
+@media(prefers-reduced-motion:reduce){.menu-superior{animation:none}}

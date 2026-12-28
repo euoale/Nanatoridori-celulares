@@ -1,6 +1,20 @@
 # Nanatoridori celulares
 
-Versão 19 local (v18 publicada em https://euoale.github.io/Nanatoridori-celulares/; v19 sem push).
+Versão 20 local (v19 publicada em https://euoale.github.io/Nanatoridori-celulares/; v20 sem push).
+v20: menu superior estilo Pipoca na paleta do verso oficial
+(lima/verde/teal/azul, degradê animado) com a arte do Alexandre
+no lugar do nome — flexível, encolhe antes dos botões pra nunca
+sobrepor, proporcional iPhone/iPad (--esc); Rodada em dentinho
+pendurado abaixo do menu igual Pipoca; tela inicial (e convite)
+no conceito da árvore do verso — copa em bolhas, castelinhos,
+tronco atrás dos botões, arte substituindo a letra, sem o
+pinguim único do topo (ficam os dois ao lado do nome), botões
+nas cores do verso (Continuar azul pavão, Criar verde árvore,
+Entrar rosa flamingo, QR teal). Arte transparente regenerada
+do original: fundo branco removido inclusive dentro das letras
+O e D (contadores), detalhe do bico dentro do O mantido;
+embutida em cards-data.js (arte), fonte em assets-src/arte-menu.webp.
+Bolinha de conexão do menu com id corrigido (status-bolinha).
 v19: paridade iPad x iPhone — escala proporcional à tela
 (iPhone 365x852 = 1; iPad em pé ~1,79, deitado ~1,32, split
 ~1,31) aplicada a mão, bando/superado, pilhas, pinguins,
