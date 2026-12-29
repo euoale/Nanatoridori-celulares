@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=81,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=82,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1304,7 +1304,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
  bandoDescarteChave:null,animOponenteFila:[],animOponenteChaves:{},animOponenteOcultando:[],animCartasAtiva:false,animCartasGeracao:0,compradaAnimChave:null,compradaAnimInicio:0,pinguimFila:[],pinguimAtivo:null,pinguimRetryTimer:null,contornoVezPendente:null,salvaPinguimChaves:{},viewFimSegurada:null,
  videoAberto:false,videoBlobUrl:null,videoCarregando:null,
- teste:null,testeConfig:null,
+ teste:null,testeConfig:null,maoInicial:null,maoInicialTimer:null,
  escondidoEm:0,ficouOffline:false};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
@@ -1553,6 +1553,70 @@ function detectarPerdaPinguim(antes,depois){
 function movimentoReduzido(){
  return typeof matchMedia==='function'&&
   matchMedia('(prefers-reduced-motion: reduce)').matches;}
+/* v82 (prévia preview-cartas-iniciais-desdobrando aprovada,
+   SEM o som de cartas batendo — ele não gostou; só o efeito
+   visual): no começo da partida e de cada nova rodada, as 8
+   cartas iniciais saem do centro, uma a uma, desdobrando em
+   leque até pousar na mão. Redesenho no meio continua de onde
+   estava (atraso negativo); reconectar/restaurar/snapshot não
+   repete (só ação ao vivo sorteio/novaRodada, teste e replay).
+   Enquanto desdobra, a mão não aceita gesto e a vez (frase,
+   contorno, borda e som da vez) só aparece quando pousa. */
+var MAO_INICIAL_TOTAL=1785;
+function maoInicialAtiva(){
+ return !!(ui.maoInicial&&ui.maoInicial.ate>Date.now());}
+function cancelarMaoInicial(){
+ if(ui.maoInicialTimer)clearTimeout(ui.maoInicialTimer);
+ ui.maoInicialTimer=null;ui.maoInicial=null;}
+function iniciarMaoInicial(chave){
+ if(!chave||movimentoReduzido())return false;
+ if(ui.maoInicial&&ui.maoInicial.chave===chave)return true;
+ cancelarMaoInicial();
+ var inicio=Date.now();
+ ui.maoInicial={chave:chave,inicio:inicio,
+  ate:inicio+MAO_INICIAL_TOTAL};
+ ui.maoInicialTimer=setTimeout(function(){
+  ui.maoInicialTimer=null;ui.maoInicial=null;
+  ativarContornoVezPendente();
+  if(ui.view)render();tentarAvisoMinhaVez();},
+  MAO_INICIAL_TOTAL+60);
+ return true;}
+function detectarMaoInicial(antes,depois){
+ if(!depois||depois.phase!=='playing'||!depois.you||
+    !depois.you.hand||depois.you.hand.length!==8)return false;
+ var ev=depois.lastEvent||{};
+ if(ev.kind!=='sorteio'&&ev.kind!=='novaRodada')return false;
+ if(antes&&antes.phase==='playing'&&
+    antes.round===depois.round)return false;
+ return iniciarMaoInicial('mao-inicial:'+depois.round+':'+
+  ui.myId+':'+uidsCartas(depois.you.hand));}
+function aplicarMaoInicial(){
+ if(!maoInicialAtiva()||!document.querySelector)return;
+ var mao=document.querySelector('.mao');if(!mao)return;
+ mao.classList.add('desdobrando-inicial');
+ var cartas=mao.querySelectorAll('.carta');
+ if(cartas.length!==8||!cartas[0].animate)return;
+ var decorrido=Date.now()-ui.maoInicial.inicio;
+ var caixa=mao.getBoundingClientRect();
+ var centroX=caixa.left+caixa.width/2,esc=escalaAtual();
+ cartas.forEach(function(el,i){
+  var r=el.getBoundingClientRect();
+  var dx=centroX-(r.left+r.width/2);
+  var rot=parseFloat(el.style.getPropertyValue('--rot'))||0;
+  var dy=parseFloat(el.style.getPropertyValue('--dy'))||0;
+  var atraso=180+i*155-decorrido;
+  if(atraso+520<=0)return;
+  el.animate([
+   {opacity:0,transform:'translate('+dx.toFixed(1)+'px,'+
+     (-235*esc).toFixed(1)+'px) rotate(0deg) rotateY(82deg) scale(.62)'},
+   {opacity:1,offset:.18,transform:'translate('+
+     (dx*.45).toFixed(1)+'px,'+(-150*esc).toFixed(1)+
+     'px) rotate('+(rot*.45).toFixed(1)+
+     'deg) rotateY(38deg) scale(.88)'},
+   {opacity:1,transform:'rotate('+rot.toFixed(1)+
+     'deg) translateY('+dy.toFixed(1)+'px)'}],
+   {duration:520,delay:atraso,
+    easing:'cubic-bezier(.2,.85,.25,1.12)',fill:'backwards'});});}
 function uidsCartas(cards){
  return (cards||[]).map(function(c){return c&&c.uid;}).join(',');}
 function infoCarta(el,rotacaoExtra){
@@ -1877,7 +1941,7 @@ function tentarAvisoMinhaVez(){
      vezDaView(ui.view)!==ui.myId)
    ui.avisoVezPendenteChave=null;
   return;}
- if(animacaoPinguimRodando()||ui.animCartasAtiva||
+ if(maoInicialAtiva()||animacaoPinguimRodando()||ui.animCartasAtiva||
     ui.animOponenteFila.length)return;
  ui.avisoVezPendenteChave=null;
  piscarBordaDaVez();tocarSomDaVez();}
@@ -1910,7 +1974,7 @@ function detectarContornoVez(antes,depois){
  if(vez===ui.myId)anunciarMinhaVez(chave);
  /* v73: durante o intervalo do salvou, nem o contorno da
     contagem acende junto — ele entra quando a cena termina */
- if(intervaloSalvaAtivo()){
+ if(intervaloSalvaAtivo()||maoInicialAtiva()){
   ui.contornoVezPendente={playerId:vez,chave:chave};
   ui.contornoVez=null;
   if(ui.contornoVezTimer){clearTimeout(ui.contornoVezTimer);
@@ -1928,7 +1992,7 @@ function ativarContornoVez(vez,chave){
    ui.contornoVez=null;if(ui.view)render();}},duracao+60);}
 function ativarContornoVezPendente(){
  var pend=ui.contornoVezPendente;
- if(!pend||intervaloSalvaAtivo()||animacaoPinguimRodando()||
+ if(!pend||maoInicialAtiva()||intervaloSalvaAtivo()||animacaoPinguimRodando()||
     replayTesteAtivo())return;
  ui.contornoVezPendente=null;
  if(!ui.view||ui.view.phase!=='playing'||
@@ -1936,7 +2000,7 @@ function ativarContornoVezPendente(){
  ativarContornoVez(pend.playerId,pend.chave);
  if(ui.view)render();}
 function contornoVezAtivo(playerId){
- return !intervaloSalvaAtivo()&&!!(ui.contornoVez&&
+ return !maoInicialAtiva()&&!intervaloSalvaAtivo()&&!!(ui.contornoVez&&
   ui.contornoVez.playerId===playerId&&
   ui.contornoVez.ate>Date.now());}
 function atrasoContornoVez(){
@@ -2320,11 +2384,15 @@ function presenceMap() {
     }
     return map;
   }
-function refreshView(){
+function refreshView(cause){
  if(ui.peer&&ui.peer.state&&ui.myId&&findPlayer(ui.peer.state,ui.myId)){
   var viewAnterior=ui.view;
   ui.state=ui.peer.state;
   ui.view=viewFor(ui.state,ui.myId,presenceMap());
+  /* v82: só ação ao vivo desdobra a mão inicial;
+     snapshot/reconexão/restauração não repetem */
+  if(cause&&cause.kind==='action')
+   detectarMaoInicial(viewAnterior,ui.view);
   detectarBandoDescarte(viewAnterior,ui.view);
   detectarAnimacoesOponente(viewAnterior,ui.view);
   /* salva antes do contorno: o intervalo v73 já vale quando o
@@ -2394,7 +2462,7 @@ function onPeerChange(state, cause) {
     if (ui.relay && ui.relay.joining && cause.kind === 'snapshot') {
       decidirEntrada();
     }
-    refreshView();
+    refreshView(cause);
     if (cause.kind === 'action' && cause.action &&
         cause.action.type === 'addPlayer' && cause.actor !== ui.myId) {
       var np = findPlayer(state, cause.actor);
@@ -2414,6 +2482,10 @@ function doAction(action) {
     if (replayTesteAtivo()) return false;
     /* v73: intervalo do salvou (3+ pessoas, rodada seguindo) —
        nenhuma ação da partida entra junto com a animação */
+    if (maoInicialAtiva() && action &&
+        (action.type === 'play' || action.type === 'pass' ||
+         action.type === 'insert' ||
+         action.type === 'discardPending')) return false;
     if (intervaloSalvaAtivo() && action &&
         (action.type === 'play' || action.type === 'pass' ||
          action.type === 'insert' ||
@@ -3612,6 +3684,7 @@ function ligarConfigTeste(){
      var dot=document.getElementById('teste-cor-'+i);
      if(dot)dot.style.background=playerColorInfo(cor).hex;});});});}
 function limparChavesAnimacao(){
+ cancelarMaoInicial();
  ui.salvaPinguimChaves={};ui.salvaPinguimChave=null;
  ui.perdaPinguimChave=null;ui.bandoDescarteChave=null;
  ui.animOponenteChaves={};}
@@ -3679,7 +3752,9 @@ function comecarTeste(){
  ui.contornoVez=null;ui.contornoVezPendente=null;
  ui.avisoVezPendenteChave=null;ui.viewFimSegurada=null;
  ui.compradaAnimChave=null;ui.qrAberto=false;ui.conviteAberto=false;
- closeModal();esconderToast();requestWakeLock();render();
+ closeModal();esconderToast();requestWakeLock();
+ iniciarMaoInicial('teste-inicio:'+state.seq+':'+ui.myId+':'+uidsCartas(ui.view.you.hand));
+ render();
  var chaveAviso=state.seq+':'+ui.myId;
  ui.teste.avisosVez[chaveAviso]=true;
  anunciarMinhaVez('teste:'+chaveAviso);}
@@ -3818,18 +3893,19 @@ function passoReplayTeste(){
     já rodou ao vivo (ou no replay de outra tela) roda de novo
     nesta, que ainda não viu */
  limparChavesAnimacao();
+ detectarMaoInicial(antes,depois);
  detectarBandoDescarte(antes,depois);
  detectarAnimacoesOponente(antes,depois);
  detectarSalvaPinguim(antes,depois);
  detectarPerdaPinguim(antes,depois);
  ui.view=depois;render();
- var teveAnimacao=ui.animCartasAtiva||ui.animOponenteFila.length||
+ var teveAnimacao=maoInicialAtiva()||ui.animCartasAtiva||ui.animOponenteFila.length||
   animacaoPinguimRodando();
  var minimo=teveAnimacao?0:(movimentoReduzido()?400:650);
  var inicio=Date.now();
  var esperar=function(){
   if(!ui.teste||ui.teste.replay!==replay)return;
-  var animando=ui.animCartasAtiva||ui.animOponenteFila.length||
+  var animando=maoInicialAtiva()||ui.animCartasAtiva||ui.animOponenteFila.length||
    animacaoPinguimRodando();
   var decorrido=Date.now()-inicio;
   if((animando&&decorrido<15000)||decorrido<minimo){
@@ -3858,6 +3934,7 @@ function trocarTelaTeste(id){
     replay da tela nova re-mostra o que ela não viu, incluindo
     a ação cuja cena estava rodando. Sem nada pra reproduzir,
     a cena de pinguim ao vivo segue e só muda a frase (v78). */
+ cancelarMaoInicial();
  if(ui.teste.replay)cancelarReplayTeste();
  else if(fila.length)cancelarAnimacoesTeste();
  ui.myId=id;
@@ -3896,7 +3973,7 @@ function sairDoTeste(){
  /* v80: sair no meio do replay cancela passo/cenas sem resíduo */
  if(ui.teste.replay&&ui.teste.replay.timer)
   clearTimeout(ui.teste.replay.timer);
- ui.teste.replay=null;
+ ui.teste.replay=null;cancelarMaoInicial();
  ui.animCartasGeracao++;
  [ui.novaRodadaTimer,ui.contornoVezTimer,ui.quemContagemTimer,
   ui.descarteSutilTimer,ui.pinguimRetryTimer,ui.salvaPinguimTimer,
@@ -4299,7 +4376,7 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
     return (eu.penguins>1?pinguinsHtml(eu.color,eu.penguins-1):'')+
      pinguimGiroHtml(eu.color,'topo-giro'+(eu.penguins>1?' menor':''),atrasoS);}
    return pinguinsHtml(eu?eu.color:null,eu?eu.penguins:0);})()+'</div>'+
-  '<div class="vez-linha">'+(v.phase==='playing'&&!animacaoPinguimRodando()&&!replayTesteAtivo()
+  '<div class="vez-linha">'+(v.phase==='playing'&&!maoInicialAtiva()&&!animacaoPinguimRodando()&&!replayTesteAtivo()
     ?(minhaVez||pendenteRealMeu?vezLogoHtml(true,null,eu?eu.bird:null)
       :vezLogoHtml(false,atual?atual.name:'?',atual?atual.bird:null))
     :'')+'</div>';
@@ -4426,7 +4503,7 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
    v.pending.cards.map(function(c){return c.value;}).join(',')+':' +
    (v.active?v.active.ownerId+'/'+v.active.value+'/'+v.active.cards.length:''));
  else limparLembreteAnterior();
- executarAnimacoesOponente();tentarAvisoMinhaVez();}
+ executarAnimacoesOponente();aplicarMaoInicial();tentarAvisoMinhaVez();}
 function render(){aplicarEscala();
  if(!ui.view){renderHome();return;}
  if(ui.view.phase==='lobby'&&ui.viewFimSegurada&&
@@ -4907,7 +4984,8 @@ function openComoJogar(aba){aba=aba||'regras';
    ['Livre-se de <strong>todas as suas cartas</strong>.',
     'Quem ficar por último com cartas <strong>perde um pinguim</strong>.',
     'Perder os dois perde o jogo — <strong>todos os outros vencem juntos</strong>.',
-    '<strong>2 a 6 jogadores:</strong> 8 cartas cada, também com 2 — sem cartas da frente. O resto fica no baralho.'])+
+    '<strong>2 a 6 jogadores:</strong> 8 cartas cada, também com 2 — sem cartas da frente. O resto fica no baralho.',
+    'No começo de cada rodada, suas 8 cartas <strong>se desdobram na mão</strong>; a vez aparece quando terminam de pousar.'])+
   comoPassoHtml('<span class="como-mao-exemplo">'+
     comoCartaHtml(3)+comoCartaHtml(4,'sel sobe')+
     comoCartaHtml(4,'sel sobe')+comoCartaHtml(4,'sel sobe')+

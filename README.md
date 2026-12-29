@@ -1,6 +1,17 @@
 # Nanatoridori celulares
 
-Versão 81 local (sem push).
+Versão 82 local (sem push).
+v82: cartas iniciais desdobrando (prévia
+preview-cartas-iniciais-desdobrando aprovada, SEM o som de
+cartas batendo — ele não gostou; só o efeito visual): no
+começo da partida e de cada nova rodada, as 8 cartas saem
+do centro, uma a uma, desdobrando em leque até pousar na
+mão (~1,8s). Redesenho no meio continua de onde estava;
+reconexão/restauração/snapshot não repetem (só ação ao vivo
+sorteio/novaRodada, sala teste e replay dela). Enquanto
+desdobra, a mão não aceita gesto e a vez (frase, contorno,
+borda e som da vez) só aparece quando pousa; movimento
+reduzido sem animação. Como jogar atualizado.
 v81: na sala de teste XXX, tocar no botãozinho de cores no
 topo troca direto pro próximo usuário, em ciclo (com 2
 alterna; com 3–6 avança um por toque e volta ao que

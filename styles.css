@@ -181,6 +181,9 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
 .marca-insercao{position:absolute;display:none;width:calc(6px*var(--esc));height:calc(104px*var(--esc));top:calc(20px*var(--esc));
  border-radius:99px;background:#ffd23e;box-shadow:0 0 14px #ffd23e;z-index:45;pointer-events:none}
 .mao{display:flex;justify-content:center;align-items:flex-end;padding:calc(16px*var(--esc)) 2px 2px;min-height:0}
+/* v82: cartas iniciais desdobrando (só visual, sem som) */
+.mao{perspective:900px}
+.mao.desdobrando-inicial .carta{pointer-events:none}
 .mao .carta{width:min(calc(64px*var(--esc)),14.5vw,calc(var(--altura-visivel,100dvh)*0.12));margin-right:0;transform-origin:50% 118%;
  transform:rotate(var(--rot,0deg)) translateY(var(--dy,0px));transition:transform .18s,box-shadow .18s;
  touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
