@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=76,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=77,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1999,9 +1999,10 @@ function cartaHtml(card,opts){opts=opts||{};
     if (ok) btn.removeAttribute('aria-disabled');
     else btn.setAttribute('aria-disabled', 'true');
   }
-  /* v76: Entrar numa sala abre popup na frente (prévia
+  /* v76/v77: Entrar numa sala abre popup na frente (prévia
      preview-entrar-popup-interativo aprovada), fundo apagado/
-     borrado; não expande mais na inicial. Mesmo modal único:
+     borrado, alinhado no topo pro teclado não cobrir (v77);
+     não expande mais na inicial. Mesmo modal único:
      popup, câmera, busca e resultados se substituem, sem
      empilhar véus; cancelar volta ao popup com o código. */
   function pulsarCodigo() {

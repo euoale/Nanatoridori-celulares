@@ -1,6 +1,16 @@
 # Nanatoridori celulares
 
-Versão 76 local (sem push).
+Versão 77 local (sem push).
+v77: popup Entrar numa sala alinhado no topo (não mais
+centrado), respiro fixo de 18px + safe-area, pro teclado
+não cobrir código/botões e o popup não pular ao abrir/
+fechar o teclado. Teto de altura: menor entre 92% da área
+visível e a área visível menos os respiros de topo/base,
+com rolagem interna se a área ficar curta. Código de
+3 letras, Entrar cinza tocável, Ler QR, Cancelar, nome
+obrigatório/pulso, código preservado ao voltar da câmera/
+busca, modal único e paleta como na v76; demais modais
+seguem centrados. PROTO 2.
 v76: Entrar numa sala em popup na frente (prévia
 preview-entrar-popup-interativo aprovada) — janela clara
 verde-limão semitransparente com o fundo apagado/borrado,

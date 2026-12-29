@@ -998,17 +998,28 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
 @keyframes contagem-vez-brilho{0%,48%,100%{box-shadow:0 0 0 0 rgba(242,194,48,0)}22%,72%{box-shadow:0 0 0 calc(3px*var(--esc)) rgba(242,194,48,.95),0 0 calc(22px*var(--esc)) rgba(242,194,48,.75)}}
 @media(prefers-reduced-motion:reduce){.brilho-vez.brilhando{animation:contorno-vez-suave .9s ease-in-out 1}.contagem.vez-brilha{animation:none;box-shadow:0 0 0 calc(3px*var(--esc)) rgba(242,194,48,.8)}@keyframes contorno-vez-suave{0%{opacity:0;box-shadow:inset 0 0 0 0 rgba(242,194,48,0)}40%{opacity:.55;box-shadow:inset 0 0 0 calc(5px*var(--esc)) rgba(242,194,48,.8)}100%{opacity:0;box-shadow:inset 0 0 0 0 rgba(242,194,48,0)}}}
 
-/* v76: popup Entrar numa sala (prévia
+/* v76/v77: popup Entrar numa sala (prévia
    preview-entrar-popup-interativo aprovada) — janela clara da
    copa semitransparente na frente, fundo apagado/borrado, no
-   padrão convite/placar/Saindo/Ler QR; código grande no meio,
-   Entrar rosa, Ler QR verde-menta, Cancelar claro. Centrado
-   na área visível pra o teclado não cobrir. */
+   padrão convite/placar/Saindo/Ler QR; código grande,
+   Entrar rosa, Ler QR verde-menta, Cancelar claro.
+   v77: alinhado no topo (não centrado), respiro fixo de
+   18px + safe-area — não depende da altura visível nem da
+   escala, então abrir/fechar o teclado não faz o popup pular
+   nem cobre código/botões. Teto de altura: o menor entre
+   92% da área visível e a área visível menos os respiros de
+   topo/base; área curta rola por dentro da janela. Só este
+   popup muda: os demais modais seguem centrados (margin:auto
+   da .modal-caixa base). */
 .modal.entrar-popup{background:rgba(23,58,77,.28);
  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
- align-items:center}
-.modal.entrar-popup .modal-caixa{max-width:min(92vw,calc(380px*var(--esc-home)));
- max-height:calc(var(--altura-visivel,100dvh)*0.92);
+ align-items:flex-start;
+ padding-top:calc(18px + env(safe-area-inset-top))}
+.modal.entrar-popup .modal-caixa{margin:0 auto;overflow-y:auto;
+ max-width:min(92vw,calc(380px*var(--esc-home)));
+ max-height:min(calc(var(--altura-visivel,100dvh)*0.92),
+  max(0px,calc(var(--altura-visivel,100dvh) - 36px
+   - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
  background:linear-gradient(180deg,rgba(238,244,194,.92),rgba(207,232,172,.88) 55%,rgba(169,214,164,.85));
  color:#173a4d;border:1px solid rgba(255,255,255,.72);
  border-radius:calc(26px*var(--esc-home));
