@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=80,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=81,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -486,6 +486,16 @@ function podarHistoricoTeste(historico,visto){
  while(corte<historico.length-1&&historico[corte+1]&&
    historico[corte+1].seq<=min)corte++;
  return historico.slice(corte);}
+/* v81: próximo usuário da sala de teste em ciclo, na ordem da
+   mesa (a mesma do botãozinho de cores): com 2 alterna, com
+   3–6 avança um por toque e volta ao início. Tela atual fora
+   da lista cai na primeira; sem jogadores, nada. */
+function proximaTelaTeste(players,atualId){
+ if(!Array.isArray(players)||!players.length)return null;
+ var i=-1;
+ for(var j=0;j<players.length;j++)
+  if(players[j]&&players[j].id===atualId){i=j;break;}
+ return players[(i+1)%players.length].id;}
 function sanitizeState(state){
  var copy=JSON.parse(JSON.stringify(state||{}));
  if(typeof copy.seq!=='number'||isNaN(copy.seq))copy.seq=0;
@@ -1276,6 +1286,7 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  coresDosNomesTeste:coresDosNomesTeste,nomesTesteLimpos:nomesTesteLimpos,
  transicoesReplayTeste:transicoesReplayTeste,
  podarHistoricoTeste:podarHistoricoTeste,
+ proximaTelaTeste:proximaTelaTeste,
  sanitizeState:sanitizeState,rand:rand,shuffle:shuffle};
 global.NANATORIDORI=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -3531,8 +3542,10 @@ function sairDaSala() {
    novo na inicial nem na mesa real. Configura 2 a 6 jogadores
    com nomes editáveis e joga neste aparelho com o motor real,
    trocando de tela pelo botãozinho repartido nas cores no
-   topo da mesa. Sem MQTT/rede, sem convite/QR, sem salvar
-   partida e sem tocar na partida salva/configurações reais:
+   topo da mesa (v81: cada toque vai direto pro próximo
+   usuário, em ciclo, sem popup). Sem MQTT/rede, sem
+   convite/QR, sem salvar partida e sem tocar na partida
+   salva/configurações reais:
    ui.relay fica null, persistGame/verificarAtualizacao têm
    guarda do teste e sair volta à inicial sem resíduo. */
 function botaoCoresTesteHtml(){
@@ -3542,8 +3555,8 @@ function botaoCoresTesteHtml(){
    '" style="background:'+playerColorInfo(p.color).hex+'"></span>';
  }).join('');
  return '<button type="button" class="teste-cores-btn" '+
-  'data-action="teste-telas" aria-label="Trocar de tela" '+
-  'aria-haspopup="dialog"><span class="teste-cores-segmentos">'+
+  'data-action="teste-proxima-tela" aria-label="Trocar de tela">'+
+  '<span class="teste-cores-segmentos">'+
   segmentos+'</span></button>';}
 function vezAtualTesteId(v){
  if(!v)return null;
@@ -3670,26 +3683,16 @@ function comecarTeste(){
  var chaveAviso=state.seq+':'+ui.myId;
  ui.teste.avisosVez[chaveAviso]=true;
  anunciarMinhaVez('teste:'+chaveAviso);}
-function abrirTelasTeste(){
- if(!ui.teste||!ui.view)return;
- var vez=vezAtualTesteId(ui.view);
- var linhas=ui.view.players.map(function(p){
-  return '<button type="button" class="teste-tela-opcao'+
-   (p.id===ui.myId?' atual':'')+'" data-action="teste-tela" data-id="'+
-   esc(p.id)+'" aria-label="Tela de '+esc(p.name)+
-   (p.id===vez?', vez':'')+'">'+
-   '<span class="teste-cor-dot" style="background:'+
-   playerColorInfo(p.color).hex+'"></span>'+
-   '<span class="teste-tela-nome">'+nomeDeHtml(p,true)+'</span>'+
-   '<span class="teste-tela-pinguins">'+
-   pinguinsHtml(p.color,p.penguins,'mini')+'</span>'+
-   (p.id===vez?'<span class="teste-vez-tag">vez</span>':'')+
-   (p.id===ui.myId?'<span class="teste-tela-check">✓</span>':'')+
-   '</button>';}).join('');
- openModal('<h2>Tela de quem?</h2>'+linhas+
-  '<button class="btn-grande cancelar-popup" '+
-  'data-action="fechar-modal">Cancelar</button>',
-  'entrar-popup teste-telas');}
+/* v81: tocar no botãozinho de cores troca direto pro próximo
+   usuário, em ciclo (2 alterna; 3–6 avança um por toque e
+   volta ao início) — sem popup. É o mesmo trocarTelaTeste da
+   escolha antiga, então o replay do que aquela tela não viu,
+   o cancelamento ao trocar no meio e o aviso da vez só no fim
+   seguem exatamente como na v80. */
+function trocarProximaTelaTeste(){
+ if(!ui.teste||!ui.state)return;
+ var id=proximaTelaTeste(ui.state.players,ui.myId);
+ if(id)trocarTelaTeste(id);}
 /* Cena de pinguim em andamento/na fila muda de perspectiva
    junto: "Você..." só na tela de quem salvou/perdeu, nome nas
    outras — sem reiniciar a animação nem a fila/intervalo. */
@@ -5260,7 +5263,7 @@ document.addEventListener('click',function(ev){
  /* v80: durante o replay do teste só trocar de tela (cancela o
     replay), abrir o menu pra sair e fechar janela; o resto
     espera as cenas terminarem */
- if(replayTesteAtivo()&&a!=='teste-telas'&&a!=='teste-tela'&&
+ if(replayTesteAtivo()&&a!=='teste-proxima-tela'&&
     a!=='menu-logo'&&a!=='sair'&&a!=='fechar-modal')return;
  if(el.hasAttribute('data-exige-nome')&&
    !nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName())){
@@ -5314,8 +5317,7 @@ document.addEventListener('click',function(ev){
     renderConfigTeste();}break;
   case 'teste-comecar':comecarTeste();break;
   case 'teste-cancelar-config':abrirPopupEntrar();break;
-  case 'teste-telas':abrirTelasTeste();break;
-  case 'teste-tela':trocarTelaTeste(el.getAttribute('data-id'));break;
+  case 'teste-proxima-tela':trocarProximaTelaTeste();break;
   case 'nova-partida':if(ui.teste)novaPartidaTeste();
    else doAction({type:'newMatch'});break;
  }});

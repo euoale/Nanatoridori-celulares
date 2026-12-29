@@ -1,6 +1,19 @@
 # Nanatoridori celulares
 
-Versão 80 local (sem push).
+Versão 81 local (sem push).
+v81: na sala de teste XXX, tocar no botãozinho de cores no
+topo troca direto pro próximo usuário, em ciclo (com 2
+alterna; com 3–6 avança um por toque e volta ao que
+estava), sem o popup "Tela de quem?" — função, ação, frase
+e CSS do popup removidos. O toque chama o mesmo
+trocarTelaTeste da escolha antiga, então o replay da v80
+(o que aquela tela não viu, na ordem, segredos ocultos,
+interação travada e aviso da vez só no fim; trocar no meio
+cancela e o passo incompleto repete ao voltar) segue
+exatamente igual. Isolamento do teste (local, sem
+rede/MQTT, sem salvar partida, XXX nunca código real,
+"Sala teste"), jogo real, regras e PROTO 2 intactos;
+Como jogar não menciona o teste.
 v80: replay ao trocar de tela na sala de teste XXX — cada
 tela lembra até qual ação já viu e, ao trocar pra ela, as
 ações que aconteceram enquanto ela não estava sendo vista
