@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=74,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=75,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1134,6 +1134,23 @@ function sanitizeState(state){
           noteRemoteSeq(msg.seq);
           if (msg.state && (!peer.state || msg.seq > peer.state.seq)) {
             peer.adoptSnapshot(msg.state);
+          } else if (msg.state && peer.state && peer.joined &&
+              msg.seq === peer.state.seq) {
+            /* v75: mesmo seq, estados diferentes = cada um jogou
+               sem ver o outro (ex.: ação feita com a conexão caída).
+               Desempate determinístico igual nos dois aparelhos: o
+               estado canônico menor vence; quem tem o menor devolve
+               o snapshot pra o outro convergir também. Igual: nada
+               (sem duplicar ação/animação). */
+            var recebido = JSON.stringify(sanitizeState(msg.state));
+            var meu = JSON.stringify(sanitizeState(peer.state));
+            if (recebido < meu) peer.adoptSnapshot(msg.state);
+            else if (recebido > meu && from !== peer.peerId) {
+              emit(from, Object.assign({ type: 'snapshot',
+                playerId: peer.myId, name: peer.name,
+                seq: peer.state.seq,
+                state: sanitizeState(peer.state) }, codigoAtual()));
+            }
           } else if (behind()) {
             peer.requestSync();
           }
@@ -1203,7 +1220,8 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  perdaDois:null,perdaDoisTimer:null,novaRodadaTimer:null,novaRodadaChave:null,
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
  bandoDescarteChave:null,animOponenteFila:[],animOponenteChaves:{},animOponenteOcultando:[],animCartasAtiva:false,compradaAnimChave:null,compradaAnimInicio:0,pinguimFila:[],pinguimAtivo:null,pinguimRetryTimer:null,contornoVezPendente:null,salvaPinguimChaves:{},viewFimSegurada:null,
- videoAberto:false,videoBlobUrl:null,videoCarregando:null};
+ videoAberto:false,videoBlobUrl:null,videoCarregando:null,
+ escondidoEm:0,ficouOffline:false};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
@@ -2183,6 +2201,19 @@ function refreshView(){
      agendarNovaRodadaAutomatica(700);
   if(ui.view&&ui.view.you){var max=ui.view.you.hand.length;
    ui.selecionadas=ui.selecionadas.filter(function(i){return i<max;});}}}
+/* v75: marca nesta aba/sessão que a pessoa ESTAVA numa sala.
+   Recarregar/reabrir a mesma aba (ou o aparelho matar e restaurar
+   a página) retoma a partida salva sozinho no carregamento;
+   sair da sala/voltar ao início/começar outra entrada apaga a
+   marca, então abrir o jogo de propósito segue caindo no início
+   com o botão "Continuar partida salva" (escolha preservada). */
+function marcarSessaoEmPartida(){try{
+ sessionStorage.setItem('nanatoridori-em-partida','1');}catch(e){}}
+function limparSessaoEmPartida(){try{
+ sessionStorage.removeItem('nanatoridori-em-partida');}catch(e){}}
+function sessaoEmPartida(){try{
+ return sessionStorage.getItem('nanatoridori-em-partida')==='1';
+ }catch(e){return false;}}
 function persistGame() {
     if (!ui.peer || !ui.peer.state || !ui.peer.joined || !ui.relay) return;
     try {
@@ -2197,6 +2228,7 @@ function persistGame() {
         name: ui.peer.name,
         seq: ui.peer.seq, ts: Date.now()
       }));
+      marcarSessaoEmPartida();
     } catch (e) { /* armazenamento cheio/indisponível */ }
   }
 function savedGame(){try{var raw=localStorage.getItem('nanatoridori-partida-v1');
@@ -2302,6 +2334,7 @@ function doAction(action) {
       },
       close: function () {
         controller.closedByUs = true;
+        clearTimeout(controller.retryTimer);
         if (controller.client) {
           try { controller.client.end(true); }
           catch (e) { /* já fechado */ }
@@ -2309,8 +2342,50 @@ function doAction(action) {
       }
     };
     var attemptPos = 0;
+    /* v75: ao retornar (tela desbloqueada, aba de volta, internet
+       voltou), não espera o reconnectPeriod nem o timer de nova
+       tentativa: reconecta já. forcar=true também derruba uma
+       conexão que parece viva mas morreu em segundo plano
+       (socket meio-aberto: connected continua true e nada chega);
+       a fila de publicações do MQTT e o seqGuard preservam o que
+       estava pendente, sem duplicar. */
+    controller.kick = function (forcar) {
+      if (controller.closedByUs) return false;
+      if (controller.retryTimer) {
+        clearTimeout(controller.retryTimer);
+        controller.retryTimer = null;
+        attemptPos = 0;
+        attempt();
+        return true;
+      }
+      if (!controller.client) return false;
+      if (controller.everConnected) {
+        if (controller.connected && !forcar) return false;
+        var agora = Date.now();
+        if (agora - (controller.kickAt || 0) < 2000) return false;
+        controller.kickAt = agora;
+        controller.connected = false;
+        setRelayStatus('reconectando');
+        try {
+          if (!controller.client.reconnect) return false;
+          controller.client.reconnect();
+        } catch (e) { return false; }
+        return true;
+      }
+      /* nunca conectou: tentativa em andamento segue; se o tempo
+         dela já passou (timer congelado em segundo plano), força
+         o failover agora em vez de esperar o timer acordar */
+      if (Date.now() - (controller.attemptStartedAt || 0) > 9000 &&
+          controller.forceFailover) {
+        controller.forceFailover();
+        return true;
+      }
+      return false;
+    };
     function attempt() {
       if (controller.closedByUs) return;
+      controller.retryTimer = null;
+      controller.attemptStartedAt = Date.now();
       var idx = order[attemptPos];
       controller.brokerIndex = idx;
       setRelayStatus(controller.hadFailure && onlyPreferred ? 'falhou'
@@ -2335,9 +2410,11 @@ function doAction(action) {
         else {
           controller.hadFailure = true;
           setRelayStatus('falhou');
-          setTimeout(function () { attemptPos = 0; attempt(); }, 6000);
+          controller.retryTimer = setTimeout(function () {
+            attemptPos = 0; attempt(); }, 6000);
         }
       }
+      controller.forceFailover = failover;
       client.on('connect', function () {
         if (controller.closedByUs) return;
         settled = true;
@@ -2641,10 +2718,99 @@ function doAction(action) {
       ui.wakeLock = lock;
     }).catch(function () { /* sem suporte/permissão: segue sem */ });
   }
-  document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState !== 'visible') return;
+  /* v75 — regra permanente de reconexão ao retornar: minimizar,
+     bloquear a tela, trocar de aba, perder a conexão ou voltar
+     do bfcache restabelece tudo sozinho, sem recarregar na mão.
+     Já existia: reconnectPeriod do MQTT, onConnect anunciando
+     presença + pedindo snapshot, snapshot só com seq maior,
+     presença com seq, checkSync no heartbeat e partida salva.
+     Faltava o gatilho do retorno: timers congelam em segundo
+     plano e o socket pode morrer calado (connected=true sem
+     chegar nada), então ao voltar: reconecta já (forçando se
+     ficou escondido/offline), anuncia presença, pede quem está
+     aí e o snapshot oficial (seq maior; empate divergente tem
+     desempate determinístico no makePeer), com retry curto
+     enquanto instável, e redesenha do estado atual. Só mexe em
+     transporte/sync/render idempotente: regras, PROTO, fila
+     única de animações e o intervalo do salvou (v73) intactos —
+     cena de pinguim em andamento NÃO é reiniciada nem encerrada
+     na mão (o timer dela dispara ao voltar e a fila segue na
+     ordem; chaves de animação impedem duplicar), voo segurado
+     atrás do intervalo continua segurado e o aviso da vez só
+     entra quando a fila liberar, como antes. */
+  var ultimoRetornoEm = 0, retornoRetryTimer = null;
+  function agendarRetryRetorno(relay) {
+    clearTimeout(retornoRetryTimer);
+    var tentativas = 0;
+    function passo() {
+      retornoRetryTimer = setTimeout(function () {
+        if (ui.relay !== relay || !ui.peer) return;
+        if (relay.mqtt && relay.mqtt.connected) {
+          ui.peer.announcePresence();
+          ui.peer.requestSync(true);
+        } else if (relay.mqtt && relay.mqtt.kick) {
+          relay.mqtt.kick(false);
+        }
+        if (++tentativas < 3) passo();
+      }, 2500);
+    }
+    passo();
+  }
+  function aoRetornar(motivo, forcarKick) {
+    var agora = Date.now();
+    /* visibility+focus+pageshow disparam juntos no mesmo retorno */
+    if (motivo !== 'online' && agora - ultimoRetornoEm < 800) return;
+    ultimoRetornoEm = agora;
     if (ui.role) requestWakeLock();
-    verificarAtualizacao(false);
+    verificarAtualizacao(false); /* fora de partida; dentro, só avisa */
+    var relay = ui.relay;
+    if (!relay || !ui.peer) return;
+    /* entrando na sala e voltou: o prazo de 20s não pode estourar
+       pelo tempo congelado em segundo plano */
+    if (relay.joining) relay.joining.since = agora;
+    var escondidoMs = ui.escondidoEm ? agora - ui.escondidoEm : 0;
+    ui.escondidoEm = 0;
+    var precisaKick = !!forcarKick || ui.ficouOffline ||
+      escondidoMs > 15000 || !relay.mqtt || !relay.mqtt.connected;
+    ui.ficouOffline = false;
+    var kickou = precisaKick && relay.mqtt && relay.mqtt.kick
+      ? relay.mqtt.kick(!!forcarKick || escondidoMs > 15000) : false;
+    if (!kickou && relay.mqtt && relay.mqtt.connected) {
+      ui.peer.announcePresence();
+      ui.peer.askPresence();
+      ui.peer.requestSync(true); /* estado oficial mais novo */
+    }
+    /* se kickou, o onConnect já anuncia + pede snapshot; o retry
+       cobre snapshot/presença perdidos enquanto instável */
+    agendarRetryRetorno(relay);
+    refreshView();
+    if (ui.view) render();
+    processarFilaPinguins(); /* idempotente: ativo/esperando não duplica */
+    ativarContornoVezPendente();
+    tentarAvisoMinhaVez();
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') {
+      ui.escondidoEm = Date.now();
+      persistGame(); /* estado mais novo guardado antes de congelar */
+      return;
+    }
+    aoRetornar('visivel');
+  });
+  addEventListener('pagehide', function () {
+    ui.escondidoEm = Date.now();
+    persistGame();
+  });
+  addEventListener('pageshow', function (ev) {
+    /* bfcache: socket e timers ficaram congelados — força reconectar */
+    if (ev && ev.persisted) aoRetornar('bfcache', true);
+    else if (ui.role) aoRetornar('pageshow');
+  });
+  addEventListener('focus', function () { aoRetornar('foco'); });
+  addEventListener('online', function () { aoRetornar('online', true); });
+  addEventListener('offline', function () {
+    ui.ficouOffline = true;
+    if (ui.role) setRelayStatus('reconectando');
   });
 
   /* ---------- criar sala / entrar / continuar ---------- */
@@ -2653,6 +2819,7 @@ function doAction(action) {
     var name = saveName();
     if (!name) { avisarFaltaNome(); return; }
     ui.criandoSala = true;
+    limparSessaoEmPartida();
     renderHome();
     ui.pendingInvite = null;
     limparHashConvite();
@@ -2723,6 +2890,7 @@ function doAction(action) {
        entra nesta; a salva só é substituída depois de entrar de fato */
     ui.pendingInvite = null;
     limparHashConvite();
+    limparSessaoEmPartida(); /* entrada nova manda; concluir marca */
     var destino = entryDestination(savedGame(), invite);
     startRelay(invite.secret, invite.brokerIndex, true, name,
         codigoDigitado || null, codigoDigitado ? Date.now() : 0)
@@ -2791,6 +2959,7 @@ function doAction(action) {
     render();
   }
   function falharEntrada(message) {
+    limparSessaoEmPartida();
     stopRelay();
     ui.peer = null; ui.role = null; ui.view = null; ui.myId = null;
     ui.state = null;
@@ -3150,6 +3319,7 @@ function doAction(action) {
   }
 
 function voltarAoInicio(){
+ limparSessaoEmPartida();
  cancelCodeLookup();
  if(ui.buscaCodigo)ui.buscaCodigo.cancelada=true;
  stopRelay();
@@ -4245,6 +4415,10 @@ function openComoJogar(aba){aba=aba||'regras';
    'Menu do jogo',
    ['Toque na <strong>arte do Nanatoridori</strong>, lá em cima.',
     'Abre <strong>Como jogar</strong>, <strong>Ver o vídeo</strong>, a troca da <strong>sua cor</strong> e <strong>Sair da sala</strong>.'])+
+  comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
+   'Saiu e voltou',
+   ['Minimizou, bloqueou a tela, trocou de aba ou caiu a internet? <strong>Volte pra esta tela e continue</strong>: o jogo reconecta sozinho, busca a partida como ela está e mostra suas cartas, pinguins e a vez — sem recarregar a página.',
+    'Se a página recarregar no meio, ela <strong>volta pra partida sozinha</strong>. Só sai de verdade tocando em <strong>Sair da sala</strong> no menu.'])+
   comoPassoHtml('<span class="como-telefone-ex" aria-hidden="true">'+
     '<span class="como-telefone"></span>'+comoSetaHtml('gira')+'</span>',
    'Tela em pé',
@@ -4504,7 +4678,7 @@ document.addEventListener('click',function(ev){
   case 'entrar-codigo':saveName();enterByCode(ui.codigoDigitado);break;
   case 'ler-qr':saveName();openScanner(function(text){acceptInvite(text);},function(){closeModal();render();});break;
   case 'continuar':continuarSalva();break;
-  case 'apagar-salva':apagarPartidaSalva();render();break;
+  case 'apagar-salva':apagarPartidaSalva();limparSessaoEmPartida();render();break;
   case 'aceitar-convite':aceitarConviteTela();break;
   case 'cor-inicio':openColorPicker();break;
   case 'cor-inicial':case 'cor':{var cor=el.getAttribute('data-cor');
@@ -4593,4 +4767,8 @@ setInterval(function(){
  b.classList.remove('pisca');void b.offsetWidth;b.classList.add('pisca');
  setTimeout(function(){b.classList.remove('pisca');},1450);},30000);
 conferirOrientacao();aplicarEscala();render();verificarAtualizacao(true);
+/* v75: recarregou/reabriu a mesma aba no meio da sala (sem convite
+   novo mandando entrar em outra): retoma a partida salva sozinho
+   e o connectRelay pede o snapshot oficial aos pares */
+if(!ui.pendingInvite&&sessaoEmPartida()&&savedGame())continuarSalva();
 })(typeof window!=='undefined'?window:globalThis);

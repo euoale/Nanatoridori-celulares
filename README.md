@@ -1,6 +1,19 @@
 # Nanatoridori celulares
 
-Versão 74 local (sem push).
+Versão 75 local (sem push).
+v75: reconexão automática ao retornar (regra permanente) —
+minimizar, bloquear a tela, trocar de aba, perder a conexão,
+voltar do bfcache ou recarregar/reabrir a mesma aba restabelece
+sozinho: kick de reconexão MQTT já (forçando se ficou escondido
+>15s/offline, socket meio-aberto), presença + quem-está-aí +
+snapshot oficial (seq maior; mesmo seq divergente converge por
+desempate determinístico, sem ping-pong/duplicar), retry curto
+enquanto instável, persistir ao esconder e redesenhar do estado
+atual. Recarregar no meio retoma a partida salva sozinho (marca
+de sessão; sair/voltar/criar/entrar apaga, abrir de propósito
+segue no início; convite novo manda). Fila única de animações e
+intervalo do salvou v73 intactos: cena em andamento não reinicia
+nem encerra na mão. Como mexer ganhou "Saiu e voltou". PROTO 2.
 v74: tela Ler QR Code na paleta do jogo, no padrão das
 outras janelas (convite/placar/Saindo) — janela clara
 verde-limão semitransparente com a tela desfocada atrás,
