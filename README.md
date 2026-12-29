@@ -1,6 +1,22 @@
 # Nanatoridori celulares
 
-Versão 78 local (sem push).
+Versão 80 local (sem push).
+v80: replay ao trocar de tela na sala de teste XXX — cada
+tela lembra até qual ação já viu e, ao trocar pra ela, as
+ações que aconteceram enquanto ela não estava sendo vista
+são reproduzidas na perspectiva dela, na ordem, antes de
+mostrar a vez/interação: voo do bando que entra e do
+superado que sai, recolher/descartar o anterior, bando
+voando pro descarte no todos-passaram e cenas de pinguim
+(salvar/perder um/dois, com o intervalo do salvou), pelos
+mesmos detectores/fila do jogo real. Ação sem voo no jogo
+real (passar/comprar, guardar/descartar a comprada, trocar
+de cor, nova rodada) mostra o estado intermediário dela
+(aguardando decidir, contagem, descarte, mãos novas) numa
+pausa curta. "Sua vez"/borda/som e interação só no fim do
+replay; trocar de tela no meio cancela (passo incompleto
+repete ao voltar) e sair também. Histórico só no teste,
+neste aparelho; jogo real, regras e PROTO 2 intactos.
 v78: sala de teste secreta — digitar XXX em Entrar numa sala
 abre configuração local (2 a 6 jogadores, nomes editáveis,
 cores previstas iguais às da mesa) e Começar teste joga neste

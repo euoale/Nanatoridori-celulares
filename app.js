@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=79,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=80,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -461,6 +461,31 @@ function criarEstadoTeste(nomes,seed,corPrimeiro){
  var inicio=applyAction(s,'teste-1',{type:'start'});
  if(!inicio.ok)throw new Error(inicio.error);
  return s;}
+/* v80: replay da sala de teste — o histórico guarda um retrato
+   do estado a cada ação (só no teste, só neste aparelho) e cada
+   tela lembra até qual seq já viu. Ao trocar pra uma tela, as
+   transições depois do seq visto dela são as ações que
+   aconteceram enquanto ela não estava sendo vista, na ordem. */
+function transicoesReplayTeste(historico,vistoSeq){
+ var fila=[];
+ if(!Array.isArray(historico))return fila;
+ for(var i=1;i<historico.length;i++){
+  var depois=historico[i];
+  if(depois&&typeof depois.seq==='number'&&depois.seq>vistoSeq)
+   fila.push({antes:historico[i-1],depois:depois});}
+ return fila;}
+/* poda o histórico sem tirar o retrato "antes" de quem ainda
+   está atrasado: só sai transição que TODAS as telas já viram */
+function podarHistoricoTeste(historico,visto){
+ if(!Array.isArray(historico)||historico.length<2)return historico;
+ var min=Infinity;
+ Object.keys(visto||{}).forEach(function(id){
+  if(typeof visto[id]==='number')min=Math.min(min,visto[id]);});
+ if(min===Infinity)return historico;
+ var corte=0;
+ while(corte<historico.length-1&&historico[corte+1]&&
+   historico[corte+1].seq<=min)corte++;
+ return historico.slice(corte);}
 function sanitizeState(state){
  var copy=JSON.parse(JSON.stringify(state||{}));
  if(typeof copy.seq!=='number'||isNaN(copy.seq))copy.seq=0;
@@ -1249,6 +1274,8 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  inviteMatchesCode:inviteMatchesCode,chooseCodeCandidates:chooseCodeCandidates,
  ehCodigoTeste:ehCodigoTeste,criarEstadoTeste:criarEstadoTeste,
  coresDosNomesTeste:coresDosNomesTeste,nomesTesteLimpos:nomesTesteLimpos,
+ transicoesReplayTeste:transicoesReplayTeste,
+ podarHistoricoTeste:podarHistoricoTeste,
  sanitizeState:sanitizeState,rand:rand,shuffle:shuffle};
 global.NANATORIDORI=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -1264,7 +1291,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,perdaPendente:null,
  perdaDois:null,perdaDoisTimer:null,novaRodadaTimer:null,novaRodadaChave:null,
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
- bandoDescarteChave:null,animOponenteFila:[],animOponenteChaves:{},animOponenteOcultando:[],animCartasAtiva:false,compradaAnimChave:null,compradaAnimInicio:0,pinguimFila:[],pinguimAtivo:null,pinguimRetryTimer:null,contornoVezPendente:null,salvaPinguimChaves:{},viewFimSegurada:null,
+ bandoDescarteChave:null,animOponenteFila:[],animOponenteChaves:{},animOponenteOcultando:[],animCartasAtiva:false,animCartasGeracao:0,compradaAnimChave:null,compradaAnimInicio:0,pinguimFila:[],pinguimAtivo:null,pinguimRetryTimer:null,contornoVezPendente:null,salvaPinguimChaves:{},viewFimSegurada:null,
  videoAberto:false,videoBlobUrl:null,videoCarregando:null,
  teste:null,testeConfig:null,
  escondidoEm:0,ficouOffline:false};
@@ -1416,6 +1443,11 @@ function intervaloSalvaAtivo(){
  if(item!==ui.pinguimAtivo&&item.info.detectadoEm&&
     agora-item.info.detectadoEm>10000)return false;
  return true;}
+/* v80: replay da sala de teste rodando — enquanto ele mostra
+   o que os outros fizeram, a vez/interação desta tela espera
+   (igual ao intervalo do salvou). Fora do teste, sempre falso. */
+function replayTesteAtivo(){
+ return !!(ui.teste&&ui.teste.replay);}
 function enfileirarPinguim(item){
  if(ui.pinguimFila.some(function(x){return x.chave===item.chave;})||
     (ui.pinguimAtivo&&ui.pinguimAtivo.chave===item.chave))return;
@@ -1556,6 +1588,11 @@ function ocultarParaAnimacao(entrada){
  entrada.ate=Date.now()+15000;
  ui.animOponenteOcultando.push(entrada);}
 function concluirAnimacaoCartas(item,clones){
+ /* v80: voo cancelado ao trocar de tela no teste não conclui
+    depois por cima do replay (timer antigo, geração vencida).
+    No jogo real a geração nunca muda. */
+ if(item&&typeof item.geracao==='number'&&
+    item.geracao!==ui.animCartasGeracao)return;
  clones.forEach(function(c){if(c.parentNode)c.remove();});
  ui.animOponenteOcultando=ui.animOponenteOcultando.filter(
   function(o){return o.chave!==item.chave;});
@@ -1675,6 +1712,7 @@ function executarAnimacoesOponente(){
  if(ui.animCartasAtiva||!ui.animOponenteFila.length)return;
  if(ui.animOponenteFila[0].esperarSalva&&intervaloSalvaAtivo())return;
  var item=ui.animOponenteFila.shift();
+ item.geracao=ui.animCartasGeracao;
  ui.animCartasAtiva=true;
  if(movimentoReduzido()){concluirAnimacaoCartas(item,[]);return;}
  var esc=escalaAtual(),clones=[],alvos=[];
@@ -1820,6 +1858,7 @@ function piscarBordaDaVez(){
  el.classList.remove('brilhando');void el.offsetWidth;
  el.classList.add('brilhando');}
 function tentarAvisoMinhaVez(){
+ if(replayTesteAtivo())return; /* v80: aviso só no fim do replay */
  if(!ui.avisoVezPendenteChave)return;
  if(!ui.role||!ui.view||ui.view.phase!=='playing'||
     vezDaView(ui.view)!==ui.myId){
@@ -1878,7 +1917,8 @@ function ativarContornoVez(vez,chave){
    ui.contornoVez=null;if(ui.view)render();}},duracao+60);}
 function ativarContornoVezPendente(){
  var pend=ui.contornoVezPendente;
- if(!pend||intervaloSalvaAtivo()||animacaoPinguimRodando())return;
+ if(!pend||intervaloSalvaAtivo()||animacaoPinguimRodando()||
+    replayTesteAtivo())return;
  ui.contornoVezPendente=null;
  if(!ui.view||ui.view.phase!=='playing'||
     vezDaView(ui.view)!==pend.playerId)return;
@@ -1892,6 +1932,9 @@ function atrasoContornoVez(){
  return ui.contornoVez?Math.min(ui.contornoVez.duracao,
   Math.max(0,Date.now()-ui.contornoVez.inicio)):0;}
 function agendarNovaRodadaAutomatica(atraso){
+ /* v80: durante o replay do teste a nova rodada não entra no
+    meio das cenas — finalizarReplayTeste agenda ao terminar */
+ if(replayTesteAtivo())return;
  var v=ui.view;
  if(!v||v.phase!=='roundEnd')return;
  var chave=v.round+':'+v.roundLoserId;
@@ -1900,6 +1943,7 @@ function agendarNovaRodadaAutomatica(atraso){
  ui.novaRodadaChave=chave;
  ui.novaRodadaTimer=setTimeout(function(){
   ui.novaRodadaTimer=null;ui.novaRodadaChave=null;
+  if(replayTesteAtivo())return; /* v80: fim do replay reagenda */
   if(!ui.view||ui.view.phase!=='roundEnd')return;
   if(ui.peer&&ui.peer.state&&ui.peer.joined){
    var r=ui.peer.doAction({type:'nextRound'});
@@ -2354,6 +2398,9 @@ function onPeerChange(state, cause) {
    a comprada valem na hora ao soltar as cartas (sem o antigo
    tempo provisório); comprar/passar também continua imediato. */
 function doAction(action) {
+    /* v80: no replay do teste, nenhuma ação entra antes de
+       terminar de mostrar o que os outros fizeram */
+    if (replayTesteAtivo()) return false;
     /* v73: intervalo do salvou (3+ pessoas, rodada seguindo) —
        nenhuma ação da partida entra junto com a animação */
     if (intervaloSalvaAtivo() && action &&
@@ -2867,6 +2914,14 @@ function doAction(action) {
        rede, sem reconectar, sem checar atualização) */
     if (ui.teste) {
       ui.escondidoEm = 0; ui.ficouOffline = false;
+      /* v80: no meio do replay, retornar só redesenha o passo
+         atual — refreshView pularia pro estado final e
+         dispararia os detectores por cima das cenas */
+      if (replayTesteAtivo()) {
+        if (ui.view) render();
+        processarFilaPinguins();
+        return;
+      }
       refreshView();
       if (ui.view) render();
       processarFilaPinguins();
@@ -3560,6 +3615,13 @@ function peerLocalTeste(state){
    if(!result.ok)return result;
    trial.seq=this.state.seq+1;
    this.state=trial;ui.state=trial;
+   /* v80: guarda o retrato pra replay nas outras telas; quem
+      está vendo agora já viu esta ação ao vivo */
+   if(ui.teste){
+    ui.teste.historico.push(cloneJson(trial));
+    ui.teste.visto[ui.myId]=trial.seq;
+    ui.teste.historico=podarHistoricoTeste(
+     ui.teste.historico,ui.teste.visto);}
    onPeerChange(trial,{kind:'action',actor:ui.myId,action:action});
    return result;},
   announceLeave:function(){},announcePresence:function(){},
@@ -3578,7 +3640,8 @@ function comecarTeste(){
  /* guarda as chaves anti-repetição das animações reais e
     devolve na saída: o teste não suprime cena da partida real
     nem é suprimido por ela */
- ui.teste={avisosVez:{},antes:{
+ ui.teste={avisosVez:{},historico:[cloneJson(state)],visto:{},
+  replay:null,antes:{
   salvaPinguimChaves:Object.assign({},ui.salvaPinguimChaves),
   salvaPinguimChave:ui.salvaPinguimChave,
   perdaPinguimChave:ui.perdaPinguimChave,
@@ -3586,6 +3649,10 @@ function comecarTeste(){
   animOponenteChaves:Object.assign({},ui.animOponenteChaves),
   ultimoEventoSeq:ui.ultimoEventoSeq}};
  limparChavesAnimacao();
+ /* v80: nenhuma tela deve nada do início — replay só do que
+    acontecer daqui pra frente enquanto ela não for vista */
+ state.players.forEach(function(p){
+  ui.teste.visto[p.id]=state.seq;});
  ui.testeConfig=null;
  ui.role='teste';ui.relay=null;ui.relayStatus=null;
  ui.state=state;
@@ -3663,6 +3730,114 @@ function atualizarEuPinguins(){
    :'<span style="color:'+
     playerColorInfo(ui.perdaDois.cor,true).texto+'">'+
     esc(ui.perdaDois.nome)+'</span> perdeu<br>os dois pinguins';}}
+/* v80: replay ao trocar de tela — antes, ir pra tela de outro
+   jogador já caía no estado final (na vez dele), sem mostrar a
+   animação do que os outros fizeram enquanto aquela tela não
+   estava sendo vista. Agora cada tela lembra até qual seq viu
+   (ui.teste.visto) e a troca reproduz, na perspectiva dela e
+   na ordem, cada transição não vista: renderiza o "antes",
+   roda os MESMOS detectores do jogo real (voo do bando que
+   entra/superado que sai, recolher/descartar o anterior,
+   bando voando pro descarte no todos-passaram, cenas de
+   pinguim salvar/perder um/dois na fila única, intervalo do
+   salvou v73) e espera a fila drenar antes do próximo passo.
+   Ação sem voo no jogo real (passar/comprar, guardar ou
+   descartar a comprada, trocar de cor, nova rodada) mostra o
+   estado intermediário dela — "Aguardando NOME decidir…",
+   contagem, descarte, cores, mãos novas — por uma pausa
+   curta, sem inventar animação nova. A vez ("Sua vez"/borda/
+   som/contorno) e a interação só chegam no fim do replay.
+   Trocar de tela no meio cancela o replay (passo incompleto
+   não marca como visto e repete ao voltar pra aquela tela) e
+   começa o da tela nova; sair do teste também cancela. */
+function cancelarAnimacoesTeste(){
+ ui.animCartasGeracao++; /* timer de voo antigo não conclui */
+ [ui.pinguimRetryTimer,ui.salvaPinguimTimer,ui.perdaPinguimTimer,
+  ui.perdaDoisTimer,ui.contornoVezTimer].forEach(function(t){
+   if(t)clearTimeout(t);});
+ if(ui.pinguimAtivo&&ui.pinguimAtivo.timer)
+  clearTimeout(ui.pinguimAtivo.timer);
+ ui.pinguimRetryTimer=null;ui.salvaPinguimTimer=null;
+ ui.perdaPinguimTimer=null;ui.perdaDoisTimer=null;
+ ui.pinguimFila=[];ui.pinguimAtivo=null;ui.perdaPendente=null;
+ ui.salvaPinguim=null;ui.perdaPinguim=null;ui.perdaDois=null;
+ ui.animOponenteFila=[];ui.animOponenteOcultando=[];
+ ui.animCartasAtiva=false;
+ Array.prototype.forEach.call(
+  document.querySelectorAll('.bando-voa'),function(el){el.remove();});
+ ['salva-pinguim','perda-pinguim','perde-dois'].forEach(function(idEl){
+  var el=document.getElementById(idEl);
+  if(el){el.classList.remove('rodando');el.innerHTML='';}});
+ var brilho=document.getElementById('brilho-vez');
+ if(brilho)brilho.classList.remove('brilhando');
+ ui.contornoVez=null;ui.contornoVezTimer=null;
+ ui.contornoVezPendente=null;ui.avisoVezPendenteChave=null;}
+function cancelarReplayTeste(){
+ if(!ui.teste||!ui.teste.replay)return;
+ if(ui.teste.replay.timer)clearTimeout(ui.teste.replay.timer);
+ ui.teste.replay=null;
+ cancelarAnimacoesTeste();}
+function anunciarVezAoChegarTeste(id){
+ /* borda/som da vez uma vez por estado nesta tela, esperando
+    a fila de animações como no jogo real; esperando, o
+    contorno da contagem de quem joga acende como no real */
+ var vez=vezAtualTesteId(ui.view);
+ if(!ui.view||ui.view.phase!=='playing'||!vez)return;
+ if(vez===id){
+  var chave=ui.state.seq+':'+id;
+  if(!ui.teste.avisosVez[chave]){
+   ui.teste.avisosVez[chave]=true;
+   anunciarMinhaVez('teste:'+chave);}}
+ else{
+  ativarContornoVez(vez,'teste:'+ui.state.seq+':'+vez);
+  render();}}
+function finalizarReplayTeste(){
+ if(!ui.teste||!ui.teste.replay)return;
+ var id=ui.teste.replay.id;
+ if(ui.teste.replay.timer)clearTimeout(ui.teste.replay.timer);
+ ui.teste.replay=null;
+ ui.view=viewFor(ui.state,id,presenceMap());
+ atualizarEuPinguins();
+ render();
+ if(ui.view.phase==='roundEnd'&&!animacaoPinguimRodando())
+  agendarNovaRodadaAutomatica(700);
+ anunciarVezAoChegarTeste(id);}
+function passoReplayTeste(){
+ if(!ui.teste||!ui.teste.replay)return;
+ var replay=ui.teste.replay;
+ if(replay.id!==ui.myId){cancelarReplayTeste();return;}
+ if(!replay.fila.length){finalizarReplayTeste();return;}
+ var item=replay.fila.shift();
+ var antes=viewFor(item.antes,replay.id,presenceMap());
+ var depois=viewFor(item.depois,replay.id,presenceMap());
+ ui.view=antes;render();
+ /* chaves anti-repetição são por perspectiva aqui: a cena que
+    já rodou ao vivo (ou no replay de outra tela) roda de novo
+    nesta, que ainda não viu */
+ limparChavesAnimacao();
+ detectarBandoDescarte(antes,depois);
+ detectarAnimacoesOponente(antes,depois);
+ detectarSalvaPinguim(antes,depois);
+ detectarPerdaPinguim(antes,depois);
+ ui.view=depois;render();
+ var teveAnimacao=ui.animCartasAtiva||ui.animOponenteFila.length||
+  animacaoPinguimRodando();
+ var minimo=teveAnimacao?0:(movimentoReduzido()?400:650);
+ var inicio=Date.now();
+ var esperar=function(){
+  if(!ui.teste||ui.teste.replay!==replay)return;
+  var animando=ui.animCartasAtiva||ui.animOponenteFila.length||
+   animacaoPinguimRodando();
+  var decorrido=Date.now()-inicio;
+  if((animando&&decorrido<15000)||decorrido<minimo){
+   replay.timer=setTimeout(esperar,100);return;}
+  /* trava de segurança: fila presa não prende a tela no replay */
+  if(animando)cancelarAnimacoesTeste();
+  ui.teste.visto[replay.id]=item.depois.seq;
+  ui.teste.historico=podarHistoricoTeste(
+   ui.teste.historico,ui.teste.visto);
+  replay.timer=setTimeout(passoReplayTeste,180);};
+ replay.timer=setTimeout(esperar,100);}
 function trocarTelaTeste(id){
  if(!ui.teste||!ui.state)return;
  var p=findPlayer(ui.state,id);if(!p)return;
@@ -3673,35 +3848,53 @@ function trocarTelaTeste(id){
  if(ui.avisoVezPendenteChave&&
     ui.avisoVezPendenteChave.indexOf('teste:')===0)
   delete ui.teste.avisosVez[ui.avisoVezPendenteChave.slice(6)];
+ var vistoId=typeof ui.teste.visto[id]==='number'
+  ?ui.teste.visto[id]:ui.state.seq;
+ var fila=transicoesReplayTeste(ui.teste.historico,vistoId);
+ /* animação ao vivo/replay em andamento sai da frente: o
+    replay da tela nova re-mostra o que ela não viu, incluindo
+    a ação cuja cena estava rodando. Sem nada pra reproduzir,
+    a cena de pinguim ao vivo segue e só muda a frase (v78). */
+ if(ui.teste.replay)cancelarReplayTeste();
+ else if(fila.length)cancelarAnimacoesTeste();
  ui.myId=id;
  if(ui.peer)ui.peer.myId=id;
  ui.selecionadas=[];
  ui.quemContagemId=null;ui.quemContagemAte=0;
  if(ui.quemContagemTimer){clearTimeout(ui.quemContagemTimer);
   ui.quemContagemTimer=null;}
+ if(fila.length){
+  ui.teste.replay={id:id,fila:fila,timer:null};
+  passoReplayTeste();
+  return;}
  ui.view=viewFor(ui.state,id,presenceMap());
  atualizarEuPinguins();
  render();
- /* borda/som da vez uma vez por estado nesta tela, esperando
-    a fila de animações como no jogo real */
- var vez=vezAtualTesteId(ui.view);
- if(ui.view.phase==='playing'&&vez===id){
-  var chave=ui.state.seq+':'+id;
-  if(!ui.teste.avisosVez[chave]){
-   ui.teste.avisosVez[chave]=true;
-   anunciarMinhaVez('teste:'+chave);}}}
+ anunciarVezAoChegarTeste(id);}
 function novaPartidaTeste(){
  if(!ui.teste)return;
  if(!doAction({type:'newMatch'}))return;
  limparChavesAnimacao(); /* rodada 1 de novo: cenas novas */
  ui.teste.avisosVez={};
  if(!doAction({type:'start'}))return;
+ /* v80: partida nova, histórico novo — ninguém deve replay
+    da partida anterior nem do lobby relâmpago do newMatch */
+ ui.teste.replay=null;
+ ui.teste.historico=[cloneJson(ui.state)];
+ ui.teste.visto={};
+ ui.state.players.forEach(function(p){
+  ui.teste.visto[p.id]=ui.state.seq;});
  if(ui.view&&vezAtualTesteId(ui.view)===ui.myId){
   var chave=ui.state.seq+':'+ui.myId;
   ui.teste.avisosVez[chave]=true;}}
 function sairDoTeste(){
  if(!ui.teste)return;
  var antes=ui.teste.antes||{};
+ /* v80: sair no meio do replay cancela passo/cenas sem resíduo */
+ if(ui.teste.replay&&ui.teste.replay.timer)
+  clearTimeout(ui.teste.replay.timer);
+ ui.teste.replay=null;
+ ui.animCartasGeracao++;
  [ui.novaRodadaTimer,ui.contornoVezTimer,ui.quemContagemTimer,
   ui.descarteSutilTimer,ui.pinguimRetryTimer,ui.salvaPinguimTimer,
   ui.perdaPinguimTimer,ui.perdaDoisTimer].forEach(function(t){
@@ -4103,7 +4296,7 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
     return (eu.penguins>1?pinguinsHtml(eu.color,eu.penguins-1):'')+
      pinguimGiroHtml(eu.color,'topo-giro'+(eu.penguins>1?' menor':''),atrasoS);}
    return pinguinsHtml(eu?eu.color:null,eu?eu.penguins:0);})()+'</div>'+
-  '<div class="vez-linha">'+(v.phase==='playing'&&!animacaoPinguimRodando()
+  '<div class="vez-linha">'+(v.phase==='playing'&&!animacaoPinguimRodando()&&!replayTesteAtivo()
     ?(minhaVez||pendenteRealMeu?vezLogoHtml(true,null,eu?eu.bird:null)
       :vezLogoHtml(false,atual?atual.name:'?',atual?atual.bird:null))
     :'')+'</div>';
@@ -4144,13 +4337,13 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
    html+=bandoLequeHtml(v.pending.cards,'bando-anterior'+
     (pendenteMeu?'':' de-oponente')+
     (ocultarAnterior?' animando-entrada':''),
-    pendenteMeu?'data-arrastar-anterior="1" title="Arraste pra sua mão"':'',
+    pendenteMeu&&!replayTesteAtivo()?'data-arrastar-anterior="1" title="Arraste pra sua mão"':'',
     geoBandos.anterior,'right:'+geoBandos.direitaAnterior.toFixed(1)+'px');
   html+=bandoLequeHtml(v.active.cards,'bando-atual'+(bandoMeu?' meu':'')+
    (ocultarAtual?' animando-entrada':''),'',
    geoBandos.atual,'left:calc(50% + '+
    geoBandos.deslocamentoAtual.toFixed(1)+'px)')+'</div>';}
- var podeComprar=minhaVez&&!!vReal.active;
+ var podeComprar=minhaVez&&!!vReal.active&&!replayTesteAtivo();
  /* descarte na região superior (v16): arrastar pra descartar é
     pra cima, longe da mão — não confunde com recolher pra mão */
  var chaveSutil=(pendenteMeu&&!v.discard.length)?v.round+':'+
@@ -4177,7 +4370,7 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
     pinguim roda para todos e a próxima rodada começa sozinha
     (agendarNovaRodadaAutomatica). Só o fim de partida mantém
     a tela com Nova partida. */
- if(v.phase==='matchEnd'&&!animacaoPinguimRodando()){
+ if(v.phase==='matchEnd'&&!animacaoPinguimRodando()&&!replayTesteAtivo()){
   var ml=v.players.filter(function(p){return p.id===v.matchLoserId;})[0];
   var vencedorUnico=v.players.length===2?
    v.players.filter(function(p){return p.id!==v.matchLoserId;})[0]:null;
@@ -4201,7 +4394,7 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
    ui.compradaAnimChave=chaveComprada;
    ui.compradaAnimInicio=Date.now();}
   var atrasoComprada=Math.min(650,Date.now()-ui.compradaAnimInicio);
-  html+='<div class="carta-comprada" data-arrastar-comprada="1" '+
+  html+='<div class="carta-comprada" '+(replayTesteAtivo()?'':'data-arrastar-comprada="1" ')+
    'style="animation-delay:-'+atrasoComprada+'ms">'+
    cartaHtml(v.pending.cards[0])+'</div>';}
  html+='<div class="mao">';
@@ -4907,8 +5100,9 @@ function selecionarDeslizando(ancora,alvo){
  ui.selecionadas=sel;pintarSelecaoMao();}
 document.addEventListener('pointerdown',function(ev){
  var v=ui.view;if(!v)return;
- /* v73: no intervalo do salvou não seleciona nem arrasta carta */
- if(intervaloSalvaAtivo()&&ev.target.closest&&
+ /* v73: no intervalo do salvou não seleciona nem arrasta carta;
+    v80: no replay do teste também não */
+ if((intervaloSalvaAtivo()||replayTesteAtivo())&&ev.target.closest&&
     ev.target.closest('[data-arrastar-anterior],[data-arrastar-comprada],.mao .carta[data-i]'))return;
  var ant=ev.target.closest?ev.target.closest('[data-arrastar-anterior]'):null;
  if(ant&&v.pending&&v.pending.kind==='collect'&&v.pending.playerId===ui.myId){
@@ -5063,6 +5257,11 @@ document.addEventListener('click',function(ev){
  var a=el.getAttribute('data-action');
  if(intervaloSalvaAtivo()&&(a==='carta'||a==='comprar'||
     a==='descarte'||a==='quem-contagem'))return;
+ /* v80: durante o replay do teste só trocar de tela (cancela o
+    replay), abrir o menu pra sair e fechar janela; o resto
+    espera as cenas terminarem */
+ if(replayTesteAtivo()&&a!=='teste-telas'&&a!=='teste-tela'&&
+    a!=='menu-logo'&&a!=='sair'&&a!=='fechar-modal')return;
  if(el.hasAttribute('data-exige-nome')&&
    !nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName())){
   avisarFaltaNome();return;}
@@ -5175,7 +5374,7 @@ addEventListener('orientationchange',function(){
 (function(){var m=location.hash.match(/entrar=([A-Za-z0-9\-_]+)/);
  if(m){var inv=decodeInvite(m[1]);if(inv)ui.pendingInvite=inv;}})();
 setInterval(function(){
- if(!minhaVezAgora()||!ui.view.active)return;
+ if(replayTesteAtivo()||!minhaVezAgora()||!ui.view.active)return;
  var b=document.getElementById('baralho-pilha');if(!b)return;
  b.classList.remove('pisca');void b.offsetWidth;b.classList.add('pisca');
  setTimeout(function(){b.classList.remove('pisca');},1450);},30000);
