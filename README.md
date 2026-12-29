@@ -1,6 +1,14 @@
 # Nanatoridori celulares
 
-Versão 73 local (sem push).
+Versão 74 local (sem push).
+v74: tela Ler QR Code na paleta do jogo, no padrão das
+outras janelas (convite/placar/Saindo) — janela clara
+verde-limão semitransparente com a tela desfocada atrás,
+texto azul-marinho, câmera emoldurada com altura limitada
+à área visível (Cancelar cabe sem rolar) e botão em bolha
+verde-menta; câmera indisponível/não liberada na mesma
+janela e Cancelar/Voltar fecham e voltam ao início.
+PROTO 2.
 v73: com 3 ou mais pessoas e a rodada seguindo, a animação
 de salvou o pinguim é um intervalo sozinha — desde a
 detecção (ainda durante o voo da jogada que zerou a mão)

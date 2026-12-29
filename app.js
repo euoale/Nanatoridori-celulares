@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=73,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=74,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -2091,7 +2091,7 @@ function cartaHtml(card,opts){opts=opts||{};
       '<video id="scanner-video" class="scanner" playsinline muted>' +
       '</video>' +
       '<button class="botao secundario" ' +
-      'data-action="scanner-cancelar">Cancelar</button>');
+      'data-action="scanner-cancelar">Cancelar</button>', 'ler-qr');
     var video = document.getElementById('scanner-video');
     var cancelBtn = $modal.querySelector(
       '[data-action="scanner-cancelar"]');
@@ -2102,7 +2102,7 @@ function cartaHtml(card,opts){opts=opts||{};
       openModal('<h2>Câmera indisponível</h2><p class="legenda">Este ' +
         'navegador não liberou a câmera. Entre com o código de 3 ' +
         'letras.</p>' +
-        '<button class="botao" id="scanner-voltar">Voltar</button>');
+        '<button class="botao" id="scanner-voltar">Voltar</button>', 'ler-qr');
       document.getElementById('scanner-voltar')
         .addEventListener('click', onCancel);
       return;
@@ -2134,7 +2134,7 @@ function cartaHtml(card,opts){opts=opts||{};
       openModal('<h2>Câmera não liberada</h2><p class="legenda">Não ' +
         'consegui usar a câmera (permissão negada ou indisponível). ' +
         'Sem problema: entre com o código de 3 letras.</p>' +
-        '<button class="botao" id="scanner-voltar">Voltar</button>');
+        '<button class="botao" id="scanner-voltar">Voltar</button>', 'ler-qr');
       document.getElementById('scanner-voltar')
         .addEventListener('click', onCancel);
     });
@@ -4502,7 +4502,7 @@ document.addEventListener('click',function(ev){
   case 'criar':saveName();criarSala();break;
   case 'abrir-entrar':ui.inicioAberto=ui.inicioAberto==='entrar'?null:'entrar';render();break;
   case 'entrar-codigo':saveName();enterByCode(ui.codigoDigitado);break;
-  case 'ler-qr':saveName();openScanner(function(text){acceptInvite(text);},function(){});break;
+  case 'ler-qr':saveName();openScanner(function(text){acceptInvite(text);},function(){closeModal();render();});break;
   case 'continuar':continuarSalva();break;
   case 'apagar-salva':apagarPartidaSalva();render();break;
   case 'aceitar-convite':aceitarConviteTela();break;
