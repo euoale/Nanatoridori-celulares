@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=72,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=73,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1202,7 +1202,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  perdaPinguim:null,perdaPinguimChave:null,perdaPinguimTimer:null,perdaPendente:null,
  perdaDois:null,perdaDoisTimer:null,novaRodadaTimer:null,novaRodadaChave:null,
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
- bandoDescarteChave:null,animOponenteFila:[],animOponenteChaves:{},animOponenteOcultando:[],animCartasAtiva:false,compradaAnimChave:null,compradaAnimInicio:0,pinguimFila:[],pinguimAtivo:null,salvaPinguimChaves:{},viewFimSegurada:null,
+ bandoDescarteChave:null,animOponenteFila:[],animOponenteChaves:{},animOponenteOcultando:[],animCartasAtiva:false,compradaAnimChave:null,compradaAnimInicio:0,pinguimFila:[],pinguimAtivo:null,pinguimRetryTimer:null,contornoVezPendente:null,salvaPinguimChaves:{},viewFimSegurada:null,
  videoAberto:false,videoBlobUrl:null,videoCarregando:null};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
@@ -1328,13 +1328,43 @@ function mostrarSalvaPinguim(info){
    no espaço acima do bando; a próxima cena só entra quando a
    anterior termina (e depois do voo das cartas, pra não
    sobrepor). A nova rodada agenda no fim da cena de perder
-   um, não na detecção. */
+   um, não na detecção.
+   v73: com 3+ pessoas e a rodada seguindo (alguém zerou a mão
+   e salvou o pinguim, mas ainda há jogo pros demais), a cena
+   do salvou é um intervalo sozinha: desde a detecção — ainda
+   durante o voo da jogada que zerou a mão — ninguém joga,
+   passa, recolhe/descarta nem seleciona/arrasta cartas, voo
+   de ação posterior espera atrás da cena e o aviso da vez só
+   vem depois; terminou a animação, o jogo continua pros
+   demais. Em 2 pessoas (ou quando a rodada acaba) segue a
+   sequência de antes, sem travar nada além do que já travava. */
+function intervaloSalvaAtivo(){
+ if(ui.view&&ui.view.phase==='lobby')return false;
+ var agora=Date.now();
+ var item=(ui.pinguimAtivo&&ui.pinguimAtivo.tipo==='salva'&&
+   ui.pinguimAtivo.info.intervalo)?ui.pinguimAtivo:
+  ui.pinguimFila.filter(function(x){return x.tipo==='salva'&&
+   x.info.intervalo;})[0];
+ if(!item)return false;
+ /* trava de segurança: se a cena ficar presa na fila atrás de
+    um voo que nunca termina, o intervalo libera em 10s em vez
+    de travar a partida (a cena ainda roda quando a fila andar) */
+ if(item!==ui.pinguimAtivo&&item.info.detectadoEm&&
+    agora-item.info.detectadoEm>10000)return false;
+ return true;}
 function enfileirarPinguim(item){
  if(ui.pinguimFila.some(function(x){return x.chave===item.chave;})||
     (ui.pinguimAtivo&&ui.pinguimAtivo.chave===item.chave))return;
  ui.pinguimFila.push(item);processarFilaPinguins();}
 function processarFilaPinguins(){
- if(ui.pinguimAtivo||ui.animCartasAtiva||ui.animOponenteFila.length)return;
+ if(ui.pinguimAtivo)return;
+ /* voo da jogada que causou a cena roda antes dela; voo de
+    ação posterior (esperarSalva) fica atrás do intervalo */
+ if(ui.animCartasAtiva||ui.animOponenteFila.some(function(x){
+     return !x.esperarSalva;})){
+  if(!ui.pinguimRetryTimer)ui.pinguimRetryTimer=setTimeout(
+   function(){ui.pinguimRetryTimer=null;processarFilaPinguins();},1600);
+  return;}
  var item=ui.pinguimFila.shift();if(!item)return;
  ui.pinguimAtivo=item;
  var reduzido=movimentoReduzido(),duracao=reduzido?60:item.duracao;
@@ -1357,7 +1387,8 @@ function processarFilaPinguins(){
    agendarNovaRodadaAutomatica(60);}
   ui.pinguimAtivo=null;ui.perdaPendente=null;
   processarFilaPinguins();
-  if(ui.view)render();tentarAvisoMinhaVez();},duracao+60);
+  if(ui.view)render();ativarContornoVezPendente();
+  tentarAvisoMinhaVez();},duracao+60);
  if(item.tipo==='salva')ui.salvaPinguimTimer=item.timer;
  else if(item.tipo==='perdeDois')ui.perdaDoisTimer=item.timer;
  else ui.perdaPinguimTimer=item.timer;}
@@ -1372,7 +1403,9 @@ function detectarSalvaPinguim(antes,depois){
   ui.salvaPinguimChaves[chave]=true;ui.salvaPinguimChave=chave;
   enfileirarPinguim({tipo:'salva',chave:chave,duracao:3400,
    info:{playerId:p.id,nome:p.name,cor:p.color,
-    eu:p.id===ui.myId,penguins:p.penguins}});});}
+    eu:p.id===ui.myId,penguins:p.penguins,
+    intervalo:depois.players.length>=3&&depois.phase==='playing',
+    detectadoEm:Date.now()}});});}
 function detectarPerdaPinguim(antes,depois){
  if(!antes||!depois)return;
  if(antes.phase!=='playing')return;
@@ -1504,7 +1537,7 @@ function detectarBandoDescarte(antes,depois){
  ocultarParaAnimacao({tipo:'bandoDescarte',chave:chave,
   discardLength:depois.discard.length,
   discardUids:uidsCartas(antes.active.cards)});
- ui.animOponenteFila.push({tipo:'bandoDescarte',chave:chave,
+ ui.animOponenteFila.push({tipo:'bandoDescarte',chave:chave,esperarSalva:intervaloSalvaAtivo(),
   cards:antes.active.cards.slice(),infos:infos});}
 function detectarAnimacoesOponente(antes,depois){
  if(!antes||!depois||!ui.myId||antes.phase!=='playing')return;
@@ -1533,7 +1566,7 @@ function detectarAnimacoesOponente(antes,depois){
   ocultarParaAnimacao({tipo:'jogou',chave:chaveJogou,
    activeUids:uidsCartas(depois.active.cards),
    anteriorUids:uidsCartas(anterior)});
-  ui.animOponenteFila.push({tipo:'jogou',chave:chaveJogou,
+  ui.animOponenteFila.push({tipo:'jogou',chave:chaveJogou,esperarSalva:intervaloSalvaAtivo(),
    anteriorInfos:infosAnterior});
   return;}
  var pendAntes=antes.pending;
@@ -1553,7 +1586,7 @@ function detectarAnimacoesOponente(antes,depois){
   ocultarParaAnimacao({tipo:'descartouAnterior',chave:chaveDesc,
    discardLength:depois.discard.length,
    discardUids:uidsCartas(pendAntes.cards)});
-  ui.animOponenteFila.push({tipo:'descartouAnterior',chave:chaveDesc,
+  ui.animOponenteFila.push({tipo:'descartouAnterior',chave:chaveDesc,esperarSalva:intervaloSalvaAtivo(),
    cards:pendAntes.cards.slice(),infos:infos});return;}
  if(pendAntes&&pendAntes.kind==='collect'&&
     pendAntes.playerId!==ui.myId&&!depois.pending&&
@@ -1572,10 +1605,11 @@ function detectarAnimacoesOponente(antes,depois){
   ui.animOponenteChaves[chaveRec]=true;
   var infosRec=infosCartas('.bando-anterior .carta',6);
   if(infosRec.length!==pendAntes.cards.length)return;
-  ui.animOponenteFila.push({tipo:'recolheuAnterior',chave:chaveRec,
+  ui.animOponenteFila.push({tipo:'recolheuAnterior',chave:chaveRec,esperarSalva:intervaloSalvaAtivo(),
    cards:pendAntes.cards.slice(),infos:infosRec});}}
 function executarAnimacoesOponente(){
  if(ui.animCartasAtiva||!ui.animOponenteFila.length)return;
+ if(ui.animOponenteFila[0].esperarSalva&&intervaloSalvaAtivo())return;
  var item=ui.animOponenteFila.shift();
  ui.animCartasAtiva=true;
  if(movimentoReduzido()){concluirAnimacaoCartas(item,[]);return;}
@@ -1760,6 +1794,16 @@ function detectarContornoVez(antes,depois){
   depois.players.map(function(p){return p.handCount;}).join(',');
  if(ui.contornoVez&&ui.contornoVez.chave===chave)return;
  if(vez===ui.myId)anunciarMinhaVez(chave);
+ /* v73: durante o intervalo do salvou, nem o contorno da
+    contagem acende junto — ele entra quando a cena termina */
+ if(intervaloSalvaAtivo()){
+  ui.contornoVezPendente={playerId:vez,chave:chave};
+  ui.contornoVez=null;
+  if(ui.contornoVezTimer){clearTimeout(ui.contornoVezTimer);
+   ui.contornoVezTimer=null;}
+  return;}
+ ativarContornoVez(vez,chave);}
+function ativarContornoVez(vez,chave){
  var duracao=movimentoReduzido()?900:1600,agora=Date.now();
  ui.contornoVez={playerId:vez,chave:chave,inicio:agora,
   ate:agora+duracao,duracao:duracao};
@@ -1768,8 +1812,17 @@ function detectarContornoVez(antes,depois){
   ui.contornoVezTimer=null;
   if(ui.contornoVez&&ui.contornoVez.chave===chave){
    ui.contornoVez=null;if(ui.view)render();}},duracao+60);}
+function ativarContornoVezPendente(){
+ var pend=ui.contornoVezPendente;
+ if(!pend||intervaloSalvaAtivo()||animacaoPinguimRodando())return;
+ ui.contornoVezPendente=null;
+ if(!ui.view||ui.view.phase!=='playing'||
+    vezDaView(ui.view)!==pend.playerId)return;
+ ativarContornoVez(pend.playerId,pend.chave);
+ if(ui.view)render();}
 function contornoVezAtivo(playerId){
- return !!(ui.contornoVez&&ui.contornoVez.playerId===playerId&&
+ return !intervaloSalvaAtivo()&&!!(ui.contornoVez&&
+  ui.contornoVez.playerId===playerId&&
   ui.contornoVez.ate>Date.now());}
 function atrasoContornoVez(){
  return ui.contornoVez?Math.min(ui.contornoVez.duracao,
@@ -2106,9 +2159,11 @@ function refreshView(){
   ui.view=viewFor(ui.state,ui.myId,presenceMap());
   detectarBandoDescarte(viewAnterior,ui.view);
   detectarAnimacoesOponente(viewAnterior,ui.view);
-  detectarContornoVez(viewAnterior,ui.view);
+  /* salva antes do contorno: o intervalo v73 já vale quando o
+     aviso da próxima vez é detectado, e ele espera a cena */
   detectarSalvaPinguim(viewAnterior,ui.view);
   detectarPerdaPinguim(viewAnterior,ui.view);
+  detectarContornoVez(viewAnterior,ui.view);
   /* v59: se outra pessoa tocar Nova partida enquanto ESTE
      aparelho ainda está nas animações dos pinguins, o estado já
      vira lobby, mas a tela do código da sala não surge junto:
@@ -2170,6 +2225,12 @@ function onPeerChange(state, cause) {
    a comprada valem na hora ao soltar as cartas (sem o antigo
    tempo provisório); comprar/passar também continua imediato. */
 function doAction(action) {
+    /* v73: intervalo do salvou (3+ pessoas, rodada seguindo) —
+       nenhuma ação da partida entra junto com a animação */
+    if (intervaloSalvaAtivo() && action &&
+        (action.type === 'play' || action.type === 'pass' ||
+         action.type === 'insert' ||
+         action.type === 'discardPending')) return false;
     if (!ui.peer || !ui.peer.state || !ui.peer.joined) {
       toast('Ainda sincronizando com a sala…');
       return false;
@@ -4178,7 +4239,7 @@ function openComoJogar(aba){aba=aba||'regras';
    'Seus pinguins',
    ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
     'Quando alguém perde um pinguim, a animação aparece acima do bando para todo mundo e a <strong>próxima rodada começa sozinha</strong> logo depois, sem botão. Se for você, o pinguim da direita do topo some aos poucos; se for outra pessoa, só o pinguim da direita do seu topo gira uma vez.',
-    'Quando alguém zera a mão e salva o pinguim, um pinguim só gira uma vez no espaço acima do bando, para todo mundo ver; a mesa continua normalmente. Durante qualquer animação de pinguim, “Sua vez”/“Vez de nome” fica escondido e só aparece quando ela termina.',
+    'Quando alguém zera a mão e salva o pinguim, um pinguim só gira uma vez no espaço acima do bando, para todo mundo ver. Com 3 ou mais pessoas e a rodada seguindo, essa animação é um intervalo sozinha: ninguém joga nem mexe nas cartas durante ela, e o jogo só continua para os demais quando ela termina. Durante qualquer animação de pinguim, “Sua vez”/“Vez de nome” fica escondido e só aparece quando ela termina.',
     'Se alguém perder os dois pinguins, a partida acaba: o último pinguim some soltando peninhas e os pinguins dos demais entram pulando com confetes — todos os outros vencem juntos (em 2, aparece o nome de quem venceu). A janela de <strong>Nova partida</strong> e a tela do <strong>código da sala</strong> só aparecem depois que as animações dos pinguins terminam.'])+
   comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
    'Menu do jogo',
@@ -4269,6 +4330,9 @@ function selecionarDeslizando(ancora,alvo){
  ui.selecionadas=sel;pintarSelecaoMao();}
 document.addEventListener('pointerdown',function(ev){
  var v=ui.view;if(!v)return;
+ /* v73: no intervalo do salvou não seleciona nem arrasta carta */
+ if(intervaloSalvaAtivo()&&ev.target.closest&&
+    ev.target.closest('[data-arrastar-anterior],[data-arrastar-comprada],.mao .carta[data-i]'))return;
  var ant=ev.target.closest?ev.target.closest('[data-arrastar-anterior]'):null;
  if(ant&&v.pending&&v.pending.kind==='collect'&&v.pending.playerId===ui.myId){
   ev.preventDefault();
@@ -4420,6 +4484,8 @@ document.addEventListener('click',function(ev){
  if(Date.now()<suprimirCliqueAte)return;
  var el=ev.target.closest('[data-action]');if(!el)return;
  var a=el.getAttribute('data-action');
+ if(intervaloSalvaAtivo()&&(a==='carta'||a==='comprar'||
+    a==='descarte'||a==='quem-contagem'))return;
  if(el.hasAttribute('data-exige-nome')&&
    !nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName())){
   avisarFaltaNome();return;}

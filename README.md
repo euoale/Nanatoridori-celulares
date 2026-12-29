@@ -1,6 +1,15 @@
 # Nanatoridori celulares
 
-Versão 72 local (sem push).
+Versão 73 local (sem push).
+v73: com 3 ou mais pessoas e a rodada seguindo, a animação
+de salvou o pinguim é um intervalo sozinha — desde a
+detecção (ainda durante o voo da jogada que zerou a mão)
+ninguém joga, passa, recolhe/descarta nem seleciona/arrasta
+cartas, voo de ação posterior espera atrás da cena e o
+aviso da vez (contorno, borda, som e “Sua vez”) só vem
+depois; terminou a animação, o jogo continua pros demais.
+Em 2 pessoas ou com a rodada acabando, sequência de antes.
+Como mexer atualizado. PROTO 2.
 v72: teclado Android não finge paisagem, igual ao Pipoca
 v75 — aviso de virar pela orientação real do aparelho; sem
 ela, digitando/teclado aberto nunca conta como deitado.
