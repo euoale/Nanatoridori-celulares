@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=77,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=78,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -429,6 +429,38 @@ function viewFor(s,playerId,presence){
   players:s.players.map(function(p){return{id:p.id,name:p.name,color:p.color,bird:p.bird,
    penguins:p.penguins,out:p.out,handCount:p.hand.length,
    connected:presence[p.id]!==false};})};}
+/* v78: estado da sala de teste secreta — mesmo motor e mesmas
+   regras da sala real (2 a 6, 8 cartas cada, sem duelo/pontos),
+   criado e jogado só neste aparelho: sem MQTT, sem convite e
+   sem partida salva. Nomes vazios viram "Jogador N"; cores e
+   aves saem pelas mesmas escolhas da entrada real (cor do
+   primeiro nome/cor escolhida, padrão do nome, primeira livre;
+   ave sorteada sem repetir). */
+function nomesTesteLimpos(nomes){
+ var lista=Array.isArray(nomes)?nomes:[];
+ var qtd=Math.max(2,Math.min(MAX_JOGADORES,lista.length||2));
+ var limpos=[];
+ for(var i=0;i<qtd;i++){
+  var nome=String(lista[i]==null?'':lista[i]).trim().slice(0,30);
+  limpos.push(nome||('Jogador '+(i+1)));}
+ return limpos;}
+function coresDosNomesTeste(nomes,corPrimeiro){
+ var limpos=nomesTesteLimpos(nomes),falso={players:[]},cores=[];
+ limpos.forEach(function(nome,i){
+  var cor=pickPlayerColor(falso,nome,i===0?corPrimeiro:null);
+  cores.push(cor);
+  falso.players.push({id:'teste-'+(i+1),name:nome,color:cor});});
+ return cores;}
+function criarEstadoTeste(nomes,seed,corPrimeiro){
+ var limpos=nomesTesteLimpos(nomes);
+ var s=createGame(limpos[0],seed,'teste-1',corPrimeiro);
+ for(var i=1;i<limpos.length;i++){
+  var r=applyAction(s,'teste-'+(i+1),{type:'addPlayer',
+   player:{id:'teste-'+(i+1),name:limpos[i]}});
+  if(!r.ok)throw new Error(r.error);}
+ var inicio=applyAction(s,'teste-1',{type:'start'});
+ if(!inicio.ok)throw new Error(inicio.error);
+ return s;}
 function sanitizeState(state){
  var copy=JSON.parse(JSON.stringify(state||{}));
  if(typeof copy.seq!=='number'||isNaN(copy.seq))copy.seq=0;
@@ -556,11 +588,21 @@ function sanitizeState(state){
     }
     return clean;
   }
+  /* v78: XXX é a sala de teste secreta (só neste aparelho, sem
+     rede) — nunca é gerado nem adotado como código de sala real */
+  var CODIGO_TESTE = 'XXX';
+  function ehCodigoTeste(texto) {
+    return normalizeRoomCode(texto) === CODIGO_TESTE;
+  }
   function randomRoomCode() {
-    var bytes = randomBytes(3), code = '';
-    for (var i = 0; i < 3; i++) {
-      code += ROOM_CODE_CHARS[bytes[i] % ROOM_CODE_CHARS.length];
-    }
+    var code;
+    do {
+      var bytes = randomBytes(3);
+      code = '';
+      for (var i = 0; i < 3; i++) {
+        code += ROOM_CODE_CHARS[bytes[i] % ROOM_CODE_CHARS.length];
+      }
+    } while (code === CODIGO_TESTE);
     return code;
   }
   function sha256Bytes(parts) {
@@ -906,7 +948,8 @@ function sanitizeState(state){
   /* O convite encontrado pelo código tem que ser mesmo daquele código. */
   function inviteMatchesCode(code, found) {
     var normalized = normalizeRoomCode(code);
-    if (!normalized || !found || typeof found !== 'object') {
+    if (!normalized || ehCodigoTeste(normalized) ||
+        !found || typeof found !== 'object') {
       return Promise.resolve(false);
     }
     return Promise.resolve(normalizeRoomCode(found.code) === normalized &&
@@ -1204,6 +1247,8 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  direcaoDescarte:direcaoDescarte,
  makePeer:makePeer,planJoin:planJoin,entryDestination:entryDestination,
  inviteMatchesCode:inviteMatchesCode,chooseCodeCandidates:chooseCodeCandidates,
+ ehCodigoTeste:ehCodigoTeste,criarEstadoTeste:criarEstadoTeste,
+ coresDosNomesTeste:coresDosNomesTeste,nomesTesteLimpos:nomesTesteLimpos,
  sanitizeState:sanitizeState,rand:rand,shuffle:shuffle};
 global.NANATORIDORI=api;
 if(typeof module!=='undefined'&&module.exports)module.exports=api;
@@ -1221,6 +1266,7 @@ var ui={role:null,myId:null,view:null,state:null,peer:null,relay:null,relayStatu
  salvaPinguim:null,salvaPinguimChave:null,salvaPinguimTimer:null,
  bandoDescarteChave:null,animOponenteFila:[],animOponenteChaves:{},animOponenteOcultando:[],animCartasAtiva:false,compradaAnimChave:null,compradaAnimInicio:0,pinguimFila:[],pinguimAtivo:null,pinguimRetryTimer:null,contornoVezPendente:null,salvaPinguimChaves:{},viewFimSegurada:null,
  videoAberto:false,videoBlobUrl:null,videoCarregando:null,
+ teste:null,testeConfig:null,
  escondidoEm:0,ficouOffline:false};
 try{var cg=corMigrada(localStorage.getItem('nanatoridori-cor'));
  if(cg){ui.corInicial=cg;ui.corInicialManual=true;}}catch(e){}
@@ -1884,6 +1930,7 @@ var atualizacaoAvisada=0;
 function emPartidaRolando(){
  return !!(ui.role&&ui.view&&ui.view.phase!=='lobby');}
 function verificarAtualizacao(forcar){
+ if(ui.teste)return; /* v78: teste sem rede, nem checagem */
  var agora=Date.now();
  if(!forcar&&agora-atualizacaoUltimaChecagem<60000)return;
  if(typeof fetch!=='function')return;
@@ -1991,11 +2038,15 @@ function cartaHtml(card,opts){opts=opts||{};
     var btn = document.querySelector('[data-action="entrar-com-codigo"]');
     if (!btn) return;
     /* Entrar só habilita com o código completo (e nome preenchido);
-       cinza continua tocável pra pulsar o campo (prévia v76) */
-    var ok = nomePreenchido() && codigoCompleto(ui.codigoDigitado);
+       cinza continua tocável pra pulsar o campo (prévia v76).
+       v78: o código de teste abre a configuração dele, com os
+       nomes editáveis lá dentro — não depende do nome da inicial */
+    var teste = ehCodigoTeste(ui.codigoDigitado);
+    var ok = codigoCompleto(ui.codigoDigitado) &&
+      (nomePreenchido() || teste);
     btn.disabled = false;
     btn.classList.toggle('cinza', !ok);
-    btn.classList.toggle('cinza-sem-nome', !nomePreenchido());
+    btn.classList.toggle('cinza-sem-nome', !nomePreenchido() && !teste);
     if (ok) btn.removeAttribute('aria-disabled');
     else btn.setAttribute('aria-disabled', 'true');
   }
@@ -2199,6 +2250,11 @@ function cartaHtml(card,opts){opts=opts||{};
 
 function presenceMap() {
     var map = {};
+    /* v78: no teste todo mundo está neste aparelho */
+    if (ui.teste && ui.state) {
+      ui.state.players.forEach(function (p) { map[p.id] = true; });
+      return map;
+    }
     if (ui.myId) map[ui.myId] = true;
     if (ui.peer) {
       var now = Date.now();
@@ -2254,6 +2310,8 @@ function sessaoEmPartida(){try{
  return sessionStorage.getItem('nanatoridori-em-partida')==='1';
  }catch(e){return false;}}
 function persistGame() {
+    /* v78: teste nunca salva nem contamina a partida salva real */
+    if (ui.teste) return;
     if (!ui.peer || !ui.peer.state || !ui.peer.joined || !ui.relay) return;
     try {
       localStorage.setItem('nanatoridori-partida-v1', JSON.stringify({
@@ -2575,7 +2633,8 @@ function doAction(action) {
      presente — o código não morre com a sala viva. */
   function publishRoomCode(relay) {
     if (!relay || !relay.mqtt || !relay.mqtt.connected ||
-        !relay.roomCode || !relay.codeTopic || !relay.codePronto) return;
+        !relay.roomCode || ehCodigoTeste(relay.roomCode) ||
+        !relay.codeTopic || !relay.codePronto) return;
     if (!ui.peer || !ui.peer.joined) return;
     var brokerIndex = relay.brokerIndex;
     var code = relay.roomCode, topic = relay.codeTopic;
@@ -2628,7 +2687,7 @@ function doAction(action) {
   function aplicarCodigoSala(code, ts, origem) {
     var relay = ui.relay;
     code = normalizeRoomCode(code);
-    if (!relay || !code) return false;
+    if (!relay || !code || ehCodigoTeste(code)) return false;
     ts = ts || 0;
     if (relay.roomCode === code) {
       if (ts > relay.roomCodeTs) relay.roomCodeTs = ts;
@@ -2732,7 +2791,10 @@ function doAction(action) {
       roomCodeTs) {
     stopRelay();
     var relay = newRelay(secret, brokerIndex, onlyBroker);
-    relay.roomCode = normalizeRoomCode(roomCode);
+    /* v78: partida salva antiga com o código de teste fica sem
+       código (a ↻ gera um de verdade); XXX não é sala real */
+    relay.roomCode = ehCodigoTeste(roomCode)
+      ? null : normalizeRoomCode(roomCode);
     relay.roomCodeTs = roomCodeTs || 0;
     ui.relay = relay;
     setRelayStatus('conectando');
@@ -2801,6 +2863,17 @@ function doAction(action) {
     if (motivo !== 'online' && agora - ultimoRetornoEm < 800) return;
     ultimoRetornoEm = agora;
     if (ui.role) requestWakeLock();
+    /* v78: no teste, retornar só restaura a tela local (sem
+       rede, sem reconectar, sem checar atualização) */
+    if (ui.teste) {
+      ui.escondidoEm = 0; ui.ficouOffline = false;
+      refreshView();
+      if (ui.view) render();
+      processarFilaPinguins();
+      ativarContornoVezPendente();
+      tentarAvisoMinhaVez();
+      return;
+    }
     verificarAtualizacao(false); /* fora de partida; dentro, só avisa */
     var relay = ui.relay;
     if (!relay || !ui.peer) return;
@@ -2848,6 +2921,7 @@ function doAction(action) {
   addEventListener('focus', function () { aoRetornar('foco'); });
   addEventListener('online', function () { aoRetornar('online', true); });
   addEventListener('offline', function () {
+    if (ui.teste) return; /* v78: teste não usa rede */
     ui.ficouOffline = true;
     if (ui.role) setRelayStatus('reconectando');
   });
@@ -3113,6 +3187,7 @@ function doAction(action) {
     if (ui.qrAberto) showQr(inviteQrText());
   }
   function openInviteModal(manter) {
+    if (ui.teste) return; /* v78: teste sem convite/código/QR */
     /* v59: código da sala não aparece durante as animações dos
        pinguins do fim da partida (nem pelo botão Convite). */
     if (animacaoPinguimRodando() &&
@@ -3257,6 +3332,10 @@ function doAction(action) {
     refreshInvite();
   }
   function enterByCode(rawCode) {
+    var code = normalizeRoomCode(rawCode);
+    /* v78: XXX abre a configuração do teste aqui mesmo, antes
+       de qualquer busca na rede e sem gravar nome/configuração */
+    if (ehCodigoTeste(code)) { abrirConfigTeste(); return; }
     if (!nomePreenchido()) {
       if ($modal.classList.contains('aberto')) {
         toast('Preencha seu nome para entrar');
@@ -3265,7 +3344,6 @@ function doAction(action) {
       }
       return;
     }
-    var code = normalizeRoomCode(rawCode);
     if (!code) {
       toast('O código tem 3 letras. Confira e tente de novo.');
       return;
@@ -3358,6 +3436,7 @@ function doAction(action) {
   }
 
 function voltarAoInicio(){
+ if(ui.teste){sairDoTeste();return;} /* v78: sem tocar no real */
  limparSessaoEmPartida();
  cancelCodeLookup();
  if(ui.buscaCodigo)ui.buscaCodigo.cancelada=true;
@@ -3370,6 +3449,9 @@ function voltarAoInicio(){
  limparHashConvite();closeModal();renderHome();
  verificarAtualizacao(true);}
 function sairDaSala() {
+    /* v78: sair do teste não anuncia, não apaga partida salva
+       nem limpa código/sessão reais — só volta à inicial */
+    if (ui.teste) { sairDoTeste(); return; }
        var relay = ui.relay;
     var view = ui.view;
     var outrosPresentes = view && view.players.some(function (p) {
@@ -3389,6 +3471,283 @@ function sairDaSala() {
       toast('Você saiu da sala. Os outros continuam jogando.');
     }, relay && relay.mqtt && relay.mqtt.connected ? 600 : 50);
   }
+/* ---------- v78: sala de teste secreta (XXX) ----------
+   Só aparece digitando XXX em Entrar numa sala: nenhum botão
+   novo na inicial nem na mesa real. Configura 2 a 6 jogadores
+   com nomes editáveis e joga neste aparelho com o motor real,
+   trocando de tela pelo botãozinho repartido nas cores no
+   topo da mesa. Sem MQTT/rede, sem convite/QR, sem salvar
+   partida e sem tocar na partida salva/configurações reais:
+   ui.relay fica null, persistGame/verificarAtualizacao têm
+   guarda do teste e sair volta à inicial sem resíduo. */
+function botaoCoresTesteHtml(){
+ if(!ui.teste||!ui.view)return '';
+ var segmentos=ui.view.players.map(function(p){
+  return '<span class="'+(p.id===ui.myId?'atual':'')+
+   '" style="background:'+playerColorInfo(p.color).hex+'"></span>';
+ }).join('');
+ return '<button type="button" class="teste-cores-btn" '+
+  'data-action="teste-telas" aria-label="Trocar de tela" '+
+  'aria-haspopup="dialog"><span class="teste-cores-segmentos">'+
+  segmentos+'</span></button>';}
+function vezAtualTesteId(v){
+ if(!v)return null;
+ if(v.phase==='playing')return vezDaView(v);
+ if(v.phase==='roundEnd')return v.roundLoserId;
+ return null;}
+function abrirConfigTeste(){
+ if(ui.role||ui.relay||ui.teste)return;
+ if(!ui.testeConfig){
+  var nomes=[myName()||'Jogador 1'];
+  for(var i=2;i<=MAX_JOGADORES;i++)nomes.push('Jogador '+i);
+  ui.testeConfig={quantidade:2,nomes:nomes};}
+ renderConfigTeste();}
+function renderConfigTeste(){
+ var cfg=ui.testeConfig;if(!cfg)return;
+ var cores=coresDosNomesTeste(cfg.nomes.slice(0,cfg.quantidade),
+  corParaEntrar());
+ var qtds='';
+ for(var q=2;q<=MAX_JOGADORES;q++)qtds+='<button type="button" class="'+
+  (q===cfg.quantidade?'on':'')+'" data-action="teste-qtd" data-qtd="'+
+  q+'" aria-pressed="'+(q===cfg.quantidade?'true':'false')+'">'+q+
+  '</button>';
+ var linhas='';
+ for(var i=0;i<cfg.quantidade;i++)linhas+='<div class="teste-nome-linha">'+
+  '<span class="teste-cor-dot" id="teste-cor-'+i+'" style="background:'+
+  playerColorInfo(cores[i]).hex+'"></span>'+
+  '<input data-teste-nome="'+i+'" maxlength="30" autocomplete="off" '+
+  'value="'+esc(cfg.nomes[i]||'')+'" placeholder="Jogador '+(i+1)+
+  '" aria-label="Nome do jogador '+(i+1)+'"></div>';
+ openModal('<h2>Teste</h2>'+
+  '<div class="teste-qtd" role="group" aria-label="Jogadores">'+
+  qtds+'</div>'+linhas+
+  '<button class="btn-grande entrar" data-action="teste-comecar">'+
+  'Começar teste</button>'+
+  '<button class="btn-grande cancelar-popup" '+
+  'data-action="teste-cancelar-config">Cancelar</button>',
+  'entrar-popup teste-config');
+ ligarConfigTeste();}
+function lerNomesConfigTeste(){
+ var cfg=ui.testeConfig;if(!cfg)return;
+ Array.prototype.forEach.call(
+  document.querySelectorAll('[data-teste-nome]'),function(campo){
+   cfg.nomes[+campo.getAttribute('data-teste-nome')]=campo.value;});}
+function ligarConfigTeste(){
+ Array.prototype.forEach.call(
+  document.querySelectorAll('[data-teste-nome]'),function(campo){
+   campo.addEventListener('input',function(){
+    lerNomesConfigTeste();
+    var cfg=ui.testeConfig;
+    var cores=coresDosNomesTeste(cfg.nomes.slice(0,cfg.quantidade),
+     corParaEntrar());
+    cores.forEach(function(cor,i){
+     var dot=document.getElementById('teste-cor-'+i);
+     if(dot)dot.style.background=playerColorInfo(cor).hex;});});});}
+function limparChavesAnimacao(){
+ ui.salvaPinguimChaves={};ui.salvaPinguimChave=null;
+ ui.perdaPinguimChave=null;ui.bandoDescarteChave=null;
+ ui.animOponenteChaves={};}
+/* "Par" local do teste: mesma forma do makePeer que a interface
+   usa (state/joined/doAction com cópia validada + onPeerChange,
+   pra animações/contorno/nova rodada automática seguirem o
+   caminho real), mas sem transmitir nada pra ninguém. */
+function peerLocalTeste(state){
+ return {state:state,joined:true,presence:{},myId:ui.myId,name:'',
+  seq:function(){return this.state?this.state.seq:-1;},
+  doAction:function(action){
+   var trial=cloneJson(this.state);
+   var result=applyAction(trial,ui.myId,action);
+   if(!result.ok)return result;
+   trial.seq=this.state.seq+1;
+   this.state=trial;ui.state=trial;
+   onPeerChange(trial,{kind:'action',actor:ui.myId,action:action});
+   return result;},
+  announceLeave:function(){},announcePresence:function(){},
+  askPresence:function(){},requestSync:function(){return false;},
+  checkSync:function(){return false;}};}
+function comecarTeste(){
+ if(ui.role||ui.relay||ui.teste||!ui.testeConfig)return;
+ lerNomesConfigTeste();
+ var cfg=ui.testeConfig;
+ var seedBytes=randomBytes(16),seed=[];
+ for(var si=0;si<4;si++)seed.push((seedBytes[si*4]*16777216+
+  seedBytes[si*4+1]*65536+seedBytes[si*4+2]*256+
+  seedBytes[si*4+3])>>>0);
+ var state=criarEstadoTeste(cfg.nomes.slice(0,cfg.quantidade),seed,
+  corParaEntrar());
+ /* guarda as chaves anti-repetição das animações reais e
+    devolve na saída: o teste não suprime cena da partida real
+    nem é suprimido por ela */
+ ui.teste={avisosVez:{},antes:{
+  salvaPinguimChaves:Object.assign({},ui.salvaPinguimChaves),
+  salvaPinguimChave:ui.salvaPinguimChave,
+  perdaPinguimChave:ui.perdaPinguimChave,
+  bandoDescarteChave:ui.bandoDescarteChave,
+  animOponenteChaves:Object.assign({},ui.animOponenteChaves),
+  ultimoEventoSeq:ui.ultimoEventoSeq}};
+ limparChavesAnimacao();
+ ui.testeConfig=null;
+ ui.role='teste';ui.relay=null;ui.relayStatus=null;
+ ui.state=state;
+ /* abre já na tela de quem começa, pra jogar na hora; o
+    botãozinho de cores troca pras outras telas */
+ ui.myId=currentPlayer(state).id;
+ ui.peer=peerLocalTeste(state);
+ ui.view=viewFor(state,ui.myId,presenceMap());
+ ui.selecionadas=[];ui.codigoDigitado='';
+ ui.quemContagemId=null;ui.quemContagemAte=0;
+ ui.contornoVez=null;ui.contornoVezPendente=null;
+ ui.avisoVezPendenteChave=null;ui.viewFimSegurada=null;
+ ui.compradaAnimChave=null;ui.qrAberto=false;ui.conviteAberto=false;
+ closeModal();esconderToast();requestWakeLock();render();
+ var chaveAviso=state.seq+':'+ui.myId;
+ ui.teste.avisosVez[chaveAviso]=true;
+ anunciarMinhaVez('teste:'+chaveAviso);}
+function abrirTelasTeste(){
+ if(!ui.teste||!ui.view)return;
+ var vez=vezAtualTesteId(ui.view);
+ var linhas=ui.view.players.map(function(p){
+  return '<button type="button" class="teste-tela-opcao'+
+   (p.id===ui.myId?' atual':'')+'" data-action="teste-tela" data-id="'+
+   esc(p.id)+'" aria-label="Tela de '+esc(p.name)+
+   (p.id===vez?', vez':'')+'">'+
+   '<span class="teste-cor-dot" style="background:'+
+   playerColorInfo(p.color).hex+'"></span>'+
+   '<span class="teste-tela-nome">'+nomeDeHtml(p,true)+'</span>'+
+   '<span class="teste-tela-pinguins">'+
+   pinguinsHtml(p.color,p.penguins,'mini')+'</span>'+
+   (p.id===vez?'<span class="teste-vez-tag">vez</span>':'')+
+   (p.id===ui.myId?'<span class="teste-tela-check">✓</span>':'')+
+   '</button>';}).join('');
+ openModal('<h2>Tela de quem?</h2>'+linhas+
+  '<button class="btn-grande cancelar-popup" '+
+  'data-action="fechar-modal">Cancelar</button>',
+  'entrar-popup teste-telas');}
+/* Cena de pinguim em andamento/na fila muda de perspectiva
+   junto: "Você..." só na tela de quem salvou/perdeu, nome nas
+   outras — sem reiniciar a animação nem a fila/intervalo. */
+function ajustarFrasePinguim(idEl,info,fraseEu,fraseOutro,classeNome){
+ var el=document.getElementById(idEl);
+ if(!el||!info||!el.classList.contains('rodando'))return;
+ var frase=el.querySelector('.salva-frase,.perda-frase');
+ if(!frase)return;
+ frase.textContent=info.eu?fraseEu:fraseOutro;
+ var nome=el.querySelector('.'+classeNome);
+ if(info.eu){if(nome)nome.remove();return;}
+ if(!nome){nome=document.createElement('div');
+  nome.className=classeNome;el.insertBefore(nome,frase);}
+ nome.textContent=info.nome;
+ nome.style.color=playerColorInfo(info.cor,true).texto;}
+function atualizarEuPinguins(){
+ var infos=[];
+ [ui.salvaPinguim,ui.perdaPinguim,ui.perdaDois].forEach(function(info){
+  if(info)infos.push(info);});
+ if(ui.pinguimAtivo)infos.push(ui.pinguimAtivo.info);
+ ui.pinguimFila.forEach(function(item){infos.push(item.info);});
+ infos.forEach(function(info){
+  var dono=info.playerId||info.loserId;
+  if(dono)info.eu=dono===ui.myId;});
+ ajustarFrasePinguim('salva-pinguim',ui.salvaPinguim,
+  'Você salvou seu pinguim!','salvou o pinguim!','salva-nome');
+ if(ui.perdaPinguim)ajustarFrasePinguim('perda-pinguim',
+  ui.perdaPinguim,
+  'Você perdeu '+(ui.perdaPinguim.depois===0
+   ?'o último pinguim':'um pinguim'),
+  'perdeu '+(ui.perdaPinguim.depois===0
+   ?'o último pinguim':'um pinguim'),'perda-nome');
+ var elDois=document.getElementById('perde-dois');
+ if(elDois&&ui.perdaDois&&elDois.classList.contains('rodando')){
+  var txt=elDois.querySelector('.dois-txt1');
+  if(txt)txt.innerHTML=ui.perdaDois.eu
+   ?'Você perdeu<br>os dois pinguins'
+   :'<span style="color:'+
+    playerColorInfo(ui.perdaDois.cor,true).texto+'">'+
+    esc(ui.perdaDois.nome)+'</span> perdeu<br>os dois pinguins';}}
+function trocarTelaTeste(id){
+ if(!ui.teste||!ui.state)return;
+ var p=findPlayer(ui.state,id);if(!p)return;
+ closeModal();
+ if(id===ui.myId){render();return;}
+ /* aviso da vez ainda esperando animação: se sair da tela de
+    quem joga, ele pode avisar de novo ao voltar pra ela */
+ if(ui.avisoVezPendenteChave&&
+    ui.avisoVezPendenteChave.indexOf('teste:')===0)
+  delete ui.teste.avisosVez[ui.avisoVezPendenteChave.slice(6)];
+ ui.myId=id;
+ if(ui.peer)ui.peer.myId=id;
+ ui.selecionadas=[];
+ ui.quemContagemId=null;ui.quemContagemAte=0;
+ if(ui.quemContagemTimer){clearTimeout(ui.quemContagemTimer);
+  ui.quemContagemTimer=null;}
+ ui.view=viewFor(ui.state,id,presenceMap());
+ atualizarEuPinguins();
+ render();
+ /* borda/som da vez uma vez por estado nesta tela, esperando
+    a fila de animações como no jogo real */
+ var vez=vezAtualTesteId(ui.view);
+ if(ui.view.phase==='playing'&&vez===id){
+  var chave=ui.state.seq+':'+id;
+  if(!ui.teste.avisosVez[chave]){
+   ui.teste.avisosVez[chave]=true;
+   anunciarMinhaVez('teste:'+chave);}}}
+function novaPartidaTeste(){
+ if(!ui.teste)return;
+ if(!doAction({type:'newMatch'}))return;
+ limparChavesAnimacao(); /* rodada 1 de novo: cenas novas */
+ ui.teste.avisosVez={};
+ if(!doAction({type:'start'}))return;
+ if(ui.view&&vezAtualTesteId(ui.view)===ui.myId){
+  var chave=ui.state.seq+':'+ui.myId;
+  ui.teste.avisosVez[chave]=true;}}
+function sairDoTeste(){
+ if(!ui.teste)return;
+ var antes=ui.teste.antes||{};
+ [ui.novaRodadaTimer,ui.contornoVezTimer,ui.quemContagemTimer,
+  ui.descarteSutilTimer,ui.pinguimRetryTimer,ui.salvaPinguimTimer,
+  ui.perdaPinguimTimer,ui.perdaDoisTimer].forEach(function(t){
+   if(t)clearTimeout(t);});
+ (ui.anteriorLembreteTimers||[]).forEach(clearTimeout);
+ if(ui.pinguimAtivo&&ui.pinguimAtivo.timer)
+  clearTimeout(ui.pinguimAtivo.timer);
+ ui.novaRodadaTimer=null;ui.novaRodadaChave=null;
+ ui.contornoVez=null;ui.contornoVezTimer=null;
+ ui.contornoVezPendente=null;ui.avisoVezPendenteChave=null;
+ ui.quemContagemId=null;ui.quemContagemAte=0;ui.quemContagemTimer=null;
+ ui.descarteSutilChave=null;ui.descarteSutilTimer=null;
+ ui.descarteSutilMostrou=false;ui.anteriorLembreteChave=null;
+ ui.anteriorLembreteTimers=[];
+ ui.pinguimFila=[];ui.pinguimAtivo=null;ui.pinguimRetryTimer=null;
+ ui.salvaPinguim=null;ui.perdaPinguim=null;ui.perdaDois=null;
+ ui.salvaPinguimTimer=null;ui.perdaPinguimTimer=null;
+ ui.perdaDoisTimer=null;ui.perdaPendente=null;
+ ui.animOponenteFila=[];ui.animOponenteOcultando=[];
+ ui.animCartasAtiva=false;
+ Array.prototype.forEach.call(
+  document.querySelectorAll('.bando-voa'),function(el){el.remove();});
+ ['salva-pinguim','perda-pinguim','perde-dois'].forEach(function(id){
+  var el=document.getElementById(id);
+  if(el){el.classList.remove('rodando');el.innerHTML='';}});
+ var brilho=document.getElementById('brilho-vez');
+ if(brilho)brilho.classList.remove('brilhando');
+ fecharDescarte(true);
+ /* devolve as chaves das animações reais de antes do teste */
+ ui.salvaPinguimChaves=antes.salvaPinguimChaves||{};
+ ui.salvaPinguimChave=antes.salvaPinguimChave||null;
+ ui.perdaPinguimChave=antes.perdaPinguimChave||null;
+ ui.bandoDescarteChave=antes.bandoDescarteChave||null;
+ ui.animOponenteChaves=antes.animOponenteChaves||{};
+ ui.ultimoEventoSeq=typeof antes.ultimoEventoSeq==='number'
+  ?antes.ultimoEventoSeq:-1;
+ ui.teste=null;ui.testeConfig=null;
+ ui.role=null;ui.view=null;ui.state=null;ui.peer=null;
+ ui.relay=null;ui.relayStatus=null;ui.myId=null;
+ ui.selecionadas=[];ui.codigoDigitado='';
+ ui.qrAberto=false;ui.conviteAberto=false;ui.viewFimSegurada=null;
+ ui.compradaAnimChave=null;
+ if(ui.wakeLock&&ui.wakeLock.release){
+  try{ui.wakeLock.release();}catch(e){/* ok */}
+  ui.wakeLock=null;}
+ closeModal();esconderToast();renderHome();}
 /* menu superior estilo Pipoca (v20): faixa em degradê animado na
    paleta do verso oficial (lima/verde/teal/azul), arte do
    Alexandre no lugar do nome — flexível, encolhe antes dos
@@ -3402,8 +3761,8 @@ function headerHtml(extra,rodada){var v=ui.view;
  '<button class="titulo-arte" data-action="menu-logo" '+
  'aria-label="Menu do jogo" aria-haspopup="dialog">'+
  arteHtml('arte-menu')+'</button>'+
- '<span class="topo-botoes">'+(extra||'')+
- (v&&!(animacaoPinguimRodando()&&
+ '<span class="topo-botoes">'+botaoCoresTesteHtml()+(extra||'')+
+ (v&&!ui.teste&&!(animacaoPinguimRodando()&&
    (ui.viewFimSegurada||v.phase==='matchEnd'))
   ?'<button class="btn-pequeno" data-action="convite">Convite</button>':'')+
  '</span><span id="status-bolinha" class="status-bolinha oculta"></span>'+
@@ -3516,13 +3875,15 @@ function aceitarConviteTela(){if(!nomePreenchido(ui.nomeDigitado!=null?ui.nomeDi
 function renderLobby(){var v=ui.view;if(!v)return renderHome();
  var pode=v.players.length>=2&&v.players.every(function(p){return p.connected;});
  $app.innerHTML='<main class="tela">'+headerHtml()+
- '<section class="lobby"><p class="codigo-rotulo">Código da sala</p>'+
- '<div class="codigo-grande">'+esc(ui.relay&&ui.relay.roomCode||'···')+
- '<button class="btn-pequeno" data-action="novo-codigo" aria-label="Gerar outro código">↻</button></div>'+
+ '<section class="lobby">'+(ui.teste?''
+  :'<p class="codigo-rotulo">Código da sala</p>'+
+   '<div class="codigo-grande">'+esc(ui.relay&&ui.relay.roomCode||'···')+
+   '<button class="btn-pequeno" data-action="novo-codigo" aria-label="Gerar outro código">↻</button></div>')+
  '<h2>Quem já entrou: '+v.players.length+' de 6</h2><ul class="jogadores">'+
  v.players.map(function(p){return '<li>'+colorDotHtml(p,v)+nomeDeHtml(p)+
   (p.id===ui.myId?' (você)':'')+(p.connected?'':' · desconectado')+'</li>';}).join('')+'</ul>'+
- '<button class="btn-grande qr" data-action="mostrar-qr">Mostrar QR Code do convite</button>'+
+ (ui.teste?''
+  :'<button class="btn-grande qr" data-action="mostrar-qr">Mostrar QR Code do convite</button>')+
  '<button class="btn-grande criar'+(pode?'':' cinza')+'" data-action="comecar"'+
  (pode?'':' disabled')+'>Começar'+
  '<small>'+(v.players.length<2?'Precisa de 2 a 6 jogadores'
@@ -4748,7 +5109,16 @@ document.addEventListener('click',function(ev){
   case 'fechar-descarte':fecharDescarte();break;
   case 'carta':tocarCarta(+el.getAttribute('data-i'));break;
   case 'comprar':if(doAction({type:'pass'}))ui.selecionadas=[];break;
-  case 'nova-partida':doAction({type:'newMatch'});break;
+  case 'teste-qtd':lerNomesConfigTeste();
+   if(ui.testeConfig){ui.testeConfig.quantidade=
+    Math.max(2,Math.min(6,+el.getAttribute('data-qtd')||2));
+    renderConfigTeste();}break;
+  case 'teste-comecar':comecarTeste();break;
+  case 'teste-cancelar-config':abrirPopupEntrar();break;
+  case 'teste-telas':abrirTelasTeste();break;
+  case 'teste-tela':trocarTelaTeste(el.getAttribute('data-id'));break;
+  case 'nova-partida':if(ui.teste)novaPartidaTeste();
+   else doAction({type:'newMatch'});break;
  }});
 $modal.addEventListener('click',function(ev){if(ev.target===$modal)closeModal();});
 /* v36: celular, iPad e tablet só em retrato. Em paisagem o

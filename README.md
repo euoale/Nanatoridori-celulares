@@ -1,6 +1,25 @@
 # Nanatoridori celulares
 
-Versão 77 local (sem push).
+Versão 78 local (sem push).
+v78: sala de teste secreta — digitar XXX em Entrar numa sala
+abre configuração local (2 a 6 jogadores, nomes editáveis,
+cores previstas iguais às da mesa) e Começar teste joga neste
+aparelho com o motor/regras reais (8 cartas cada, gestos,
+animações, intervalo do pinguim salvo), abrindo na tela de
+quem começa. Na mesa do teste, botãozinho no topo repartido
+nas cores dos usuários (tela atual com anel branco) abre popup
+pra trocar de tela, marcando de quem é a vez (tag "vez") e a
+tela atual (✓); nome/mão/pinguins/vez/perspectiva e frase das
+cenas de pinguim mudam junto, borda/som da vez uma vez por
+estado na tela de quem joga. Isolado: sem MQTT/rede (nem
+checagem de atualização), sem convite/QR, sem salvar partida
+nem tocar na partida salva/nome/cor/sessão reais; XXX nunca é
+gerado/adotado/publicado como código real (salva antiga com
+XXX fica sem código até a ↻ gerar outro). Nova partida
+recomeça direto, sem lobby/código. Sair volta à inicial sem
+resíduo e devolve as chaves anti-repetição das animações
+reais. Nenhum botão novo na inicial/mesa real e nada no Como
+jogar. PROTO 2.
 v77: popup Entrar numa sala alinhado no topo (não mais
 centrado), respiro fixo de 18px + safe-area, pro teclado
 não cobrir código/botões e o popup não pular ao abrir/

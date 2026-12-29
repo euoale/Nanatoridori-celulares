@@ -1051,3 +1051,56 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
 @keyframes pulso-campo{50%{box-shadow:0 0 0 5px rgba(242,194,48,.55),0 0 22px rgba(242,194,48,.8)}}
 @media(prefers-reduced-motion:reduce){.modal.entrar-popup .modal-caixa,
  .nome-linha input.pulsa,#codigo.pulsa{animation:none}}
+
+/* v78: sala de teste secreta (XXX) — botãozinho no topo da mesa
+   repartido nas cores dos usuários (segmento da tela atual com
+   anel branco), configuração e troca de tela nos popups da
+   paleta do Entrar (topo alinhado, teclado não cobre). Só
+   aparece dentro do teste; mesa/inicial reais intactas. */
+.menu-superior .teste-cores-btn{flex:none;width:calc(46px*var(--esc));
+ height:calc(28px*var(--esc));padding:calc(3px*var(--esc));
+ border-radius:99px;border:1px solid rgba(255,255,255,.44);
+ background:rgba(255,255,255,.28);cursor:pointer}
+.menu-superior .teste-cores-btn:active{background:rgba(255,255,255,.55)}
+.teste-cores-segmentos{display:flex;height:100%;border-radius:99px;
+ overflow:hidden}
+.teste-cores-segmentos span{flex:1 1 0;min-width:0}
+.teste-cores-segmentos span.atual{box-shadow:inset 0 0 0 2px #fff}
+.modal.teste-config .teste-qtd{display:flex;gap:calc(6px*var(--esc-home));
+ margin:0 0 calc(14px*var(--esc-home))}
+.modal.teste-config .teste-qtd button{flex:1;padding:calc(9px*var(--esc-home)) 0;
+ border-radius:99px;border:2px solid rgba(255,255,255,.67);
+ background:linear-gradient(180deg,#ffffff,#dce8d8);color:#173a4d;
+ font-size:calc(17px*var(--esc-home));font-weight:800;cursor:pointer}
+.modal.teste-config .teste-qtd button.on{
+ background:linear-gradient(180deg,#bfe6da,#76b49e)}
+.teste-nome-linha{display:flex;align-items:center;
+ gap:calc(10px*var(--esc-home));margin:calc(8px*var(--esc-home)) 0}
+.teste-cor-dot{flex:none;width:calc(22px*var(--esc-home));
+ height:calc(22px*var(--esc-home));border-radius:50%;
+ border:2px solid rgba(255,255,255,.85);
+ box-shadow:0 2px 5px rgba(23,58,77,.3)}
+.teste-nome-linha input{flex:1;min-width:0;box-sizing:border-box;
+ font-size:calc(17px*var(--esc-home));font-weight:700;color:#173a4d;
+ padding:calc(10px*var(--esc-home)) calc(12px*var(--esc-home));
+ border-radius:14px;border:2px solid #76b49e;
+ background:rgba(255,255,255,.8)}
+.teste-nome-linha input:focus{border-color:#2f8f6e;background:#fff;
+ outline:none}
+.modal.teste-telas .teste-tela-opcao{display:flex;align-items:center;
+ gap:calc(10px*var(--esc-home));width:100%;box-sizing:border-box;
+ margin:calc(8px*var(--esc-home)) 0;
+ padding:calc(10px*var(--esc-home)) calc(12px*var(--esc-home));
+ border-radius:99px;border:2px solid rgba(255,255,255,.67);
+ background:linear-gradient(180deg,#ffffff,#dce8d8);color:#173a4d;
+ font-size:calc(17px*var(--esc-home));font-weight:800;text-align:left;
+ cursor:pointer}
+.modal.teste-telas .teste-tela-opcao.atual{border-color:#2f8f6e;
+ background:linear-gradient(180deg,#bfe6da,#76b49e)}
+.teste-tela-nome{flex:1;min-width:0;overflow:hidden;
+ text-overflow:ellipsis;white-space:nowrap}
+.teste-tela-pinguins{flex:none;display:flex;align-items:flex-end}
+.teste-vez-tag{flex:none;background:#f2c230;color:#173a4d;
+ border-radius:99px;padding:2px calc(9px*var(--esc-home));
+ font-size:calc(13px*var(--esc-home));font-weight:900}
+.teste-tela-check{flex:none;font-weight:900}
