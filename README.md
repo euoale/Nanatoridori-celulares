@@ -1,6 +1,17 @@
 # Nanatoridori celulares
 
-Versão 75 local (sem push).
+Versão 76 local (sem push).
+v76: Entrar numa sala em popup na frente (prévia
+preview-entrar-popup-interativo aprovada) — janela clara
+verde-limão semitransparente com o fundo apagado/borrado,
+código de 3 letras grande, Entrar rosa (cinza tocável até
+completar; incompleto pulsa o campo), Ler QR Code
+verde-menta e Cancelar claro; não expande mais na inicial.
+Cancelar câmera/busca/resultados e Tentar de novo reabrem o
+popup com o código guardado; mesmo modal único, sem empilhar
+véus. Sem nome segue cinza + frase + brilho, agora com pulso
+dourado no campo do nome. Como mexer ganhou o passo.
+PROTO 2.
 v75: reconexão automática ao retornar (regra permanente) —
 minimizar, bloquear a tela, trocar de aba, perder a conexão,
 voltar do bfcache ou recarregar/reabrir a mesma aba restabelece

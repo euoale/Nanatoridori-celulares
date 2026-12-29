@@ -53,7 +53,6 @@ button{font:inherit;cursor:pointer;touch-action:manipulation;user-select:none;-w
 
 
 
-.entrar-caixa{background:#083039;border-radius:18px;padding:12px;margin-top:-4px}
 .aviso-nome{color:#ffd23e;font-weight:700;margin:calc(6px*var(--esc-home)) 0}.aviso-nome.oculta{visibility:hidden}
 .aviso-nome.brilha{visibility:visible;animation:brilha .8s}
 @keyframes brilha{50%{text-shadow:0 0 18px #ffd23e;transform:scale(1.06)}}
@@ -335,7 +334,6 @@ html:has(.lobby),body:has(.lobby){background:radial-gradient(120% 70% at 50% 0%,
 .arvore .btn-grande.cinza,.arvore .btn-grande.cinza-sem-nome{filter:none;opacity:1;
  background:linear-gradient(#b9beb4,#979e94);color:#f4f6ee}
 .arvore .btn-texto{color:#2c5a63}
-.arvore .entrar-caixa{background:rgba(255,255,255,.55);border:2px solid rgba(255,255,255,.4)}
 .arvore .aviso-nome{color:#8a5a00}
 .arvore .icones-inicio button{color:#173a4d}
 .arvore .icone{border-color:#c65d8c;color:#c65d8c;background:rgba(255,255,255,.53)}
@@ -897,17 +895,9 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
  #perde-dois.rodando .dois-txt2,#perde-dois.rodando .dois-confete,
  .linha-pinguins .pinguim-cor.topo-some-dois,.topo-pula-wrap{animation-duration:.01s}}
 
-/* v33: inicial expandida (código+QR, com ou sem partida salva)
-   compacta um pouco e a arte encolhe primeiro, pra caber sem
-   rolar em iPhone/iPad; com o teclado aberto compacta mais
+/* v33/v76: com o teclado aberto a inicial compacta mais
    (arte menor, atalhos/rodapé/apagar somem) sem cortar o campo
    focado nem os botões — igual ao Pipoca. */
-.inicial.expandida .arte-inicio{max-height:calc(var(--altura-visivel,100dvh)*.16)}
-.inicial.expandida .nome-rotulo{margin-top:calc(8px*var(--esc-home))}
-.inicial.expandida .nome-linha input,.inicial.expandida #codigo{padding:calc(11px*var(--esc-home))}
-.inicial.expandida .btn-grande{margin:calc(6px*var(--esc-home)) 0;padding:calc(11px*var(--esc-home))}
-.inicial.expandida .entrar-caixa{padding:calc(9px*var(--esc-home))}
-.inicial.expandida .icone{width:calc(42px*var(--esc-home));height:calc(42px*var(--esc-home))}
 body.teclado-aberto .inicial .sub,body.teclado-aberto .inicial .icones-inicio,
 body.teclado-aberto .inicial footer,body.teclado-aberto .inicial .btn-texto{display:none}
 body.teclado-aberto .inicial .logo-area{margin:2px 0 0}
@@ -915,7 +905,6 @@ body.teclado-aberto .inicial .arte-inicio{max-height:calc(54px*var(--esc-home))}
 body.teclado-aberto .inicial .nome-rotulo{margin:calc(6px*var(--esc-home)) 2px 4px}
 body.teclado-aberto .inicial .nome-linha input,body.teclado-aberto .inicial #codigo{padding:calc(10px*var(--esc-home))}
 body.teclado-aberto .inicial .btn-grande{margin:calc(5px*var(--esc-home)) 0;padding:calc(10px*var(--esc-home))}
-body.teclado-aberto .inicial .entrar-caixa{padding:calc(8px*var(--esc-home))}
 body.teclado-aberto .inicial .aviso-nome{margin:3px 0}
 
 /* v35: nova rodada automática (prévia aprovada) — quem não
@@ -1008,3 +997,46 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
 .contagem.vez-brilha{border-color:#ffd23e;animation:contagem-vez-brilho 1.6s ease-in-out 1}
 @keyframes contagem-vez-brilho{0%,48%,100%{box-shadow:0 0 0 0 rgba(242,194,48,0)}22%,72%{box-shadow:0 0 0 calc(3px*var(--esc)) rgba(242,194,48,.95),0 0 calc(22px*var(--esc)) rgba(242,194,48,.75)}}
 @media(prefers-reduced-motion:reduce){.brilho-vez.brilhando{animation:contorno-vez-suave .9s ease-in-out 1}.contagem.vez-brilha{animation:none;box-shadow:0 0 0 calc(3px*var(--esc)) rgba(242,194,48,.8)}@keyframes contorno-vez-suave{0%{opacity:0;box-shadow:inset 0 0 0 0 rgba(242,194,48,0)}40%{opacity:.55;box-shadow:inset 0 0 0 calc(5px*var(--esc)) rgba(242,194,48,.8)}100%{opacity:0;box-shadow:inset 0 0 0 0 rgba(242,194,48,0)}}}
+
+/* v76: popup Entrar numa sala (prévia
+   preview-entrar-popup-interativo aprovada) — janela clara da
+   copa semitransparente na frente, fundo apagado/borrado, no
+   padrão convite/placar/Saindo/Ler QR; código grande no meio,
+   Entrar rosa, Ler QR verde-menta, Cancelar claro. Centrado
+   na área visível pra o teclado não cobrir. */
+.modal.entrar-popup{background:rgba(23,58,77,.28);
+ -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+ align-items:center}
+.modal.entrar-popup .modal-caixa{max-width:min(92vw,calc(380px*var(--esc-home)));
+ max-height:calc(var(--altura-visivel,100dvh)*0.92);
+ background:linear-gradient(180deg,rgba(238,244,194,.92),rgba(207,232,172,.88) 55%,rgba(169,214,164,.85));
+ color:#173a4d;border:1px solid rgba(255,255,255,.72);
+ border-radius:calc(26px*var(--esc-home));
+ padding:calc(24px*var(--esc-home)) calc(20px*var(--esc-home)) calc(18px*var(--esc-home));
+ -webkit-backdrop-filter:blur(8px) saturate(1.15);
+ backdrop-filter:blur(8px) saturate(1.15);
+ box-shadow:0 24px 60px rgba(23,58,77,.45);
+ animation:entrar-popup-sobe .22s ease-out}
+@keyframes entrar-popup-sobe{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.modal.entrar-popup h2{margin:0 0 calc(14px*var(--esc-home));
+ font-size:calc(29px*var(--esc-home));line-height:1.12;text-align:center}
+.modal.entrar-popup #codigo{display:block;width:100%;box-sizing:border-box;
+ text-align:center;font-size:calc(30px*var(--esc-home));font-weight:900;
+ letter-spacing:calc(10px*var(--esc-home));text-transform:uppercase;
+ padding:calc(12px*var(--esc-home));border-radius:14px;
+ border:2px solid #76b49e;background:rgba(255,255,255,.8);color:#173a4d}
+.modal.entrar-popup #codigo:focus{border-color:#2f8f6e;background:#fff;outline:none}
+.modal.entrar-popup .btn-grande{width:100%;margin:calc(10px*var(--esc-home)) 0;
+ padding:calc(15px*var(--esc-home));border-radius:99px;
+ border:2px solid rgba(255,255,255,.67);color:#173a4d;
+ box-shadow:inset 0 10px 16px rgba(255,255,255,.4),inset 0 -8px 14px rgba(23,58,77,.2),0 4px 10px rgba(23,58,77,.2)}
+.modal.entrar-popup .btn-grande.entrar{background:linear-gradient(180deg,#ffd3e2,#f49ac1)}
+.modal.entrar-popup .btn-grande.qr{background:linear-gradient(180deg,#bfe6da,#76b49e)}
+.modal.entrar-popup .btn-grande.cancelar-popup{background:linear-gradient(180deg,#ffffff,#dce8d8)}
+.modal.entrar-popup .btn-grande.cinza,.modal.entrar-popup .btn-grande.cinza-sem-nome{
+ background:linear-gradient(#c9cdc2,#a8aea0);color:#f4f6ee;border-color:#8a9182}
+.nome-linha input.pulsa,#codigo.pulsa{border-color:#d9a400;
+ animation:pulso-campo .55s ease-in-out 2}
+@keyframes pulso-campo{50%{box-shadow:0 0 0 5px rgba(242,194,48,.55),0 0 22px rgba(242,194,48,.8)}}
+@media(prefers-reduced-motion:reduce){.modal.entrar-popup .modal-caixa,
+ .nome-linha input.pulsa,#codigo.pulsa{animation:none}}

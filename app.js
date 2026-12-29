@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=75,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=76,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -1953,7 +1953,12 @@ function cartaHtml(card,opts){opts=opts||{};
       aviso.classList.add('brilha');
     }
     var campo = document.getElementById('nome');
-    if (campo) campo.focus();
+    if (campo) {
+      campo.classList.remove('pulsa');
+      void campo.offsetWidth;
+      campo.classList.add('pulsa');
+      campo.focus();
+    }
   }
   function attrsExigeNome() {
     return nomePreenchido() ? '' : ' aria-disabled="true" data-exige-nome';
@@ -1985,10 +1990,43 @@ function cartaHtml(card,opts){opts=opts||{};
   function atualizarBotaoEntrarCodigo() {
     var btn = document.querySelector('[data-action="entrar-com-codigo"]');
     if (!btn) return;
-    /* Entrar só habilita com o código completo (e nome preenchido) */
-    btn.disabled = !(nomePreenchido() &&
-      codigoCompleto(ui.codigoDigitado));
+    /* Entrar só habilita com o código completo (e nome preenchido);
+       cinza continua tocável pra pulsar o campo (prévia v76) */
+    var ok = nomePreenchido() && codigoCompleto(ui.codigoDigitado);
+    btn.disabled = false;
+    btn.classList.toggle('cinza', !ok);
     btn.classList.toggle('cinza-sem-nome', !nomePreenchido());
+    if (ok) btn.removeAttribute('aria-disabled');
+    else btn.setAttribute('aria-disabled', 'true');
+  }
+  /* v76: Entrar numa sala abre popup na frente (prévia
+     preview-entrar-popup-interativo aprovada), fundo apagado/
+     borrado; não expande mais na inicial. Mesmo modal único:
+     popup, câmera, busca e resultados se substituem, sem
+     empilhar véus; cancelar volta ao popup com o código. */
+  function pulsarCodigo() {
+    var codigo = document.getElementById('codigo');
+    if (!codigo) return;
+    codigo.classList.remove('pulsa');
+    void codigo.offsetWidth;
+    codigo.classList.add('pulsa');
+    codigo.focus();
+  }
+  function abrirPopupEntrar() {
+    openModal('<h2>Entrar numa sala</h2>' +
+      '<input id="codigo" maxlength="3" autocapitalize="characters" ' +
+      'autocomplete="off" placeholder="ABC" aria-label="Código de 3 letras" ' +
+      'value="' + esc(ui.codigoDigitado) + '">' +
+      '<button class="btn-grande entrar" id="btn-entrar-codigo" ' +
+      'data-action="entrar-com-codigo">Entrar</button>' +
+      '<button class="btn-grande qr" data-action="ler-qr">Ler QR Code</button>' +
+      '<button class="btn-grande cancelar-popup" ' +
+      'data-action="cancelar-popup-entrar">Cancelar</button>',
+      'entrar-popup');
+    ligarCampoCodigo();
+    atualizarBotaoEntrarCodigo();
+    var codigo = document.getElementById('codigo');
+    if (codigo) codigo.focus();
   }
   /* cor que vale ao criar/entrar: a escolhida manualmente, senão o
      padrão do nome, senão azul */
@@ -3424,7 +3462,7 @@ function nomeCampoHtml(){var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName()
 function renderHome(){
  if(ui.pendingInvite)return renderInviteLanding();
  var saved=savedGame(),nomeOk=nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName());
- var html='<main class="tela inicial arvore'+(ui.inicioAberto==='entrar'?' expandida':'')+'">'+arvoreSvgHtml()+
+ var html='<main class="tela inicial arvore">'+arvoreSvgHtml()+
   '<div class="inicial-conteudo"><div class="logo-area">'+arteHtml('arte-inicio')+
   '<p class="sub">Reúna seu bando!</p></div>'+nomeCampoHtml();
  if(saved){var ps=saved.state.players.map(function(p){return p.name;}).join(', ');
@@ -3437,13 +3475,8 @@ function renderHome(){
   (ui.criandoSala?' disabled':'')+'>'+
   (ui.criandoSala?'Criando a sala…':'Criar uma sala')+'</button>'+
   '</div>';
- var aberto=ui.inicioAberto==='entrar';
  html+='<button class="btn-grande entrar'+(nomeOk?'':' cinza')+'" data-action="abrir-entrar" '+
   attrsExigeNome()+'>Entrar numa sala</button>';
- if(aberto){html+='<div class="entrar-caixa"><input id="codigo" maxlength="3" '+
-  'autocapitalize="characters" autocomplete="off" placeholder="Código de 3 letras" value="'+esc(ui.codigoDigitado)+'">'+
-  '<button class="btn-grande entrar" id="btn-entrar-codigo" data-action="entrar-com-codigo">Entrar</button>'+
-  '<button class="btn-grande qr" data-action="ler-qr">Ler QR Code</button></div>';}
  html+='<p id="aviso-nome" class="aviso-nome">Preencha seu nome para entrar</p>'+
   '<div class="icones-inicio"><button data-action="como-jogar"><span class="icone">?</span>Como jogar</button>'+
   '<button data-action="ver-video"><span class="icone">▶</span>Ver o vídeo</button></div>'+
@@ -3466,12 +3499,16 @@ function ligarCamposInicio(){
     if(bolinha)bolinha.style.background=playerColorInfo(corParaEntrar()).hex;}});
   nome.addEventListener('keydown',function(ev){if(ev.key==='Enter'){
    if(ui.pendingInvite)aceitarConviteTela();}});}
+ ligarCampoCodigo();
+}
+function ligarCampoCodigo(){
  var codigo=document.getElementById('codigo');
  if(codigo){codigo.addEventListener('input',function(){
    codigo.value=codigo.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3);
    ui.codigoDigitado=codigo.value;atualizarBotaoEntrarCodigo();});
   codigo.addEventListener('keydown',function(ev){
-   if(ev.key==='Enter')enterByCode(codigo.value);});}
+   if(ev.key==='Enter'){if(codigoCompleto(codigo.value))enterByCode(codigo.value);
+    else pulsarCodigo();}});}
 }
 function aceitarConviteTela(){if(!nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName())){
   avisarFaltaNome();return;}saveName();acceptInvite(ui.pendingInvite);}
@@ -4415,6 +4452,10 @@ function openComoJogar(aba){aba=aba||'regras';
    'Menu do jogo',
    ['Toque na <strong>arte do Nanatoridori</strong>, lá em cima.',
     'Abre <strong>Como jogar</strong>, <strong>Ver o vídeo</strong>, a troca da <strong>sua cor</strong> e <strong>Sair da sala</strong>.'])+
+  comoPassoHtml('<span class="como-menu-ex"><strong>ABC</strong></span>',
+   'Entrar numa sala',
+   ['Toque em <strong>Entrar numa sala</strong>: abre uma janela na frente, com o fundo apagado.',
+    'Digite o <strong>código de 3 letras</strong> e toque em Entrar, ou toque em <strong>Ler QR Code</strong>. Cancelar volta pra tela inicial; cancelar a câmera ou a busca volta pra essa janela, com o código guardado.'])+
   comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
    'Saiu e voltou',
    ['Minimizou, bloqueou a tela, trocou de aba ou caiu a internet? <strong>Volte pra esta tela e continue</strong>: o jogo reconecta sozinho, busca a partida como ela está e mostra suas cartas, pinguins e a vez — sem recarregar a página.',
@@ -4664,19 +4705,20 @@ document.addEventListener('click',function(ev){
    !nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName())){
   avisarFaltaNome();return;}
  switch(a){
-  case 'entrar-sala':ui.inicioAberto='entrar';closeModal();renderHome();break;
-  case 'entrar-com-codigo':enterByCode(ui.codigoDigitado);break;
+  case 'entrar-sala':abrirPopupEntrar();break;
+  case 'entrar-com-codigo':if(codigoCompleto(ui.codigoDigitado))enterByCode(ui.codigoDigitado);else pulsarCodigo();break;
   case 'scanner-cancelar':break;
-  case 'cancelar-busca-codigo':if(ui.buscaCodigo)ui.buscaCodigo.cancelada=true;cancelCodeLookup();closeModal();break;
-  case 'cancelar-entrada':closeModal();ui.inicioAberto='entrar';renderHome();break;
+  case 'cancelar-busca-codigo':if(ui.buscaCodigo)ui.buscaCodigo.cancelada=true;cancelCodeLookup();abrirPopupEntrar();break;
+  case 'cancelar-entrada':abrirPopupEntrar();break;
+  case 'cancelar-popup-entrar':closeModal();break;
   case 'cancelar-entrada-servidor':case 'voltar-inicio':closeModal();sairDaSala();break;
   case 'escolher-sala-codigo':{var cand=ui.codigoCandidatos,sala=cand&&cand.salas[+el.getAttribute('data-id')];if(sala)acceptInvite(sala.invite,cand.code);break;}
   case 'escolher-cor':openColorPicker();break;
   case 'trocar-cor':doAction({type:'setColor',color:el.getAttribute('data-cor')});closeModal();break;
   case 'criar':saveName();criarSala();break;
-  case 'abrir-entrar':ui.inicioAberto=ui.inicioAberto==='entrar'?null:'entrar';render();break;
+  case 'abrir-entrar':abrirPopupEntrar();break;
   case 'entrar-codigo':saveName();enterByCode(ui.codigoDigitado);break;
-  case 'ler-qr':saveName();openScanner(function(text){acceptInvite(text);},function(){closeModal();render();});break;
+  case 'ler-qr':saveName();openScanner(function(text){acceptInvite(text);},function(){abrirPopupEntrar();});break;
   case 'continuar':continuarSalva();break;
   case 'apagar-salva':apagarPartidaSalva();limparSessaoEmPartida();render();break;
   case 'aceitar-convite':aceitarConviteTela();break;
