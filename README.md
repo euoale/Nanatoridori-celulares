@@ -536,3 +536,4 @@ Cartas 1–7 e pinguim recortados da imagem enviada pelo Alexandre
 Ícone v2: imagem enviada pelo Alexandre (leque 1–7 + pinguim,
 `assets-src/icone.jpg`) embutida como favicon, apple-touch 180 e
 manifest 192/512; `icon.svg` com a mesma arte embutida.
+- **Caret do código + título da sala de teste** (versão 79): no iOS o caret azul aparecia fora do campo do código no popup "Entrar numa sala" — entrada do popup só com opacidade (sem transform) e, com o código focado, sem backdrop-filter no véu nem na janela. Título da configuração de teste: "Sala teste". Só interface, PROTO 2 inalterado.

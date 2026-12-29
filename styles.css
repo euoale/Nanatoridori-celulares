@@ -1028,11 +1028,20 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
  backdrop-filter:blur(8px) saturate(1.15);
  box-shadow:0 24px 60px rgba(23,58,77,.45);
  animation:entrar-popup-sobe .22s ease-out}
-@keyframes entrar-popup-sobe{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+/* v79: entrada só com opacidade, sem transform, e sem
+   backdrop-filter nos ancestrais com o código focado — no iOS
+   os dois deslocavam o caret azul para fora do campo */
+@keyframes entrar-popup-sobe{from{opacity:0}to{opacity:1}}
+.modal.entrar-popup:focus-within{background:rgba(23,58,77,.45);
+ -webkit-backdrop-filter:none;backdrop-filter:none}
+.modal.entrar-popup:focus-within .modal-caixa{
+ -webkit-backdrop-filter:none;backdrop-filter:none;
+ background:linear-gradient(180deg,rgba(238,244,194,.97),rgba(207,232,172,.95) 55%,rgba(169,214,164,.93))}
 .modal.entrar-popup h2{margin:0 0 calc(14px*var(--esc-home));
  font-size:calc(29px*var(--esc-home));line-height:1.12;text-align:center}
 .modal.entrar-popup #codigo{display:block;width:100%;box-sizing:border-box;
  text-align:center;font-size:calc(30px*var(--esc-home));font-weight:900;
+ line-height:1.15;
  letter-spacing:calc(10px*var(--esc-home));text-transform:uppercase;
  padding:calc(12px*var(--esc-home));border-radius:14px;
  border:2px solid #76b49e;background:rgba(255,255,255,.8);color:#173a4d}
