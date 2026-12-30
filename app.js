@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=95,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=96,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -1568,17 +1568,35 @@ function abanarLeque(wrap){
  for(var gi=0;gi<gemea.length;gi++)
   if(gemea[gi]!==wrap&&gemea[gi]._animando)return;
  var img=wrap.querySelector('.ave-img');if(!img)return;
+ var cam=persImg().periquitoAnimacao;
+ if(!cam||!cam.base||!cam.leque)return;
  wrap._animando=true;
- var leque=document.createElement('span');
- leque.className='leque-periquito';
- leque.style.backgroundImage='url('+img.src+')';
- leque.style.left=img.offsetLeft+'px';leque.style.top=img.offsetTop+'px';
- leque.style.width=img.offsetWidth+'px';
- leque.style.height=img.offsetHeight+'px';
- img.classList.add('leque-base');
- wrap.appendChild(leque);
- setTimeout(function(){leque.remove();img.classList.remove('leque-base');
-  wrap._animando=false;},1250);}
+ /* v96: camadas geradas da arte original — base com o corpo
+    recomposto atrás do leque e camada só do leque+cabo, que
+    gira em volta da mão; a mão laranja fica na base, por cima
+    da junção. O recorte por polígono antigo cortava o leque
+    ao girar e mostrava o fundo atrás dele. */
+ var original=img.src;
+ var comecar=function(){
+  if(!document.contains(wrap)){wrap._animando=false;return;}
+  var camada=document.createElement('span');
+  camada.className='leque-camada leque-abanando';
+  camada.style.backgroundImage='url('+cam.leque+')';
+  camada.style.left=img.offsetLeft+'px';
+  camada.style.top=img.offsetTop+'px';
+  camada.style.width=img.offsetWidth+'px';
+  camada.style.height=img.offsetHeight+'px';
+  img.src=cam.base;
+  wrap.appendChild(camada);
+  setTimeout(function(){
+   camada.remove();img.src=original;
+   wrap._animando=false;},1250);};
+ var preBase=new Image(),preLeque=new Image();
+ preBase.src=cam.base;preLeque.src=cam.leque;
+ if(preBase.decode&&preLeque.decode)
+  Promise.all([preBase.decode(),preLeque.decode()])
+   .then(comecar).catch(comecar);
+ else comecar();}
 function movimentoReduzido(){
  return typeof matchMedia==='function'&&
   matchMedia('(prefers-reduced-motion: reduce)').matches;}
@@ -4174,7 +4192,24 @@ function aveHtml(id,classe){
 function piscarCoruja(wrap,qual){
  if(!wrap||movimentoReduzido())return;
  var sels=qual==='pequena'?'.palpebra.pequena':'.palpebra.grande';
+ /* v96: as pálpebras são posicionadas pela caixa da IMAGEM, não
+    pela do círculo. Desde a v95 a imagem ocupa 76% do círculo e
+    as porcentagens antigas (pensadas pra imagem cheia) jogavam a
+    pálpebra direita da corujinha pra fora, como um item branco
+    ao lado dela. Coordenadas medidas na arte (x,y,largura,altura
+    em % da imagem): olhos grandes em 33,5/61,5, corujinha em
+    74/84,5. */
+ var img=wrap.querySelector('.ave-img');
+ var caixas=qual==='pequena'?
+  {esq:[74,53.5,8.5,7],dir:[84.5,53.5,8.5,7]}:
+  {esq:[33.5,23.5,17,11],dir:[61.5,23.5,17,11]};
  wrap.querySelectorAll(sels).forEach(function(p){
+  if(img&&img.offsetWidth){
+   var c=caixas[p.classList.contains('dir')?'dir':'esq'];
+   p.style.left=(img.offsetLeft+img.offsetWidth*c[0]/100)+'px';
+   p.style.top=(img.offsetTop+img.offsetHeight*c[1]/100)+'px';
+   p.style.width=(img.offsetWidth*c[2]/100)+'px';
+   p.style.height=(img.offsetHeight*c[3]/100)+'px';}
   p.classList.remove('piscando');void p.offsetWidth;
   p.classList.add('piscando');});}
 function movimentoReduzido(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
@@ -4332,7 +4367,7 @@ function renderHome(){ligarAnimacaoIndicador(null);
   '<button data-action="ver-video" class="mini-placa">'+aveHtml('cartola','mini-ave')+
   '<span class="mini-placa-img"><img src="'+persImg().interface.placaVideo+'" alt="" draggable="false"><span class="mini-simbolo video">▶</span></span>Ver o vídeo</button></div>'+
   '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></div></main>';
- $app.innerHTML=html;ligarCamposInicio();atualizarBotoesNome();atualizarBotaoEntrarCodigo();ligarAnimacoesInicio();}
+ $app.innerHTML=html;ajustarHomeNavegador();ligarCamposInicio();atualizarBotoesNome();atualizarBotaoEntrarCodigo();ligarAnimacoesInicio();}
 function renderInviteLanding(){
  var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
  $app.innerHTML='<main class="tela inicial arvore">'+arvoreSvgHtml()+
@@ -4341,7 +4376,7 @@ function renderInviteLanding(){
  '<button class="btn-grande entrar convite-entrar" data-action="aceitar-convite">Entrar na sala</button>'+
  '<p id="aviso-nome" class="aviso-nome">Preencha seu nome para entrar</p>'+
  '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></div></main>';
- ligarCamposInicio();atualizarBotoesNome();}
+ ajustarHomeNavegador();ligarCamposInicio();atualizarBotoesNome();}
 function ligarCamposInicio(){
  var nome=document.getElementById('nome');
  if(nome){nome.addEventListener('input',function(){ui.nomeDigitado=nome.value;
@@ -4482,6 +4517,16 @@ function larguraTelaMesa(){var tipo=tipoAparelhoAtual();
  return larguraConteudoTela(larguraJanela(),alturaJanela(),
   tipo==='ipad'||tipo==='tablet');}
 function escalaAtual(){return escalaTela(larguraTelaMesa(),alturaJanela());}
+/* v96: app web instalado x navegador. No iOS, navigator.standalone
+   identifica o ícone da tela inicial; display-mode cobre os demais
+   modos instalados. Fora disso é navegador (Safari/Chrome), onde as
+   barras comem altura útil e a home precisa encolher proporcional. */
+function appInstalado(){
+ if(typeof navigator!=='undefined'&&navigator.standalone)return true;
+ try{return typeof matchMedia==='function'&&
+  matchMedia('(display-mode: standalone),'+
+   '(display-mode: fullscreen),(display-mode: minimal-ui)').matches;}
+ catch(e){return false;}}
 function aplicarEscala(){
  /* v33: altura/largura visíveis reais (visualViewport) gravadas
     sem redesenhar — com o teclado aberto isto encolhe a página
@@ -4491,8 +4536,11 @@ function aplicarEscala(){
  raiz.setProperty('--largura-visivel',jv.largura+'px');
  raiz.setProperty('--vv-esquerda',jv.x+'px');
  raiz.setProperty('--vv-topo',jv.y+'px');
- if(document.body)document.body.classList.toggle('zoom-preso',
-  jv.escala>1.01);
+ var instalado=appInstalado();
+ if(document.body){
+  document.body.classList.toggle('zoom-preso',jv.escala>1.01);
+  document.body.classList.toggle('instalado',instalado);
+  document.body.classList.toggle('navegador',!instalado);}
  /* sem zoom, página nunca rola; com zoom, não brigar com o
     deslocamento da área visível (o palco segue o offset) */
  if(jv.escala<=1.01){
@@ -4503,11 +4551,43 @@ function aplicarEscala(){
    document.body.scrollTop=0;}
  var esc=escalaAtual();
  var escHome=Math.min(esc,Math.max(.82,alturaJanela()/760));
- document.documentElement.style.setProperty('--esc',esc.toFixed(3));
- document.documentElement.style.setProperty('--esc-home',escHome.toFixed(3));
+ /* v96: SÓ no navegador a home usa escala própria, medida na
+    tela real por ajustarHomeNavegador (sem as barras do Safari
+    ela cabia; com as barras, a versão com partida salva passava
+    ~88px e rolava). Aqui ela parte da escala atual; o ajuste
+    encolhe só o necessário pra caber inteira, sem rolagem.
+    No app web instalado escInicial = escHome: tamanho intocado.
+    Com o teclado aberto mantém a compactação/rolagem de antes,
+    sem encolher a home até sumir. */
+ raiz.setProperty('--esc',esc.toFixed(3));
+ raiz.setProperty('--esc-home',escHome.toFixed(3));
+ raiz.setProperty('--esc-inicial',escHome.toFixed(3));
+ raiz.setProperty('--esc-inicial-salva',escHome.toFixed(3));
+ ajustarHomeNavegador();
  if(cartasImg().fundo)document.documentElement.style.setProperty(
   '--fundo-arvore','url('+cartasImg().fundo+')');
  return esc;}
+/* v96: mede a home já montada e encolhe a escala dela (só dela,
+   só no navegador) até caber na altura visível, sem rolagem.
+   Algumas peças não encolhem linearmente (placas limitadas pela
+   largura), por isso medir e repetir em vez de fórmula fixa.
+   App instalado, teclado aberto e telas muito baixas ficam como
+   estavam. Chamado após montar a home e a cada resize. */
+function ajustarHomeNavegador(){
+ if(!document.body||appInstalado())return;
+ if(document.body.classList.contains('teclado-aberto'))return;
+ if(janelaVisivel().altura<520)return;
+ var conteudo=document.querySelector('.tela.inicial>.inicial-conteudo');
+ if(!conteudo)return;
+ var tela=conteudo.parentElement;
+ var variavel=tela.classList.contains('com-salva')?
+  '--esc-inicial-salva':'--esc-inicial';
+ var raiz=document.documentElement.style;
+ var escala=parseFloat(raiz.getPropertyValue(variavel))||1;
+ for(var i=0;i<5&&tela.scrollHeight>tela.clientHeight+1;i++){
+  escala=Math.max(.5,escala*tela.clientHeight/tela.scrollHeight*.995);
+  raiz.setProperty(variavel,escala.toFixed(3));}
+ if(tela.scrollTop)tela.scrollTop=0;}
 function bandoLequeHtml(cards,classe,attrs,geo,estilo){
  var meio=(cards.length-1)/2,n=cards.length;
  var passoAng=n>1?Math.min(8,24/(n-1)):0;

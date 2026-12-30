@@ -1786,3 +1786,37 @@ html,body{height:100dvh;max-height:100dvh}
 /* resultado balança (rotate/translate): teto menor p/ a ave
    não encostar na borda nem durante a animação */
 .resultado-avatar .ave-img{max-width:72%;max-height:72%}
+
+/* ===== v96: home proporcional no navegador, sem rolagem =====
+   No Safari as barras comem altura útil: a home com partida
+   salva passava da área visível e rolava (vídeo do Alexandre,
+   360x646 úteis, conteúdo 734). Só no navegador (body.navegador,
+   gravado em aplicarEscala) a home usa --esc-inicial /
+   --esc-inicial-salva, calculadas pela altura visível, e fica
+   travada sem gesto de rolagem. No app web instalado nenhuma
+   destas regras entra: --esc-home e o tamanho ficam os de antes.
+   Com o teclado aberto a rolagem volta (estado excepcional). */
+:root{--esc-inicial:1;--esc-inicial-salva:1}
+body.navegador .tela.inicial:has(>.inicial-conteudo){
+ --esc-home:var(--esc-inicial);
+ overflow:hidden;touch-action:none;overscroll-behavior:none}
+body.navegador .tela.inicial.com-salva:has(>.inicial-conteudo){
+ --esc-home:var(--esc-inicial-salva)}
+body.navegador.teclado-aberto .tela.inicial:has(>.inicial-conteudo){
+ overflow-y:auto;touch-action:pan-y;overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch}
+
+/* ===== v96: leque do periquito sem corte ao abanar =====
+   Camadas geradas da arte original em personagens-data.js
+   (periquitoAnimacao): base com o corpo recomposto atrás do
+   leque e camada só do leque+cabo. Ela gira em volta do centro
+   da mão (34% x 63%); a mão laranja fica na base. O recorte por
+   polígono antigo cortava o leque e mostrava o fundo atrás. */
+.leque-camada{position:absolute;background-size:100% 100%;
+ background-repeat:no-repeat;pointer-events:none;z-index:3}
+.leque-abanando{transform-origin:34% 63%;
+ animation:abanar-leque-v96 1.25s ease-in-out}
+@keyframes abanar-leque-v96{0%,100%{transform:rotate(0)}
+ 25%{transform:rotate(-8deg)}55%{transform:rotate(4deg)}
+ 80%{transform:rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){.leque-abanando{animation:none}}

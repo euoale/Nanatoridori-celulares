@@ -671,3 +671,25 @@ convite, opções de sala e menu de cores. Indicador de vez e
 placas da home não têm recorte circular e não mudam. Só CSS
 de enquadramento + versão; regras, sincronização/MQTT e
 PROTO 2 intactos. Assets ?v=95.
+
+## v96
+Três correções dos vídeos do Alexandre. (1) Home proporcional
+no navegador: no Safari as barras comem altura e a tela
+inicial (com partida salva) precisava de rolagem; agora, só
+fora do app instalado, a home mede o conteúdo real e encolhe
+a escala até caber inteira na área visível, sem gesto de
+rolagem (com o teclado aberto a rolagem volta). No app web
+instalado nenhuma regra nova entra e o tamanho fica o de
+antes. (2) Leque do periquito sem corte ao abanar: o recorte
+por polígono antigo atravessava o leque e mostrava o fundo
+atrás dele ao girar; agora são camadas geradas da arte
+original (personagens-data.js, periquitoAnimacao) — base com
+o corpo recomposto atrás do leque e camada só do leque+cabo
+girando em volta da mão laranja, que fica parada na base.
+(3) Coruja sem item branco ao piscar: as pálpebras eram
+posicionadas por porcentagem do contêiner, mas desde a v95 a
+imagem ocupa 76% do círculo, então elas caíam deslocadas e a
+da corujinha aparecia fora da imagem; agora são posicionadas
+pela caixa real da imagem, sobre os olhos, em qualquer
+contexto. Regras, sincronização/MQTT e PROTO 2 intactos.
+Assets ?v=96.
