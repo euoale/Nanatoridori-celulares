@@ -590,3 +590,4 @@ manifest 192/512; `icon.svg` com a mesma arte embutida.
   claro na paleta do jogo, texto das placas afastado das
   cordas, nome centralizado, coruja/cartola no sorteio de
   10s, mesma ave nunca anima em dois lugares. Assets ?v=88.
+v89 local (sem push): pacote consolidado v88. Indicador de turno com o personagem/cor do jogador da vez nas duas visões (bird=birdDaCor(color) em criar/entrar/setColor/ensurePlayerBirds; coruja=corujas), ave em camada própria na caixa da prancha 900x420 animando a cada 10s com reinício ao trocar turno, nome longo encolhe. Corujas do Como jogar piscam com pálpebras locais independentes aleatórias 2,5–6s (0,26s), fora do sorteio e sem sprite de giro em lugar nenhum. Avatar com círculo interno recortado, sem artefato fora dele. Testes com 2 jogadores alternando turnos nas duas visões.

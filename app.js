@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=88,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=89,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -147,6 +147,12 @@ function err(m){return{ok:false,error:m};}
   var BIRDS = ['periquito', 'pavao', 'tucano', 'flamingo',
     'corujas', 'aguia', 'cartola'];
   function birdValida(id) { return BIRDS.indexOf(id) >= 0; }
+  /* v89: a ave do indicador É o personagem/cor escolhido
+     (coruja no seletor = corujas nas camadas do indicador) */
+  function birdDaCor(cor) {
+    var id = corMigrada(cor) || 'aguia';
+    return id === 'coruja' ? 'corujas' : id;
+  }
   function pickBird(state) {
     var counts = {};
     (state.players || []).forEach(function (p) {
@@ -167,25 +173,7 @@ function err(m){return{ok:false,error:m};}
      mantém; repetida só fica se todas as 7 já estiverem usadas
      e ela for das menos usadas. */
   function ensurePlayerBirds(state) {
-    var counts = {};
-    state.players.forEach(function (p) {
-      if (birdValida(p.bird) && !counts[p.bird]) counts[p.bird] = 1;
-      else if (birdValida(p.bird) &&
-          BIRDS.every(function (b) { return counts[b]; }) &&
-          (counts[p.bird] || 0) <= Math.min.apply(null,
-            BIRDS.map(function (b) { return counts[b] || 0; }))) {
-        counts[p.bird]++;
-      } else delete p.bird;
-    });
-    state.players.forEach(function (p) {
-      if (!birdValida(p.bird)) {
-        var copia = { players: state.players,
-          rngState: state.rngState, rngExtra: state.rngExtra };
-        p.bird = pickBird(copia);
-        state.rngState = copia.rngState;
-        state.rngExtra = copia.rngExtra;
-      }
-    });
+    state.players.forEach(function (p) { p.bird = birdDaCor(p.color); });
     return state;
   }
 
@@ -255,7 +243,8 @@ function createGame(name,seed,id,color){
  if(Array.isArray(seed)&&seed.length)s.rngState=seed[0]>>>0;
  else if(typeof seed==='number')s.rngState=seed>>>0;
  else s.rngState=Math.floor(Math.random()*4294967296)>>>0;
- s.players.push(novoJogador(id,String(name||'').trim().slice(0,30),pickPlayerColor(s,name,color),pickBird(s)));
+ var corCriador=pickPlayerColor(s,name,color);
+ s.players.push(novoJogador(id,String(name||'').trim().slice(0,30),corCriador,birdDaCor(corCriador)));
  return s;}
 function dealRound(s,starterIdx){
  var cards=[],uid=0,n,v,i;
@@ -312,7 +301,8 @@ function applyAction(s,actorId,a){
   if(!np.id||!nome)return err('Nome inválido.');
   if(findPlayer(s,np.id))return err('Você já está na sala.');
   if(s.players.length>=MAX_JOGADORES)return err('A sala já tem 6 jogadores.');
-  s.players.push(novoJogador(np.id,nome,pickPlayerColor(s,nome,np.color),pickBird(s)));
+  var corNovo=pickPlayerColor(s,nome,np.color);
+  s.players.push(novoJogador(np.id,nome,corNovo,birdDaCor(corNovo)));
   s.lastEvent={kind:'entrou',actorId:np.id};return OK;}
  case 'removePlayer':{
   if(s.phase!=='lobby')return err('Só antes de começar.');
@@ -324,7 +314,7 @@ function applyAction(s,actorId,a){
   var cor=corMigrada(a.color);if(!cor)return err('Cor inválida.');
   if(p.color===cor)return OK;
   var dono=s.players.filter(function(x){return x.color===cor;})[0];
-  if(dono)dono.color=p.color;p.color=cor;
+  if(dono){dono.color=p.color;dono.bird=birdDaCor(dono.color);}p.color=cor;p.bird=birdDaCor(cor);
   s.lastEvent={kind:'cor',actorId:actorId};return OK;}
  case 'start':{
   if(!p)return err('Jogador não está na sala.');
@@ -1267,7 +1257,7 @@ var api={createGame:createGame,applyAction:applyAction,viewFor:viewFor,
  DEFAULT_PLAYER_COLORS:DEFAULT_PLAYER_COLORS,playerColorInfo:playerColorInfo,
  pickPlayerColor:pickPlayerColor,corMigrada:corMigrada,
  assignedPlayerColors:assignedPlayerColors,ensurePlayerColors:ensurePlayerColors,
- BIRDS:BIRDS,pickBird:pickBird,ensurePlayerBirds:ensurePlayerBirds,
+ BIRDS:BIRDS,pickBird:pickBird,ensurePlayerBirds:ensurePlayerBirds,birdDaCor:birdDaCor,
  BROKERS:BROKERS,bytesToB64url:bytesToB64url,b64urlToBytes:b64urlToBytes,
  encodeInvite:encodeInvite,decodeInvite:decodeInvite,inviteUrl:inviteUrl,
  deriveTopics:deriveTopics,importRoomKey:importRoomKey,
@@ -4086,13 +4076,27 @@ function arvoreSvgHtml(){return '<svg class="arvore-fundo" viewBox="0 0 430 748"
 /* v86: personagem (ave+cor), placas e animações da home */
 function persImg(){return global.NANATORIDORI_PERSONAGENS||{interface:{},aves:{},sprites:{}};}
 function aveHtml(id,classe){
+ var palpebras=id==='coruja'
+  ?'<span class="palpebra grande esq"></span><span class="palpebra grande dir"></span>'+
+   '<span class="palpebra pequena esq"></span><span class="palpebra pequena dir"></span>':'';
  return '<span class="ave-wrap '+(classe||'')+'" data-ave="'+id+'">'+
   '<img class="ave-img" src="'+(persImg().aves[id]||'')+'" alt="" draggable="false">'+
+  palpebras+
   '<span class="ave-sprite" aria-hidden="true"></span></span>';}
+/* v89: coruja não gira — pisca. Só as pálpebras (camadas sobre
+   os olhos, mesma geometria), 0,26s, sem deformar nada. */
+function piscarCoruja(wrap,qual){
+ if(!wrap||movimentoReduzido())return;
+ var sels=qual==='pequena'?'.palpebra.pequena':'.palpebra.grande';
+ wrap.querySelectorAll(sels).forEach(function(p){
+  p.classList.remove('piscando');void p.offsetWidth;
+  p.classList.add('piscando');});}
 function movimentoReduzido(){try{return matchMedia('(prefers-reduced-motion: reduce)').matches;}catch(e){return false;}}
 function tocarSprite(wrap){
  if(!wrap||movimentoReduzido())return;
  var id=wrap.getAttribute('data-ave'),sp=persImg().sprites[id];
+ if(id==='coruja'){piscarCoruja(wrap,'grande');
+  setTimeout(function(){piscarCoruja(wrap,'pequena');},180);return;}
  var el=wrap.querySelector('.ave-sprite'),img=wrap.querySelector('.ave-img');
  if(!sp||!el||!img||wrap._animando)return;
  /* v88: a mesma ave nunca anima em dois lugares ao mesmo tempo
@@ -4132,7 +4136,8 @@ function tocarSprite(wrap){
  pre.onerror=function(){wrap._animando=false;};
  pre.src=sp.img;}
 function pararTimersInicio(){
- ['homeAnimTimer','avatarAnimTimer','avatarAnimDelay','popupAnimTimer'].forEach(function(k){
+ ['homeAnimTimer','avatarAnimTimer','avatarAnimDelay','popupAnimTimer',
+  'corujaGrandeTimer','corujaPequenaTimer'].forEach(function(k){
   if(ui[k]){clearInterval(ui[k]);ui[k]=null;}});}
 function ligarAnimacoesInicio(){
  pararTimersInicio();
@@ -4140,7 +4145,8 @@ function ligarAnimacoesInicio(){
  var ultima=null;
  ui.homeAnimTimer=setInterval(function(){
   var aves=[].slice.call(document.querySelectorAll(
-   '.placa-botao .ave-wrap,.mini-placa .ave-wrap'));
+   '.placa-botao .ave-wrap,.mini-placa .ave-wrap')).filter(
+   function(a){return a.getAttribute('data-ave')!=='coruja';});
   if(!aves.length||document.hidden)return;
   var avWrap=document.querySelector('.avatar-personagem .ave-wrap');
   var candidatas=aves.filter(function(a){return a!==ultima&&!a._animando&&
@@ -4150,6 +4156,17 @@ function ligarAnimacoesInicio(){
   if(!candidatas.length)return;
   ultima=alvo;tocarSprite(alvo);},10000);
  /* avatar defasado 5s do sorteio dos botões pra não coincidirem */
+ /* v89: as duas corujas do Como jogar piscam sozinhas, em
+    momentos aleatórios independentes (2,5–6s), fora do sorteio */
+ ['corujaGrandeTimer','corujaPequenaTimer'].forEach(function(k,qi){
+  var agenda=function(){
+   ui[k]=setTimeout(function(){
+    if(!document.hidden)
+     piscarCoruja(document.querySelector(
+      '.mini-placa .ave-wrap[data-ave="coruja"]'),
+      qi?'pequena':'grande');
+    agenda();},2500+Math.random()*3500);};
+  agenda();});
  ui.avatarAnimDelay=setTimeout(function(){
   ui.avatarAnimTimer=setInterval(function(){
    if(document.hidden)return;
@@ -4178,7 +4195,8 @@ function avatarHtml(cor){
  return '<button type="button" class="avatar-personagem" data-action="cor-inicio" '+
   'style="--cor-personagem:'+info.hex+'" aria-label="Seu personagem: '+
   esc(info.name)+', '+esc(info.cor)+'. Toque para trocar">'+
-  aveHtml(info.id,'avatar-ave')+'</button>';}
+  '<span class="avatar-circulo">'+aveHtml(info.id,'avatar-ave')+
+  '</span></button>';}
 function placaBotaoHtml(acao,placa,ave,rotulo,extra,classeAve){
  return '<button type="button" class="placa-botao '+acao+' '+(extra||'')+
   '" data-action="'+acao+'" '+attrsExigeNome()+' aria-label="'+rotulo+'">'+
@@ -4192,7 +4210,7 @@ function nomeCampoHtml(){var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName()
  '<span class="campo-nome"><img class="campo-nome-img" src="'+persImg().interface.campoNome+'" alt="" draggable="false">'+
  '<input id="nome" maxlength="30" autocomplete="name" value="'+esc(nome)+'" placeholder="Seu nome"></span>'+
  '<span class="nome-pinguins">'+pinguinsHtml(cor,2)+'</span></div>';}
-function renderHome(){
+function renderHome(){ligarAnimacaoIndicador(null);
  if(ui.pendingInvite)return renderInviteLanding();
  var saved=savedGame(),nomeOk=nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName());
  var html='<main class="tela inicial arvore">'+arvoreSvgHtml()+
@@ -4426,18 +4444,36 @@ function aveImg(ave,recorte){
  var nome='ave'+chave.charAt(0).toUpperCase()+chave.slice(1)+
   (recorte?'Recorte':'');
  return cartasImg()[nome]||'';}
+/* v89: caixa da ave na prancha 900x420 (bbox de cada camada),
+   pra ave animar na mesma caixa/âncora da pose de repouso */
+var VEZ_CAIXA={periquito:[577,79,152,168],pavao:[592,43,193,273],
+ tucano:[514,83,266,169],corujas:[600,77,133,166],
+ cartola:[556,89,223,228],aguia:[659,165,180,241],
+ flamingo:[681,119,149,274]};
+function personagemDaAve(ave){return ave==='corujas'?'coruja':aveChave(ave);}
 function vezLogoHtml(minha,nome,ave){
+ var chave=aveChave(ave),cx=VEZ_CAIXA[chave];
  if(minha)return '<span class="vez-logo sua-vez" role="img" '+
   'aria-label="Sua vez"><img class="vez-texto" src="'+
   (cartasImg().suaVezTexto||'')+'" alt="" draggable="false">'+
-  '<img class="vez-ave" src="'+aveImg(ave,false)+'" alt="" '+
-  'draggable="false"></span>';
+  aveHtml(personagemDaAve(chave),'vez-ave').replace('class="ave-wrap',
+  'style="left:'+(cx[0]/9)+'%;top:'+(cx[1]/4.2)+'%;width:'+(cx[2]/9)+
+  '%;height:'+(cx[3]/4.2)+'%" class="ave-wrap')+'</span>';
  var texto='VEZ DE '+String(nome||'?').toUpperCase();
  return '<span class="vez-logo esperando" role="img" aria-label="'+
   esc('Vez de '+(nome||'?'))+'" style="--vez-chars:'+texto.length+'">'+
   '<span class="vez-esperando-txt">'+esc(texto)+'</span>'+
-  '<img class="vez-esperando-ave '+aveChave(ave)+'" src="'+
-  aveImg(ave,true)+'" alt="" draggable="false"></span>';}
+  aveHtml(personagemDaAve(chave),'vez-esperando-ave '+chave)+'</span>';}
+/* v89: movimento da ave do indicador a cada 10s; trocar de
+   turno (chave nova) reinicia o intervalo */
+function ligarAnimacaoIndicador(chave){
+ if(ui.indicadorChave===chave&&ui.indicadorTimer)return;
+ if(ui.indicadorTimer)clearInterval(ui.indicadorTimer);
+ ui.indicadorChave=chave;ui.indicadorTimer=null;
+ if(!chave||movimentoReduzido())return;
+ ui.indicadorTimer=setInterval(function(){
+  if(document.hidden)return;
+  tocarSprite(document.querySelector('.vez-logo .ave-wrap'));},10000);}
 function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
  var v=vReal;
  var minhaVez=vReal.currentId===ui.myId&&vReal.phase==='playing'&&!vReal.pending;
@@ -4598,6 +4634,9 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
  html+='</div></section>';
  html+='</main>';
  $app.innerHTML=html;atualizarBolinhaStatus();
+ ligarAnimacaoIndicador(v.phase==='playing'&&!maoInicialAtiva()&&
+  !animacaoPinguimRodando()&&!replayTesteAtivo()
+  ?(v.currentId+':'+(atual?atual.bird:'')+':'+(minhaVez||pendenteRealMeu?'eu':'outro')):null);
  if(chaveSutil)agendarDescarteSutil(chaveSutil);
  else{ui.descarteSutilChave=null;ui.descarteSutilMostrou=false;
   if(ui.descarteSutilTimer){clearTimeout(ui.descarteSutilTimer);
