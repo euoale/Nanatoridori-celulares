@@ -1133,8 +1133,8 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
  padding-top:calc(24px*var(--esc-home));box-sizing:border-box;
  font-size:calc(25px*var(--esc-home));font-weight:900;color:#14532d;letter-spacing:.2px;pointer-events:none}
 .placa-ave{position:absolute;z-index:2;pointer-events:none}
-.placa-ave.ave-criar{left:calc(-6px*var(--esc-home));top:calc(-34px*var(--esc-home));width:calc(76px*var(--esc-home))}
-.placa-ave.ave-entrar{right:calc(-4px*var(--esc-home));top:calc(-30px*var(--esc-home));width:calc(112px*var(--esc-home))}
+.placa-ave.ave-criar{left:calc(12px*var(--esc-home));top:calc(-18px*var(--esc-home));width:calc(74px*var(--esc-home))}
+.placa-ave.ave-entrar{right:calc(0px*var(--esc-home));top:calc(-26px*var(--esc-home));width:calc(112px*var(--esc-home))}
 .arvore .placa-botao,.arvore .mini-placa{background:none;box-shadow:none;border:0}
 .arvore .placa-botao.cinza,.arvore .placa-botao.cinza-sem-nome{filter:none;opacity:1}
 .placa-botao.cinza .placa-texto{color:rgba(20,83,45,.42)}

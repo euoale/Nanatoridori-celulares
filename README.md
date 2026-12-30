@@ -693,3 +693,21 @@ da corujinha aparecia fora da imagem; agora são posicionadas
 pela caixa real da imagem, sobre os olhos, em qualquer
 contexto. Regras, sincronização/MQTT e PROTO 2 intactos.
 Assets ?v=96.
+
+## v97
+Ajustes pontuais do pacote consolidado. (1) Apoio das patas
+na tela inicial: o periquito do botão Criar uma sala estava
+suspenso fora da borda da placa verde; foi reposicionado
+para dentro e para baixo, com as duas patas amarelas
+apoiadas na borda superior da madeira, e o tucano do botão
+Entrar numa sala ajustado com as duas patas azuis sobre a
+borda da placa pêssego. As animações não mudam: só o leque
+do periquito se move e o tucano inclina o bico com as patas
+imóveis. (2) Pinguim da rodada no singular: em cada rodada
+um pinguim só está em jogo, então salvar mostra um pinguim
+e "salvou um pinguim!", qualquer que seja o saldo, e perder
+anima só o pinguim da perda, sem o que fica ao lado. O total
+preservado (dois ou um) só aparece no encerramento efetivo
+da partida, com a despedida do último pinguim e o placar
+final com os saldos verdadeiros. Regras, sincronização/MQTT
+e PROTO 2 intactos. Assets ?v=97.

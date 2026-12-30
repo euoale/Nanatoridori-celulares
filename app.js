@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=96,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=97,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -1338,8 +1338,9 @@ function mostrarPerdaPinguim(info){
    playerColorInfo(info.cor,true).texto+'">'+esc(info.nome)+'</div>')+
   '<div class="perda-frase">'+(info.eu?'Você perdeu ':'perdeu ')+
   (ultimo?'o último pinguim':'um pinguim')+'</div>'+
-  '<div class="perda-par">'+(ultimo?'':img('perda-fica'))+
-  img('perda-sai'+(ultimo?'':' menor'))+'</div>';
+  /* v97: na rodada só um pinguim está em jogo — anima só o
+     da perda, sem o que fica ao lado (saldo segue no topo) */
+  '<div class="perda-par">'+img('perda-sai')+'</div>';
  el.classList.remove('rodando');void el.offsetWidth;
  el.classList.add('rodando');}
 
@@ -1384,7 +1385,7 @@ function mostrarPerdeDois(info){
    ';animation-delay:'+((k%7)*0.09).toFixed(2)+'s"></span>';
  var avataresVenc=info.vencedores.map(function(p){
   return resultadoAvatarHtml(p.cor,true);}).join('');
- var frasePerda=(info.antes>=2?'os dois pinguins':'o último pinguim');
+ var frasePerda='o último pinguim'; /* v97: despedida é do último, um só */
  el.innerHTML=resultadoAvatarHtml(info.cor,false)+
   '<div class="dois-txt1">'+(info.eu
    ?'Você perdeu<br>'+frasePerda
@@ -1522,7 +1523,12 @@ function detectarSalvaPinguim(antes,depois){
   ui.salvaPinguimChaves[chave]=true;ui.salvaPinguimChave=chave;
   enfileirarPinguim({tipo:'salva',chave:chave,duracao:3400,
    info:{playerId:p.id,nome:p.name,cor:p.color,
-    eu:p.id===ui.myId,penguins:p.penguins,
+    eu:p.id===ui.myId,
+    /* v97: na rodada um pinguim só está em jogo, qualquer que
+       seja o saldo; o total preservado (dois ou um) só aparece
+       no encerramento efetivo da partida */
+    penguins:depois.phase==='matchEnd'?p.penguins:1,
+    final:depois.phase==='matchEnd',
     intervalo:depois.players.length>=3&&depois.phase==='playing',
     detectadoEm:Date.now()}});});}
 function detectarPerdaPinguim(antes,depois){
@@ -3882,8 +3888,12 @@ function atualizarEuPinguins(){
  infos.forEach(function(info){
   var dono=info.playerId||info.loserId;
   if(dono)info.eu=dono===ui.myId;});
+ var qtdSalva=ui.salvaPinguim?
+  Math.max(1,Math.min(2,ui.salvaPinguim.penguins||1)):1;
  ajustarFrasePinguim('salva-pinguim',ui.salvaPinguim,
-  'Você salvou seu pinguim!','salvou o pinguim!','salva-nome');
+  qtdSalva===2?'Você salvou os dois pinguins!':'Você salvou um pinguim!',
+  qtdSalva===2?'salvou os dois pinguins!':'salvou um pinguim!',
+  'salva-nome');
  if(ui.perdaPinguim)ajustarFrasePinguim('perda-pinguim',
   ui.perdaPinguim,
   'Você perdeu '+(ui.perdaPinguim.depois===0
@@ -3894,10 +3904,10 @@ function atualizarEuPinguins(){
  if(elDois&&ui.perdaDois&&elDois.classList.contains('rodando')){
   var txt=elDois.querySelector('.dois-txt1');
   if(txt)txt.innerHTML=ui.perdaDois.eu
-   ?'Você perdeu<br>os dois pinguins'
+   ?'Você perdeu<br>o último pinguim'
    :'<span style="color:'+
     playerColorInfo(ui.perdaDois.cor,true).texto+'">'+
-    esc(ui.perdaDois.nome)+'</span> perdeu<br>os dois pinguins';}}
+    esc(ui.perdaDois.nome)+'</span> perdeu<br>o último pinguim';}}
 /* v80: replay ao trocar de tela — antes, ir pra tela de outro
    jogador já caía no estado final (na vez dele), sem mostrar a
    animação do que os outros fizeram enquanto aquela tela não
