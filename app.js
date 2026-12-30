@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=87,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=88,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -4095,6 +4095,12 @@ function tocarSprite(wrap){
  var id=wrap.getAttribute('data-ave'),sp=persImg().sprites[id];
  var el=wrap.querySelector('.ave-sprite'),img=wrap.querySelector('.ave-img');
  if(!sp||!el||!img||wrap._animando)return;
+ /* v88: a mesma ave nunca anima em dois lugares ao mesmo tempo
+    (avatar x botão, pop-up x home): se outra instância dela já
+    está animando, esta espera o próximo ciclo. */
+ var gemea=document.querySelectorAll('.ave-wrap[data-ave="'+id+'"]');
+ for(var gi=0;gi<gemea.length;gi++)
+  if(gemea[gi]!==wrap&&gemea[gi]._animando)return;
  wrap._animando=true;
  /* v87: sprite ocupa exatamente a caixa da ave estática. O quadro
     tem 11px de margem transparente de cada lado (22 no original,
@@ -4126,21 +4132,32 @@ function tocarSprite(wrap){
  pre.onerror=function(){wrap._animando=false;};
  pre.src=sp.img;}
 function pararTimersInicio(){
- ['homeAnimTimer','avatarAnimTimer','popupAnimTimer'].forEach(function(k){
+ ['homeAnimTimer','avatarAnimTimer','avatarAnimDelay','popupAnimTimer'].forEach(function(k){
   if(ui[k]){clearInterval(ui[k]);ui[k]=null;}});}
 function ligarAnimacoesInicio(){
  pararTimersInicio();
  if(movimentoReduzido())return;
  var ultima=null;
  ui.homeAnimTimer=setInterval(function(){
-  var aves=[].slice.call(document.querySelectorAll('.placa-botao .ave-wrap'));
+  var aves=[].slice.call(document.querySelectorAll(
+   '.placa-botao .ave-wrap,.mini-placa .ave-wrap'));
   if(!aves.length||document.hidden)return;
-  var candidatas=aves.filter(function(a){return a!==ultima;});
+  var avWrap=document.querySelector('.avatar-personagem .ave-wrap');
+  var candidatas=aves.filter(function(a){return a!==ultima&&!a._animando&&
+   !(avWrap&&avWrap._animando&&
+     a.getAttribute('data-ave')===avWrap.getAttribute('data-ave'));});
   var alvo=candidatas[Math.floor(Math.random()*candidatas.length)];
+  if(!candidatas.length)return;
   ultima=alvo;tocarSprite(alvo);},10000);
- ui.avatarAnimTimer=setInterval(function(){
-  if(document.hidden)return;
-  tocarSprite(document.querySelector('.avatar-personagem .ave-wrap'));},10000);}
+ /* avatar defasado 5s do sorteio dos botões pra não coincidirem */
+ ui.avatarAnimDelay=setTimeout(function(){
+  ui.avatarAnimTimer=setInterval(function(){
+   if(document.hidden)return;
+   tocarSprite(document.querySelector('.avatar-personagem .ave-wrap'));
+  },10000);
+  if(!document.hidden)
+   tocarSprite(document.querySelector('.avatar-personagem .ave-wrap'));
+ },5000);}
 function ligarAnimacaoPopup(){
  if(ui.popupAnimTimer)clearInterval(ui.popupAnimTimer);
  if(movimentoReduzido())return;

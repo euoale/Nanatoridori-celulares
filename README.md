@@ -586,3 +586,7 @@ manifest 192/512; `icon.svg` com a mesma arte embutida.
 - **Correções da tela inicial** (versão 87): sprite na mesma
   caixa da ave, placas sem retângulo, nome vazio apaga só o
   texto, contraste do pop-up. Sem push.
+- **Ajustes da tela inicial** (versão 88, sem push): pop-up
+  claro na paleta do jogo, texto das placas afastado das
+  cordas, nome centralizado, coruja/cartola no sorteio de
+  10s, mesma ave nunca anima em dois lugares. Assets ?v=88.
