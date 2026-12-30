@@ -653,3 +653,21 @@ Campos continuam >=16px; sem maximum-scale/user-scalable=no.
 Respiro inferior na mão para as cartas das pontas do leque não
 passarem da base. Regras, sincronização/MQTT e PROTO 2
 intactos. Assets ?v=94.
+
+## v95
+Nenhuma ave com a cabeça cortada: a arte das aves é recortada
+rente ao corpo e, nos avatares circulares, vários contextos só
+limitavam a largura (88%) — ave alta (águia, pavão, flamingo,
+coruja) passava de 100% do diâmetro e o recorte circular
+cortava cabeça e pés (lobby, placar, chip do convite, opções
+de sala); no seletor "Seu personagem" a altura máxima era
+maior que o recorte, cortando o topo da águia, a crista do
+pavão e o flamingo; na home e no resultado a ave encostava na
+borda. Agora todo avatar circular limita a imagem a 76% do
+diâmetro interno nos dois eixos (72% no resultado, que
+balança), centrada e com respiro — as sete aves inteiras em
+seletor, home, lobby, placar/placar final, resultado, chip do
+convite, opções de sala e menu de cores. Indicador de vez e
+placas da home não têm recorte circular e não mudam. Só CSS
+de enquadramento + versão; regras, sincronização/MQTT e
+PROTO 2 intactos. Assets ?v=95.

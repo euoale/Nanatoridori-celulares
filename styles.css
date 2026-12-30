@@ -1752,3 +1752,37 @@ html,body{height:100dvh;max-height:100dvh}
 /* respiro inferior da mão: as cartas das pontas do leque,
    giradas, passavam alguns px da base da tela */
 .mao{padding-bottom:calc(20px*var(--esc))}
+
+/* ===== v95: nenhuma ave com a cabeça cortada =====
+   A arte das aves é recortada rente ao corpo (margem ~2px).
+   Nos avatares circulares vários contextos só limitavam a
+   LARGURA (88%): ave alta (águia, pavão, flamingo, coruja)
+   passava de 100% do diâmetro e o overflow:hidden do círculo
+   cortava cabeça e pés (lobby, placar, chip do convite, opção
+   de sala). No seletor a altura máxima (68) era maior que o
+   recorte circular (círculo 84 - borda - padding), cortando o
+   topo da águia e a crista do pavão; na home e no resultado a
+   ave encostava na borda. Agora, em TODO avatar circular, a
+   imagem tem teto de 76% do diâmetro interno nos dois eixos
+   (pior caso medido na arte: periquito cabe até 77,5% na
+   altura), centrada, com respiro em volta — ave inteira em
+   seletor, home, lobby, placar/placar final, resultado, chip
+   do convite, opções de sala e menu de cores. Indicador de
+   vez e placas da home não têm recorte circular e não mudam. */
+.personagem-circulo{padding:0}
+.personagem-circulo .ave-wrap{width:100%;height:100%}
+.personagem-circulo .ave-img{max-width:76%;max-height:76%}
+.avatar-circulo{padding:0}
+.avatar-personagem .ave-img{max-width:76%;max-height:76%}
+.lobby-avatar .ave-wrap,.placar-avatar .ave-wrap,
+.resultado-avatar .ave-wrap,.modal.convite .chip-avatar .ave-wrap,
+.opcao-sala-avatar .ave-wrap{display:flex;width:100%;height:100%;
+ align-items:center;justify-content:center}
+.lobby-avatar .ave-img,.placar-avatar .ave-img,
+.resultado-avatar .ave-img,.modal.convite .chip-avatar .ave-img,
+.opcao-sala-avatar .ave-img{max-width:76%;max-height:76%;
+ width:auto;height:auto;object-fit:contain}
+.modal.menu-logo .menu-logo-cores .ave-img{width:76%;height:76%}
+/* resultado balança (rotate/translate): teto menor p/ a ave
+   não encostar na borda nem durante a animação */
+.resultado-avatar .ave-img{max-width:72%;max-height:72%}
