@@ -1850,3 +1850,7 @@ body.instalado .tela.inicial:has(>.inicial-conteudo){
  --esc-home:var(--esc-inicial)}
 body.instalado .tela.inicial.com-salva:has(>.inicial-conteudo){
  --esc-home:var(--esc-inicial-salva)}
+
+/* v103: no lobby, tocar no próprio personagem troca a ave */
+button.lobby-avatar.tocavel{cursor:pointer;padding:0}
+button.lobby-avatar.tocavel:active{transform:scale(.96)}

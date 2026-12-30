@@ -758,3 +758,8 @@ interface (fontes/ WOFF+TTF locais, preload, font-display
 swap, calt, sem bold/itálico sintéticos, fallback do sistema
 para glifos ausentes). Logo, cartas e avatares intactos.
 Assets ?v=102.
+
+## v103
+Na sala de espera (lobby), tocar no próprio personagem abre
+o seletor "Seu personagem"; a troca sincroniza com os demais
+(mecanismo trocar-cor existente). Assets ?v=103.

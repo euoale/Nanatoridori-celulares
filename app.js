@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=102,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=103,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -4468,8 +4468,13 @@ function renderLobby(){var v=ui.view;if(!v)return renderHome();pararTimersInicio
    '<button class="btn-pequeno" data-action="novo-codigo" aria-label="Gerar outro código">↻</button></div>')+
  '<h2>Quem já entrou: '+v.players.length+' de 6</h2><ul class="jogadores">'+
  v.players.map(function(p){var info=playerColorInfo(p.color);
-  return '<li class="lobby-jogador"><span class="lobby-avatar" style="--cor-personagem:'+info.hex+'">'+
-  aveHtml(info.id,'lobby-ave')+'</span><span class="lobby-nome">'+nomeDeHtml(p,true)+
+  var meu=p.id===ui.myId;
+  return '<li class="lobby-jogador">'+(meu
+   ?'<button type="button" class="lobby-avatar tocavel" data-action="escolher-cor" '+
+    'style="--cor-personagem:'+info.hex+'" aria-label="Seu personagem: '+
+    esc(info.name)+'. Toque para trocar">'+aveHtml(info.id,'lobby-ave')+'</button>'
+   :'<span class="lobby-avatar" style="--cor-personagem:'+info.hex+'">'+
+    aveHtml(info.id,'lobby-ave')+'</span>')+'<span class="lobby-nome">'+nomeDeHtml(p,true)+
   (p.id===ui.myId?' (você)':'')+(p.connected?'':' · desconectado')+'</span></li>';}).join('')+'</ul>'+
  (ui.teste?''
   :'<button class="btn-grande qr" data-action="mostrar-qr">Mostrar QR Code do convite</button>')+
