@@ -751,3 +751,10 @@ da v96 (encolhe só o mínimo quando transborda) passa a valer
 no instalado, corrigindo o rodapé da versão cortado com
 partida salva. Quando já cabe, tamanho aprovado inalterado.
 Assets ?v=101.
+
+## v102
+Fonte exclusiva Graveto do Bosque Manuscrito v0.3 em toda a
+interface (fontes/ WOFF+TTF locais, preload, font-display
+swap, calt, sem bold/itálico sintéticos, fallback do sistema
+para glifos ausentes). Logo, cartas e avatares intactos.
+Assets ?v=102.
