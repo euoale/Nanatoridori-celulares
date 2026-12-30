@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=82,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=83,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   var PLAYER_COLORS = [
     { id: 'cinza-claro', name: 'Cinza claro', hex: '#9aa3ad', filtro: 'grayscale(1) brightness(1.12) contrast(1.02)' },
@@ -4978,20 +4978,21 @@ function comoLequeHtml(valores,classe){
   }).join('')+'</span>';}
 function openComoJogar(aba){aba=aba||'regras';
  var peng2='<span class="como-pinguins">'+pinguinsHtml('azul',2)+'</span>';
+ /* v83: revisão aprovada — textos curtos pra quem nunca viu
+    ou quer relembrar, sem narrar animação nem repetir entre
+    abas; desenhos novos de contagem e pinguins+Sua vez */
  var regras=
   comoPassoHtml(peng2+comoLequeHtml([1,3,5,7]),
    'O objetivo',
    ['Livre-se de <strong>todas as suas cartas</strong>.',
     'Quem ficar por último com cartas <strong>perde um pinguim</strong>.',
-    'Perder os dois perde o jogo — <strong>todos os outros vencem juntos</strong>.',
-    '<strong>2 a 6 jogadores:</strong> 8 cartas cada, também com 2 — sem cartas da frente. O resto fica no baralho.',
-    'No começo de cada rodada, suas 8 cartas <strong>se desdobram na mão</strong>; a vez aparece quando terminam de pousar.'])+
+    '<strong>2 a 6 jogadores:</strong> 8 cartas cada, o resto fica no baralho.'])+
   comoPassoHtml('<span class="como-mao-exemplo">'+
     comoCartaHtml(3)+comoCartaHtml(4,'sel sobe')+
     comoCartaHtml(4,'sel sobe')+comoCartaHtml(4,'sel sobe')+
     comoCartaHtml(1)+'</span>',
    'Mão fixa, bando junto',
-   ['A ordem da mão <strong>nunca muda</strong>: não reorganize.',
+   ['A ordem da mão <strong>nunca muda</strong>.',
     'Só jogam juntos números iguais <strong>adjacentes</strong> — os três 4 da figura.',
     'Pode jogar <strong>parte</strong> de um bando maior; os que sobram se juntam.'])+
   comoPassoHtml('<span class="como-forca">'+
@@ -5001,7 +5002,7 @@ function openComoJogar(aba){aba=aba||'regras';
     '<span class="como-grupo">'+comoCartaHtml(7)+comoCartaHtml(7)+
     comoCartaHtml(7)+'</span></span>',
    'O que é mais forte',
-   ['Mesa vazia: <strong>qualquer bando</strong> abre.',
+   ['Mesa vazia: <strong>qualquer bando</strong> abre — e não dá pra passar.',
     '<strong>Mais cartas</strong> vence: quatro 1 vencem três 7.',
     'Mesmo tanto: vence o <strong>número maior</strong>. Igual não supera.'])+
   comoPassoHtml('<span class="como-recolher-ex">'+
@@ -5009,20 +5010,18 @@ function openComoJogar(aba){aba=aba||'regras';
     '<span class="como-anterior-ex">'+comoCartaHtml(5)+'</span>'+
     comoSetaHtml('baixo')+'</span>',
    'Depois de superar',
-   ['O bando anterior fica <strong>à direita do seu, bem visível</strong>.',
-    'Recolha ele <strong>inteiro</strong> para qualquer posição da sua mão…',
-    '…ou <strong>descarte</strong> ele. Você escolhe onde ele entra — é assim que se montam bandos novos.'])+
+   ['Recolha o bando anterior <strong>inteiro</strong> pra qualquer posição da sua mão, ou <strong>descarte</strong> ele.',
+    'É escolhendo onde ele entra que se montam bandos novos.'])+
   comoPassoHtml('<span class="como-passar-ex">'+
     comoCartaHtml('verso','baralho-ex')+comoSetaHtml('direita')+
     comoCartaHtml(2,'flutua')+'</span>',
    'Passar é comprar',
-   ['Não quer ou não consegue superar? <strong>Compre 1 carta</strong> do baralho.',
-    'Insira ela <strong>onde quiser</strong> na mão, ou descarte.',
+   ['Não quer ou não consegue superar? <strong>Compre 1 carta</strong> do baralho e insira <strong>onde quiser</strong> na mão, ou descarte. Sem cartas no baralho, passa sem comprar.',
     'Se <strong>todos passarem</strong>, o bando da mesa é descartado e quem o jogou abre de novo.'])+
   comoPassoHtml(peng2,
    'Fim da rodada',
    ['Quem zera a mão sai da rodada; o <strong>último com cartas perde um pinguim</strong> e começa a próxima.',
-    'Perdeu os <strong>dois pinguins</strong>? Perdeu o jogo — <strong>todos os outros vencem juntos</strong>.']);
+    'Perdeu os <strong>dois pinguins</strong>? Perdeu o jogo — <strong>todos os outros vencem juntos</strong>. Com 2 pessoas, vence a outra.']);
  var mexer=
   comoPassoHtml('<span class="como-mao-exemplo desliza-ex">'+
     comoCartaHtml(3)+comoCartaHtml(4,'sel sobe')+
@@ -5030,20 +5029,19 @@ function openComoJogar(aba){aba=aba||'regras';
     comoCartaHtml(1)+'<span class="como-dedo"></span></span>',
    'Deslize o dedo nas cartas iguais',
    ['Deslizar sobre cartas iguais e juntas <strong>seleciona o bando</strong>, mesmo fora da sua vez.',
-    'Elas sobem na mão em leque, com borda vermelha. Deslizar de volta encolhe.'])+
+    'Elas sobem com <strong>borda vermelha</strong>; deslizar de volta encolhe.'])+
   comoPassoHtml('<span class="como-arrastar-ex">'+
     comoCartaHtml(4,'sel')+comoCartaHtml(4,'sel')+
     comoSetaHtml('cima')+'</span>',
    'Arraste todas pra cima',
-   ['Selecionou deslizando, <strong>arrastou todas pra mesa e soltou: jogou</strong> — vale <strong>na hora</strong>.',
-    'Se não superar, o bando volta e aparece o aviso. Sem botão de jogar: é só o gesto.'])+
+   ['Arrastou o bando pra mesa e soltou: <strong>jogou, na hora</strong>. Sem botão de jogar.',
+    'Se não superar, o bando volta e aparece o aviso.'])+
   comoPassoHtml('<span class="como-rotulo-ex">Dudu</span>'+
     '<span class="como-bando-ex">'+comoCartaHtml(6,'inclina-esq')+
     comoCartaHtml(6,'inclina-dir')+'</span>',
-   'Bando na mesa em leque',
-   ['Acima do bando fica <strong>só o nome de quem jogou</strong>; a quantidade e o número já estão nas cartas.',
-    'Seu bando fica um pouquinho inclinado pra esquerda, sem seu nome; o do oponente mostra o nome dele.',
-    'Quando o oponente joga, o bando dele <strong>surge da esquerda e para no meio</strong>; o superado fica à direita enquanto ele decide. Se ele recolher o anterior, as cartas <strong>saem da mesa voltando pra esquerda</strong>; se descartar, <strong>voam uma a uma pro descarte</strong>. Ao chegar a <strong>sua vez</strong>, a <strong>borda dourada da tela pisca duas vezes</strong> e toca o <strong>som de dois toques</strong> (com vibração curta onde o aparelho permite); nas outras telas, só a contagem de quem joga acende duas vezes.'])+
+   'Bando na mesa',
+   ['Acima do bando fica <strong>só o nome de quem jogou</strong>; o seu fica sem nome.',
+    'Na sua vez, <strong>“Sua vez”</strong> aparece no topo e a <strong>borda da tela pisca</strong>.'])+
   comoPassoHtml('<span class="como-contagem-ex">'+
     '<span class="como-contagem-chip azul">'+
     '<svg class="cartas-simbolo" viewBox="0 0 24 18" aria-hidden="true">'+
@@ -5051,56 +5049,41 @@ function openComoJogar(aba){aba=aba||'regras';
     '<rect x="8" y="3" width="9" height="13" rx="2"/>'+
     '<rect x="14" y="4" width="9" height="13" rx="2" transform="rotate(14 18 17)"/></svg>'+
     '<strong>5</strong></span>'+
-    '<span class="como-contagem-chip rosa"><strong>3</strong></span></span>',
+    '<span class="como-contagem-chip rosa">'+
+    '<svg class="cartas-simbolo" viewBox="0 0 24 18" aria-hidden="true">'+
+    '<rect x="2" y="4" width="9" height="13" rx="2" transform="rotate(-14 6 17)"/>'+
+    '<rect x="8" y="3" width="9" height="13" rx="2"/>'+
+    '<rect x="14" y="4" width="9" height="13" rx="2" transform="rotate(14 18 17)"/></svg>'+
+    '<strong>3</strong></span></span>',
    'Quantas cartas os oponentes têm',
-   ['No topo, as <strong>cartinhas na cor de cada oponente</strong> mostram quantas cartas ele tem. A sua quantidade não aparece.',
-    'Toque nelas: aparece só o nome dele, sem bloco em volta.'])+
+   ['No topo, as <strong>cartinhas na cor de cada oponente</strong> mostram quantas cartas ele tem. A sua não aparece.',
+    'Toque nelas: aparece só o nome dele.'])+
   comoPassoHtml('<span class="como-recolher-ex">'+
     comoCartaHtml(6,'atual-inclina')+
     '<span class="como-anterior-ex">'+comoCartaHtml(5)+'</span>'+
     comoSetaHtml('baixo')+'</span>',
    'Recolher arrastando',
-   ['O bando superado fica à direita do seu, bem visível: <strong>arraste ele pra posição que quiser na mão</strong> — a marca dourada mostra onde entra.',
-    'Pra descartar, arraste <strong>em direção ao descarte</strong>, em cima à direita: a direção basta, sem acertar a posição.',
-    'Recolher ou descartar vale <strong>na hora</strong> ao soltar as cartas.',
-    'Se você não decidir, a borda do bando anterior <strong>pisca aos 2 segundos e de novo aos 10</strong> pra lembrar — depois disso, não pisca mais.'])+
+   ['O bando superado fica à direita do seu: <strong>arraste pra posição que quiser na mão</strong> — a marca dourada mostra onde entra.',
+    'Pra descartar, arraste <strong>em direção ao descarte</strong>, em cima à direita.',
+    'Vale <strong>na hora</strong> ao soltar. Se demorar pra decidir, a borda dele <strong>pisca pra lembrar</strong>.'])+
   comoPassoHtml('<span class="como-passar-ex">'+
     comoCartaHtml('verso','baralho-ex')+comoSetaHtml('direita')+
     comoCartaHtml(2,'flutua')+'</span>',
    'Comprar do baralho',
-   ['Passar é <strong>tocar no baralho</strong> (ele pisca de vez em quando quando dá pra comprar).',
-    'Comprar vale <strong>na hora</strong>. A carta aparece <strong>acima da sua mão</strong>: guardar ou descartar ela também vale <strong>na hora</strong>.',
-    'Se <strong>todos passarem</strong>, o bando da mesa <strong>voa pro descarte</strong> e quem o jogou abre de novo.'])+
+   ['Passar é <strong>tocar no baralho</strong>. A carta aparece <strong>acima da sua mão</strong>: arraste pra onde quiser guardar, ou pro descarte.'])+
   comoPassoHtml('<span class="como-descarte-ex">'+
     comoCartaHtml(2,'leque-carta')+comoCartaHtml(5,'leque-carta')+
     comoCartaHtml(7,'leque-carta')+comoCartaHtml(3,'leque-carta')+
-    '</span>',
-   'Descarte em leque',
-   ['O descarte fica em cima, longe da mão; antes do primeiro, ele aparece sutil piscando uma vez.',
-    'Toque na pilha: as cartas <strong>abrem em leque à frente</strong>. Toque para voltar.'])+
-  comoPassoHtml(peng2,
-   'Seus pinguins',
-   ['Ficam no topo, <strong>na cor do seu nome</strong>. O Placar mostra os de todo mundo.',
-    'Quando alguém perde um pinguim, a animação aparece acima do bando para todo mundo e a <strong>próxima rodada começa sozinha</strong> logo depois, sem botão. Se for você, o pinguim da direita do topo some aos poucos; se for outra pessoa, só o pinguim da direita do seu topo gira uma vez.',
-    'Quando alguém zera a mão e salva o pinguim, um pinguim só gira uma vez no espaço acima do bando, para todo mundo ver. Com 3 ou mais pessoas e a rodada seguindo, essa animação é um intervalo sozinha: ninguém joga nem mexe nas cartas durante ela, e o jogo só continua para os demais quando ela termina. Durante qualquer animação de pinguim, “Sua vez”/“Vez de nome” fica escondido e só aparece quando ela termina.',
-    'Se alguém perder os dois pinguins, a partida acaba: o último pinguim some soltando peninhas e os pinguins dos demais entram pulando com confetes — todos os outros vencem juntos (em 2, aparece o nome de quem venceu). A janela de <strong>Nova partida</strong> e a tela do <strong>código da sala</strong> só aparecem depois que as animações dos pinguins terminam.'])+
+    '</span>'+peng2,
+   'Descarte e pinguins',
+   ['Toque na pilha de descarte: as cartas <strong>abrem em leque</strong>. Toque de novo pra voltar.',
+    'Seus pinguins ficam no topo, <strong>na cor do seu nome</strong>; o <strong>Placar</strong> mostra os de todo mundo.',
+    'A próxima rodada <strong>começa sozinha</strong>, sem botão.'])+
   comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
-   'Menu do jogo',
-   ['Toque na <strong>arte do Nanatoridori</strong>, lá em cima.',
-    'Abre <strong>Como jogar</strong>, <strong>Ver o vídeo</strong>, a troca da <strong>sua cor</strong> e <strong>Sair da sala</strong>.'])+
-  comoPassoHtml('<span class="como-menu-ex"><strong>ABC</strong></span>',
-   'Entrar numa sala',
-   ['Toque em <strong>Entrar numa sala</strong>: abre uma janela na frente, com o fundo apagado.',
-    'Digite o <strong>código de 3 letras</strong> e toque em Entrar, ou toque em <strong>Ler QR Code</strong>. Cancelar volta pra tela inicial; cancelar a câmera ou a busca volta pra essa janela, com o código guardado.'])+
-  comoPassoHtml('<span class="como-menu-ex">'+arteHtml('como-arte-menu')+'</span>',
-   'Saiu e voltou',
-   ['Minimizou, bloqueou a tela, trocou de aba ou caiu a internet? <strong>Volte pra esta tela e continue</strong>: o jogo reconecta sozinho, busca a partida como ela está e mostra suas cartas, pinguins e a vez — sem recarregar a página.',
-    'Se a página recarregar no meio, ela <strong>volta pra partida sozinha</strong>. Só sai de verdade tocando em <strong>Sair da sala</strong> no menu.'])+
-  comoPassoHtml('<span class="como-telefone-ex" aria-hidden="true">'+
-    '<span class="como-telefone"></span>'+comoSetaHtml('gira')+'</span>',
-   'Tela em pé',
-   ['No celular e no iPad/tablet, jogue com a <strong>tela em pé</strong>: deitado, aparece o aviso pra virar de volta.',
-    'A tela fica fixa no tamanho do aparelho: arrastar não move a página.']);
+   'Menu e sala',
+   ['Toque na <strong>arte do Nanatoridori</strong>, lá em cima: <strong>Como jogar</strong>, <strong>Ver o vídeo</strong>, a troca da <strong>sua cor</strong> e <strong>Sair da sala</strong>.',
+    '<strong>Entrar numa sala</strong>: código de <strong>3 letras</strong> ou <strong>Ler QR Code</strong>.',
+    'Minimizou ou bloqueou a tela? Volte: o jogo <strong>reconecta sozinho</strong> e continua a partida.']);
  openModal('<h2>Como jogar</h2><button class="btn-pequeno ver-video-como" data-action="ver-video">▶ Ver o vídeo</button><div class="abas">'+
   '<button class="'+(aba==='regras'?'ativa':'')+'" data-action="aba" data-aba="regras">Regras do jogo</button>'+
   '<button class="'+(aba==='mexer'?'ativa':'')+'" data-action="aba" data-aba="mexer">Como mexer na tela</button></div>'+

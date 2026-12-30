@@ -498,6 +498,7 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
 .como-contagem-chip.azul{color:#1565c0}.como-contagem-chip.rosa{color:#c2185b}
 .como-contagem-chip .cartas-simbolo{width:calc(20px*var(--esc-home));height:calc(15px*var(--esc-home))}
 .como-contagem-chip svg rect{fill:rgba(21,101,192,.16);stroke:#1565c0;stroke-width:1.6}
+.como-contagem-chip.rosa svg rect{fill:rgba(194,24,91,.14);stroke:#c2185b}
 
 
 .como-descarte-ex .como-carta:nth-child(1){transform:rotate(-12deg)}
