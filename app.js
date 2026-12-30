@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=89,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=90,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -4210,16 +4210,26 @@ function nomeCampoHtml(){var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName()
  '<span class="campo-nome"><img class="campo-nome-img" src="'+persImg().interface.campoNome+'" alt="" draggable="false">'+
  '<input id="nome" maxlength="30" autocomplete="name" value="'+esc(nome)+'" placeholder="Seu nome"></span>'+
  '<span class="nome-pinguins">'+pinguinsHtml(cor,2)+'</span></div>';}
+/* v90: placa azul-clara orgânica do Continuar (SVG próprio,
+   contorno verde, ramo no canto superior esquerdo) */
+function placaContinuarSvg(){
+ return '<svg class="placa-continuar-svg" viewBox="0 0 430 104" aria-hidden="true">'+
+ '<path d="M28 30 C70 14 140 22 215 18 C290 14 360 16 402 30 C424 38 424 66 402 76 C356 92 288 86 215 90 C142 94 72 92 30 78 C8 70 8 38 28 30Z" fill="#cfe3f5" stroke="#14532d" stroke-width="3.5"/>'+
+ '<path d="M40 46 C120 38 300 40 392 46 M48 66 C140 60 290 62 384 66" stroke="#a9c8e4" stroke-width="2.5" fill="none" stroke-linecap="round"/>'+
+ '<g transform="translate(38 8)"><path d="M0 18 C6 8 14 3 24 2" stroke="#7a4a21" stroke-width="3" fill="none" stroke-linecap="round"/>'+
+ '<path d="M8 10 C2 0 4 -8 12 -12 C16 -4 14 5 8 10Z" fill="#57b34a" stroke="#14532d" stroke-width="1.6"/>'+
+ '<path d="M18 5 C16 -6 21 -13 30 -14 C31 -5 26 3 18 5Z" fill="#7cc95e" stroke="#14532d" stroke-width="1.6"/></g></svg>';}
 function renderHome(){ligarAnimacaoIndicador(null);
  if(ui.pendingInvite)return renderInviteLanding();
  var saved=savedGame(),nomeOk=nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName());
- var html='<main class="tela inicial arvore">'+arvoreSvgHtml()+
+ var html='<main class="tela inicial arvore'+(saved?' com-salva':'')+'">'+arvoreSvgHtml()+
   '<div class="inicial-conteudo"><div class="logo-area">'+arteHtml('arte-inicio')+
   '<p class="sub">Reúna seu bando!</p></div>'+nomeCampoHtml();
  if(saved){var ps=saved.state.players.map(function(p){return p.name;}).join(', ');
-  html+='<button class="btn-grande continuar" data-action="continuar">Continuar partida salva'+
-   '<small>'+esc(ps)+(saved.state.round?' · Rodada '+saved.state.round:' · Sala aberta')+'</small></button>'+
-   '<button class="btn-texto" data-action="apagar-salva">Apagar partida salva</button>';}
+  html+='<button class="placa-continuar" data-action="continuar">'+placaContinuarSvg()+
+   '<span class="placa-continuar-texto"><strong>Continuar partida salva</strong>'+
+   '<small>'+esc(ps)+(saved.state.round?' · Rodada '+saved.state.round:' · Sala aberta')+'</small></span></button>'+
+   '<button class="btn-texto apagar-salva" data-action="apagar-salva">Apagar partida salva</button>';}
  html+='<div class="botoes-placas">'+
   placaBotaoHtml('criar',persImg().interface.placaCriar,'periquito',
    ui.criandoSala?'Criando a sala…':'Criar uma sala',

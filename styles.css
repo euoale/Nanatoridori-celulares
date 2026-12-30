@@ -1200,3 +1200,22 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
  border:calc(3px*var(--esc-home)) solid var(--cor-personagem);
  background:color-mix(in srgb,var(--cor-personagem) 14%,#fff);
  padding:calc(5px*var(--esc-home));box-sizing:border-box}
+
+/* v90: home com partida salva — logo completo sempre, placa azul
+   do Continuar, espaçamentos comprimidos pra caber sem rolagem */
+.tela.inicial.com-salva .inicial-conteudo>.logo-area{flex:none}
+.tela.inicial.com-salva .arte-inicio{max-height:calc(var(--altura-visivel,100dvh)*0.185)}
+.tela.inicial.com-salva .botoes-placas{margin-top:calc(var(--altura-visivel,100dvh)*0.014);gap:calc(8px*var(--esc-home))}
+.tela.inicial.com-salva .icones-inicio{margin-top:calc(6px*var(--esc-home))}
+.tela.inicial.com-salva .mini-ave{width:calc(60px*var(--esc-home))}
+.placa-continuar{position:relative;display:block;width:min(94%,calc(430px*var(--esc-home)));
+ margin:calc(10px*var(--esc-home)) auto 0;background:none;border:0;padding:0;cursor:pointer;font:inherit}
+.placa-continuar-svg{display:block;width:100%;height:auto;pointer-events:none;overflow:visible}
+.placa-continuar-texto{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:calc(2px*var(--esc-home));padding:0 calc(26px*var(--esc-home));box-sizing:border-box;color:#173a4d;pointer-events:none}
+.placa-continuar-texto strong{font-size:calc(23px*var(--esc-home));font-weight:900;line-height:1.1}
+.placa-continuar-texto small{font-size:calc(14px*var(--esc-home));font-weight:700;color:#2c5a63;line-height:1.15;
+ max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.placa-continuar:active{transform:translateY(2px)}
+.arvore .btn-texto.apagar-salva{display:block;margin:calc(2px*var(--esc-home)) auto 0;
+ font-size:calc(15px*var(--esc-home));text-decoration:underline;color:#2c5a63}
