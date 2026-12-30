@@ -1820,3 +1820,14 @@ body.navegador.teclado-aberto .tela.inicial:has(>.inicial-conteudo){
  25%{transform:rotate(-8deg)}55%{transform:rotate(4deg)}
  80%{transform:rotate(-5deg)}}
 @media(prefers-reduced-motion:reduce){.leque-abanando{animation:none}}
+
+/* v100: tela fixa de verdade — a home não rola nem desliza
+   (só com o teclado aberto, para alcançar o campo); a
+   continuidade das bordas fica no theme-color sincronizado
+   e na #faixa-topo do app instalado, sem black-translucent
+   (que mudava a altura útil e fazia a home transbordar). */
+.tela.inicial{overflow:hidden;touch-action:none;
+ overscroll-behavior:none}
+body.teclado-aberto .tela.inicial{overflow-y:auto;
+ touch-action:pan-y;overscroll-behavior:contain}
+html,body{overscroll-behavior:none}

@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=99,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=100,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -2165,7 +2165,11 @@ function sincronizarTemaBordas(){
   var meta=document.querySelector('meta[name="theme-color"]');
   if(meta&&meta.getAttribute('content')!==cor)
    meta.setAttribute('content',cor);
-  document.documentElement.style.backgroundColor=cor;});}
+  document.documentElement.style.backgroundColor=cor;
+  var faixa=document.getElementById('faixa-topo');
+  if(faixa){faixa.style.backgroundColor=cor;
+   faixa.style.backgroundImage=
+    document.querySelector('.modal.aberto')?'none':'';}});}
 if(typeof MutationObserver==='function')
  new MutationObserver(sincronizarTemaBordas).observe(
   document.body,{attributes:true,attributeFilter:['class'],

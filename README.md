@@ -733,3 +733,14 @@ de forma independente, Safari/Chrome podem impor contraste
 ao chrome, e instalação iOS antiga pode exigir reinstalar
 para a nova status bar valer. Regras, animações, MQTT e
 PROTO 2 intactos. Assets ?v=99.
+
+## v100
+Correção de regressão da v99: no app instalado, a status bar
+volta a `default` (black-translucent mudava a altura útil,
+a home transbordava e passava a deslizar). A continuidade
+das bordas fica no theme-color sincronizado e na
+#faixa-topo, agora também sincronizada com a cor composta
+do modal/cena. Home fixa, sem rolagem/deslocamento/elástico
+(só rola por dentro com o teclado aberto); mesa, gestos das
+cartas e rolagem interna de menus/pop-ups preservados.
+Assets ?v=100.
