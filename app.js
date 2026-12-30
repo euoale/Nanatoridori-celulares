@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=97,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=98,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -1433,8 +1433,8 @@ function mostrarSalvaPinguim(info){
   (info.eu?'':'<div class="salva-nome" style="color:'+
    playerColorInfo(info.cor,true).texto+'">'+esc(info.nome)+'</div>')+
   '<div class="salva-frase">'+(info.eu
-   ?(qtd===2?'Você salvou os dois pinguins!':'Você salvou um pinguim!')
-   :(qtd===2?'salvou os dois pinguins!':'salvou um pinguim!'))+'</div>'+
+   ?(qtd===2?'Você salvou os dois pinguins!':'Você salvou o seu pinguim!')
+   :(qtd===2?'salvou os dois pinguins!':'salvou o pinguim dele!'))+'</div>'+
   '<div class="salva-par">'+par+estrelas+'</div>';
  el.classList.remove('rodando');void el.offsetWidth;
  el.classList.add('rodando');}
@@ -3891,8 +3891,8 @@ function atualizarEuPinguins(){
  var qtdSalva=ui.salvaPinguim?
   Math.max(1,Math.min(2,ui.salvaPinguim.penguins||1)):1;
  ajustarFrasePinguim('salva-pinguim',ui.salvaPinguim,
-  qtdSalva===2?'Você salvou os dois pinguins!':'Você salvou um pinguim!',
-  qtdSalva===2?'salvou os dois pinguins!':'salvou um pinguim!',
+  qtdSalva===2?'Você salvou os dois pinguins!':'Você salvou o seu pinguim!',
+  qtdSalva===2?'salvou os dois pinguins!':'salvou o pinguim dele!',
   'salva-nome');
  if(ui.perdaPinguim)ajustarFrasePinguim('perda-pinguim',
   ui.perdaPinguim,

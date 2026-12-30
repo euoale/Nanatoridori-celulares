@@ -711,3 +711,9 @@ preservado (dois ou um) só aparece no encerramento efetivo
 da partida, com a despedida do último pinguim e o placar
 final com os saldos verdadeiros. Regras, sincronização/MQTT
 e PROTO 2 intactos. Assets ?v=97.
+
+## v98
+Texto da cena de salvar no singular: na tela do próprio
+jogador, "Você salvou o seu pinguim!"; nas dos demais,
+"[Nome] salvou o pinguim dele!". Quantidade animada e
+regras inalteradas. Assets ?v=98.
