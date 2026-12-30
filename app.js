@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=100,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=101,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -4632,7 +4632,7 @@ function aplicarEscala(){
    App instalado, teclado aberto e telas muito baixas ficam como
    estavam. Chamado após montar a home e a cada resize. */
 function ajustarHomeNavegador(){
- if(!document.body||appInstalado())return;
+ if(!document.body)return;
  if(document.body.classList.contains('teclado-aberto'))return;
  if(janelaVisivel().altura<520)return;
  var conteudo=document.querySelector('.tela.inicial>.inicial-conteudo');

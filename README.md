@@ -744,3 +744,10 @@ do modal/cena. Home fixa, sem rolagem/deslocamento/elástico
 (só rola por dentro com o teclado aberto); mesa, gestos das
 cartas e rolagem interna de menus/pop-ups preservados.
 Assets ?v=100.
+
+## v101
+Home cabe inteira também no app instalado: a escala medida
+da v96 (encolhe só o mínimo quando transborda) passa a valer
+no instalado, corrigindo o rodapé da versão cortado com
+partida salva. Quando já cabe, tamanho aprovado inalterado.
+Assets ?v=101.

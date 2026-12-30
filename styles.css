@@ -1831,3 +1831,12 @@ body.navegador.teclado-aberto .tela.inicial:has(>.inicial-conteudo){
 body.teclado-aberto .tela.inicial{overflow-y:auto;
  touch-action:pan-y;overscroll-behavior:contain}
 html,body{overscroll-behavior:none}
+
+/* v101: home cabe inteira também no app instalado (rodapé
+   da versão cortado na captura do Alexandre): mesma escala
+   medida da v96, encolhendo só o mínimo quando transborda;
+   quando já cabe, o tamanho aprovado não muda. */
+body.instalado .tela.inicial:has(>.inicial-conteudo){
+ --esc-home:var(--esc-inicial)}
+body.instalado .tela.inicial.com-salva:has(>.inicial-conteudo){
+ --esc-home:var(--esc-inicial-salva)}
