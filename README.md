@@ -583,3 +583,6 @@ manifest 192/512; `icon.svg` com a mesma arte embutida.
 - **Tela inicial com personagem** (versão 86, sem push):
   avatar ave+cor, placas de madeira, pop-up Seu personagem
   com 7 aves, animações a cada 10s. Assets ?v=86.
+- **Correções da tela inicial** (versão 87): sprite na mesma
+  caixa da ave, placas sem retângulo, nome vazio apaga só o
+  texto, contraste do pop-up. Sem push.

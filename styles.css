@@ -1105,7 +1105,7 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
 /* v86: tela inicial com placas e personagem (referência aprovada) */
 .ave-wrap{position:relative;display:inline-block;line-height:0}
 .ave-img{display:block;width:100%;height:auto;pointer-events:none}
-.ave-sprite{display:none;width:100%;background-repeat:no-repeat;pointer-events:none}
+.ave-sprite{display:none;position:absolute;background-repeat:no-repeat;pointer-events:none}
 .arvore .nome-linha{gap:calc(8px*var(--esc-home));padding:0 calc(4px*var(--esc-home))}
 .avatar-personagem{position:relative;flex:none;width:calc(66px*var(--esc-home));height:calc(66px*var(--esc-home));
  border-radius:50%;border:calc(3px*var(--esc-home)) solid var(--cor-personagem);
@@ -1113,7 +1113,6 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
  padding:calc(5px*var(--esc-home));cursor:pointer;overflow:visible}
 .avatar-personagem .ave-wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 .avatar-personagem .ave-img{max-height:100%;width:auto;max-width:100%}
-.avatar-personagem .ave-sprite{max-height:100%}
 .campo-nome{position:relative;flex:1;min-width:0;height:calc(66px*var(--esc-home))}
 .campo-nome-img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none}
 .arvore .nome-linha .campo-nome input{position:absolute;inset:0;width:100%;height:100%;
@@ -1132,8 +1131,9 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
 .placa-ave{position:absolute;z-index:2;pointer-events:none}
 .placa-ave.ave-criar{left:calc(-6px*var(--esc-home));top:calc(-34px*var(--esc-home));width:calc(76px*var(--esc-home))}
 .placa-ave.ave-entrar{right:calc(-4px*var(--esc-home));top:calc(-30px*var(--esc-home));width:calc(112px*var(--esc-home))}
-.placa-botao.cinza .placa-img,.placa-botao.cinza .placa-ave{filter:grayscale(.85);opacity:.55}
-.placa-botao.cinza .placa-texto{color:#6b7280}
+.arvore .placa-botao,.arvore .mini-placa{background:none;box-shadow:none;border:0}
+.arvore .placa-botao.cinza,.arvore .placa-botao.cinza-sem-nome{filter:none;opacity:1}
+.placa-botao.cinza .placa-texto{color:rgba(20,83,45,.42)}
 .placa-botao:active{transform:translateY(2px)}
 .arvore .icones-inicio{gap:calc(44px*var(--esc-home));margin-top:calc(16px*var(--esc-home))}
 .mini-placa{display:flex;flex-direction:column;align-items:center;background:none;border:0;
@@ -1171,7 +1171,7 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
  background:var(--cor-personagem);color:#fff;font-weight:900;align-items:center;justify-content:center;
  font-size:calc(16px*var(--esc-home));border:2px solid #fff}
 .personagem-opcao.atual .personagem-check{display:flex}
-.personagem-nome{font-weight:800;color:#173a4d;font-size:calc(14px*var(--esc-home));line-height:1.15}
-.personagem-cor{font-size:calc(12px*var(--esc-home));color:#2c5a63;line-height:1.15}
+.personagem-nome{font-weight:800;color:#fff;font-size:calc(14px*var(--esc-home));line-height:1.15}
+.personagem-cor{font-size:calc(12px*var(--esc-home));color:#cfe8ac;line-height:1.15}
 .personagem-fechar{margin-top:calc(6px*var(--esc-home))}
 @media(prefers-reduced-motion:reduce){.pulso-personagem,.pulso-personagem::after{animation:none}}

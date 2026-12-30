@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=86,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=87,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -4094,21 +4094,37 @@ function tocarSprite(wrap){
  if(!wrap||movimentoReduzido())return;
  var id=wrap.getAttribute('data-ave'),sp=persImg().sprites[id];
  var el=wrap.querySelector('.ave-sprite'),img=wrap.querySelector('.ave-img');
- if(!sp||!el||wrap._animando)return;
+ if(!sp||!el||!img||wrap._animando)return;
  wrap._animando=true;
- el.style.backgroundImage='url('+sp.img+')';
- el.style.backgroundSize=(sp.cols*100)+'% '+(sp.frames/sp.cols*100)+'%';
- el.style.aspectRatio=sp.fw+'/'+sp.fh;
- el.style.display='block';if(img)img.style.visibility='hidden';
- var f=0;
- wrap._spriteTimer=setInterval(function(){
-  if(!document.contains(wrap)){clearInterval(wrap._spriteTimer);return;}
-  var col=f%sp.cols,row=Math.floor(f/sp.cols),rows=sp.frames/sp.cols;
-  el.style.backgroundPosition=(col/(sp.cols-1)*100)+'% '+(rows>1?row/(rows-1)*100:0)+'%';
-  f++;
-  if(f>=sp.frames){clearInterval(wrap._spriteTimer);wrap._animando=false;
-   el.style.display='none';if(img)img.style.visibility='';}
- },50);}
+ /* v87: sprite ocupa exatamente a caixa da ave estática. O quadro
+    tem 11px de margem transparente de cada lado (22 no original,
+    sprites embutidos na metade); o conteúdo do quadro é a ave.
+    Só troca depois de decodificar — ave visível o tempo todo. */
+ var pre=new Image();
+ pre.onload=function(){
+  if(!document.contains(wrap)){wrap._animando=false;return;}
+  var wr=wrap.getBoundingClientRect(),ir=img.getBoundingClientRect();
+  if(!ir.width||!ir.height){wrap._animando=false;return;}
+  var margem=11,cw=sp.fw-2*margem,ch=sp.fh-2*margem;
+  el.style.width=(ir.width*sp.fw/cw)+'px';
+  el.style.height=(ir.height*sp.fh/ch)+'px';
+  el.style.left=(ir.left-wr.left-margem*ir.width/cw)+'px';
+  el.style.top=(ir.top-wr.top-margem*ir.height/ch)+'px';
+  el.style.backgroundImage='url('+sp.img+')';
+  el.style.backgroundSize=(sp.cols*100)+'% '+(sp.frames/sp.cols*100)+'%';
+  el.style.backgroundPosition='0% 0%';
+  el.style.display='block';img.style.visibility='hidden';
+  var f=0;
+  wrap._spriteTimer=setInterval(function(){
+   if(!document.contains(wrap)){clearInterval(wrap._spriteTimer);return;}
+   var col=f%sp.cols,row=Math.floor(f/sp.cols),rows=sp.frames/sp.cols;
+   el.style.backgroundPosition=(col/(sp.cols-1)*100)+'% '+(rows>1?row/(rows-1)*100:0)+'%';
+   f++;
+   if(f>=sp.frames){clearInterval(wrap._spriteTimer);wrap._animando=false;
+    el.style.display='none';img.style.visibility='';}
+  },50);};
+ pre.onerror=function(){wrap._animando=false;};
+ pre.src=sp.img;}
 function pararTimersInicio(){
  ['homeAnimTimer','avatarAnimTimer','popupAnimTimer'].forEach(function(k){
   if(ui[k]){clearInterval(ui[k]);ui[k]=null;}});}
