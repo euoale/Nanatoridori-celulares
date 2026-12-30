@@ -717,3 +717,19 @@ Texto da cena de salvar no singular: na tela do próprio
 jogador, "Você salvou o seu pinguim!"; nas dos demais,
 "[Nome] salvou o pinguim dele!". Quantidade animada e
 regras inalteradas. Assets ?v=98.
+
+## v99
+Continuidade visual das bordas: a meta theme-color e o fundo
+do html acompanham a cor composta visível no topo — fundo da
+tela (inicial #e9f0b6, mesa #dff0b8) mais o escurecimento do
+modal, descarte ou cena de pinguim aberto, na ordem das
+camadas — e restauram ao fechar. No app instalado iOS, a
+status bar passa a black-translucent para o gradiente do
+jogo aparecer atrás do relógio, com o conteúdo protegido
+pelas safe areas como antes. Manifesto mantém
+theme/background #e9f0b6 (tela de abertura). Limitações:
+uma única theme-color não define as duas barras do sistema
+de forma independente, Safari/Chrome podem impor contraste
+ao chrome, e instalação iOS antiga pode exigir reinstalar
+para a nova status bar valer. Regras, animações, MQTT e
+PROTO 2 intactos. Assets ?v=99.

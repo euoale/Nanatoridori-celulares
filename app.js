@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=98,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=99,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -2130,8 +2130,52 @@ function verificarAtualizacao(forcar){
     String(publicada));}catch(e){/* ok */}
    location.replace(location.pathname+'?v='+publicada+location.hash);})
   .catch(function(){/* sem internet: segue na versão atual */});}
+/* v99: continuidade visual das bordas — a meta theme-color
+   (barra do navegador/Android) e o fundo do html acompanham a
+   cor composta visível no topo: fundo da tela + escurecimento
+   do modal/cena aberto, na ordem das camadas. Ao fechar,
+   volta ao tom do fundo. No app instalado iOS, a status bar
+   translúcida deixa o próprio gradiente aparecer atrás do
+   relógio; o conteúdo segue protegido pelas safe areas. */
+function corCompostaBorda(){
+ var mesa=!!document.querySelector('.tela.mesa');
+ var base=mesa?[223,240,184]:[233,240,182];
+ if(document.body.classList.contains('vire-celular'))
+  return '#dfe7a3';
+ var camadas=['#modal.aberto','.descarte-frente.aberta',
+  '#perda-pinguim.rodando','#salva-pinguim.rodando',
+  '#perde-dois.rodando'];
+ camadas.forEach(function(sel){
+  var el=document.querySelector(sel);if(!el)return;
+  var m=/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/
+   .exec(getComputedStyle(el).backgroundColor||'');
+  if(!m)return;
+  var a=m[4]==null?1:parseFloat(m[4]);
+  if(!(a>0))return;
+  base=base.map(function(v,i){
+   return Math.round((+m[i+1])*a+v*(1-a));});});
+ return '#'+base.map(function(v){
+  return v.toString(16).padStart(2,'0');}).join('');}
+var temaBordaAgendado=false;
+function sincronizarTemaBordas(){
+ if(temaBordaAgendado)return;temaBordaAgendado=true;
+ requestAnimationFrame(function(){
+  temaBordaAgendado=false;
+  var cor=corCompostaBorda();
+  var meta=document.querySelector('meta[name="theme-color"]');
+  if(meta&&meta.getAttribute('content')!==cor)
+   meta.setAttribute('content',cor);
+  document.documentElement.style.backgroundColor=cor;});}
+if(typeof MutationObserver==='function')
+ new MutationObserver(sincronizarTemaBordas).observe(
+  document.body,{attributes:true,attributeFilter:['class'],
+   subtree:true,childList:true});
+document.addEventListener('visibilitychange',function(){
+ if(!document.hidden)sincronizarTemaBordas();});
+window.addEventListener('pageshow',sincronizarTemaBordas);
+window.addEventListener('resize',sincronizarTemaBordas);
 function openModal(html,classe){$modal.innerHTML='<div class="modal-caixa">'+html+'</div>';
- $modal.className='modal aberto '+(classe||'');}
+ $modal.className='modal aberto '+(classe||'');sincronizarTemaBordas();}
 function closeModal(){var v=$modal.querySelector('video.video-jogador-video');if(v)v.pause();
  if(document.activeElement&&document.activeElement.blur&&
   $modal.contains(document.activeElement))document.activeElement.blur();
