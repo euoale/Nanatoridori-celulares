@@ -1,6 +1,6 @@
 # Nanatoridori celulares
 
-Versão 82 local (sem push).
+Versão 92.
 v82: cartas iniciais desdobrando (prévia
 preview-cartas-iniciais-desdobrando aprovada, SEM o som de
 cartas batendo — ele não gostou; só o efeito visual): no
@@ -597,7 +597,44 @@ v89 local (sem push): pacote consolidado v88. Indicador de turno com o personage
 Home com partida salva: logo completo sempre visível, Continuar em placa de madeira azul-clara orgânica com ramo, Apagar sublinhado abaixo, espaçamentos comprimidos pra caber sem rolagem. Sem salva, home inalterada.
 
 ## v91 (sem push)
-Atualização consolidada: home sem rótulo externo, aviso #174C43, rolagem se tela baixa, periquito só leque, corujas 60s, pop-ups madeira, lobby avatares, placar/menu mini aves, resultados avatar sem painel, placar final todos. Relatórios relatorio-43-itens.csv e relatorio-telas-adequacao.md.
+Atualização consolidada: home sem rótulo externo, aviso #174C43, rolagem se tela baixa, periquito só leque, corujas 60s, pop-ups madeira, lobby avatares, placar/menu mini aves, resultados avatar sem painel, placar final todos.
 
-## v92 (sem push)
-Adequação das telas restantes aprovada por Alexandre: erros/espera/código em modal madeira orgânica (Tentar de novo verde, Voltar/Cancelar pêssego, salas em placas creme), convite por link com placa pêssego igual Entrar, descarte ampliado com rótulo creme legível, vídeo com moldura madeira e Fechar pêssego, toasts em placa creme, vire o celular/iPad com fundo geométrico original e placa creme. Sem confirmação de sair no jogo (sair é direto; Sair do menu já era pêssego desde a v91). Só visual; textos/ações/fluxos preservados.
+## v92
+Auditoria item a item da grande atualização (43 itens) sobre a
+v91: corrigidas as lacunas que a v91 declarava mas não chegavam
+à tela (especificidade de CSS nos pop-ups Entrar/sala teste/
+convite/placar, lobby sem cartões escuros e com nomes legíveis,
+Mostrar QR abrindo já com o QR, presença real travando o
+Começar), rolagem de verdade em tela baixa/teclado sem esconder
+controles, nomes da partida salva sem reticências, seletor com
+recorte circular e Fechar legível, pulso de seleção sem encolher
+nem ficar preso, troca de personagem na sala persistida, leque
+do periquito sem fantasma e periquito inclinado apoiado na
+placa, resultados sobre jogo escurecido sem painel (salvou um/
+dois pinguins reais, avatar do perdedor e dos vencedores com
+aro dourado só na conquista, frase do último pinguim), placar
+final em janela madeira com selo Perdeu, câmera do QR sem
+vazamento ao cancelar/fechar, snapshot de reconexão sem repetir
+cenas e chaves anti-repetição zeradas na nova partida. Regras,
+sincronização/MQTT e PROTO 2 intactos. Assets ?v=92.
+
+## v93
+Correção da mesa deslocada/ampliada no iPhone (relato com captura
+~420x912): os campos de nome da sala teste caíam abaixo de 16px
+com o teclado aberto e o iOS dava zoom automático, que ficava
+preso ao abrir a mesa; como o cálculo de escala usava o
+visualViewport cru (dividido pelo zoom), a mesa era dimensionada
+para uma tela menor que a real e estourava a largura. Agora
+nenhum campo fica abaixo de 16px, largura/altura visíveis são
+normalizadas pela escala do visualViewport, fechar modal tira o
+foco do campo e há travas de largura (overflow-x clip). Item
+11.01 aprovado implementado: modais de momento/conexão, toasts,
+convite recebido, Vire o celular, descarte à frente/vazio,
+Saindo, espera/erro do vídeo, botões pequenos do topo/lobby e
+troca de tela da sala teste em madeira orgânica; opções de sala
+como placas creme com avatares (cores publicadas junto aos nomes
+no código da sala, compatível com clientes antigos); confirmações
+novas em placa madeira para Apagar partida salva e Sair da sala
+(cancelar volta sem efeito). Corrigido também o convite recebido
+por link (#entrar=...), que quebrava a página em branco. Regras,
+sincronização/MQTT e PROTO 2 intactos. Assets ?v=93.

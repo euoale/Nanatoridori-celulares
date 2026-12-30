@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=92,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=93,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -420,7 +420,7 @@ function viewFor(s,playerId,presence){
   you:me?{id:me.id,hand:me.hand.slice()}:null,
   players:s.players.map(function(p){return{id:p.id,name:p.name,color:p.color,bird:p.bird,
    penguins:p.penguins,out:p.out,handCount:p.hand.length,
-   connected:presence[p.id]!==false};})};}
+   connected:presence[p.id]===true};})};}
 /* v78: estado da sala de teste secreta — mesmo motor e mesmas
    regras da sala real (2 a 6, 8 cartas cada, sem duelo/pontos),
    criado e jogado só neste aparelho: sem MQTT, sem convite e
@@ -677,6 +677,7 @@ function sanitizeState(state){
       ts: (meta && meta.ts) || Date.now(),
       revogado: !!(meta && meta.revogado),
       nomes: (meta && meta.nomes) || [],
+      cores: (meta && meta.cores) || [],
       fase: (meta && meta.fase) || null
     });
     return importCodeKey(code).then(function (key) {
@@ -707,6 +708,7 @@ function sanitizeState(state){
       return { invite: inner.invite || null, code: inner.code || code,
         ts: inner.ts || 0, revogado: !!inner.revogado,
         nomes: Array.isArray(inner.nomes) ? inner.nomes : [],
+        cores: Array.isArray(inner.cores) ? inner.cores : [],
         fase: inner.fase || null };
     }).catch(function () { return null; }); // código errado/adulterado
   }
@@ -1380,10 +1382,14 @@ function mostrarPerdeDois(info){
   confetes+='<span class="dois-confete" style="left:'+(4+((k*37)%92))+
    '%;background:'+coresConfete[k%coresConfete.length]+
    ';animation-delay:'+((k%7)*0.09).toFixed(2)+'s"></span>';
- el.innerHTML='<div class="dois-txt1">'+(info.eu
-   ?'Você perdeu<br>os dois pinguins'
+ var avataresVenc=info.vencedores.map(function(p){
+  return resultadoAvatarHtml(p.cor,true);}).join('');
+ var frasePerda=(info.antes>=2?'os dois pinguins':'o último pinguim');
+ el.innerHTML=resultadoAvatarHtml(info.cor,false)+
+  '<div class="dois-txt1">'+(info.eu
+   ?'Você perdeu<br>'+frasePerda
    :'<span style="color:'+playerColorInfo(info.cor,true).texto+'">'+
-    esc(info.nome)+'</span> perdeu<br>os dois pinguins')+'</div>'+
+    esc(info.nome)+'</span> perdeu<br>'+frasePerda)+'</div>'+
   '<div class="dois-palco"><img class="dois-perdedor" src="'+src+
   '" style="filter:'+f+
   ' drop-shadow(0 6px 8px rgba(23,58,77,.35))" alt="">'+penas+
@@ -1392,7 +1398,8 @@ function mostrarPerdeDois(info){
    ?'<span style="color:'+
     playerColorInfo(info.vencedores[0].cor,true).texto+'">'+
     esc(info.vencedores[0].nome)+'</span> venceu!'
-   :'Todos os outros<br>vencem juntos!')+'</div>'+confetes;
+   :'Todos os outros<br>vencem juntos!')+'</div>'+
+  '<div class="dois-vencedores-avatares">'+avataresVenc+'</div>'+confetes;
  el.classList.remove('rodando');void el.offsetWidth;
  el.classList.add('rodando');}
 
@@ -1414,12 +1421,20 @@ function mostrarSalvaPinguim(info){
  var el=document.getElementById('salva-pinguim');
  if(!el){el=document.createElement('div');el.id='salva-pinguim';
   el.setAttribute('aria-hidden','true');document.body.appendChild(el);}
- var par=pinguimGiroHtml(info.cor,'salva-giro unico',0);
+ var qtd=Math.max(1,Math.min(2,info.penguins||1));
+ var par=qtd===2?pinguimGiroHtml(info.cor,'salva-giro',0)+
+   pinguimGiroHtml(info.cor,'salva-giro',0.35)
+  :pinguimGiroHtml(info.cor,'salva-giro unico',0);
+ var estrelas='<span class="resultado-estrela e1">★</span>'+
+  '<span class="resultado-estrela e2">★</span>'+
+  '<span class="resultado-estrela e3">★</span>';
  el.innerHTML=resultadoAvatarHtml(info.cor,true)+
   (info.eu?'':'<div class="salva-nome" style="color:'+
    playerColorInfo(info.cor,true).texto+'">'+esc(info.nome)+'</div>')+
-  '<div class="salva-frase">'+(info.eu?'Você salvou seu pinguim!':'salvou o pinguim!')+'</div>'+
-  '<div class="salva-par">'+par+'</div>';
+  '<div class="salva-frase">'+(info.eu
+   ?(qtd===2?'Você salvou os dois pinguins!':'Você salvou um pinguim!')
+   :(qtd===2?'salvou os dois pinguins!':'salvou um pinguim!'))+'</div>'+
+  '<div class="salva-par">'+par+estrelas+'</div>';
  el.classList.remove('rodando');void el.offsetWidth;
  el.classList.add('rodando');}
 /* v53: fila única dos pinguins — salvar, perder um e perder
@@ -1557,8 +1572,13 @@ function abanarLeque(wrap){
  var leque=document.createElement('span');
  leque.className='leque-periquito';
  leque.style.backgroundImage='url('+img.src+')';
+ leque.style.left=img.offsetLeft+'px';leque.style.top=img.offsetTop+'px';
+ leque.style.width=img.offsetWidth+'px';
+ leque.style.height=img.offsetHeight+'px';
+ img.classList.add('leque-base');
  wrap.appendChild(leque);
- setTimeout(function(){leque.remove();wrap._animando=false;},1250);}
+ setTimeout(function(){leque.remove();img.classList.remove('leque-base');
+  wrap._animando=false;},1250);}
 function movimentoReduzido(){
  return typeof matchMedia==='function'&&
   matchMedia('(prefers-reduced-motion: reduce)').matches;}
@@ -2089,6 +2109,9 @@ function verificarAtualizacao(forcar){
 function openModal(html,classe){$modal.innerHTML='<div class="modal-caixa">'+html+'</div>';
  $modal.className='modal aberto '+(classe||'');}
 function closeModal(){var v=$modal.querySelector('video.video-jogador-video');if(v)v.pause();
+ if(document.activeElement&&document.activeElement.blur&&
+  $modal.contains(document.activeElement))document.activeElement.blur();
+ if(typeof stopScanner==='function')stopScanner();
  ui.videoAberto=false;if(ui.popupAnimTimer){clearInterval(ui.popupAnimTimer);ui.popupAnimTimer=null;}$modal.className='modal';$modal.innerHTML='';ui.qrAberto=false;
  if(ui.descarteAberto)fecharDescarte();}
 function cartasImg(){return global.NANATORIDORI_CARTAS||{};}
@@ -2249,7 +2272,7 @@ function cartaHtml(card,opts){opts=opts||{};
         '" style="--cor-personagem:' + c.hex + '" aria-label="' +
         esc(c.name) + ', ' + esc(c.cor) + (atual ? ' (seu personagem)' :
           dono ? ' (de ' + esc(dono.name) + ', trocar)' : '') + '">' +
-        '<span class="personagem-circulo">' + aveHtml(c.id, 'personagem-ave') +
+        '<span class="personagem-circulo"><span class="personagem-recorte">' + aveHtml(c.id, 'personagem-ave') + '</span>' +
         '<span class="personagem-check" aria-hidden="true">✓</span></span>' +
         '<span class="personagem-nome">' + esc(c.name) + '</span>' +
         '<span class="personagem-cor">' + esc(c.cor) +
@@ -2265,6 +2288,8 @@ function cartaHtml(card,opts){opts=opts||{};
   function selecionarPersonagem(el, cor) {
     document.querySelectorAll('.personagem-opcao').forEach(function (o) {
       o.classList.toggle('atual', o.getAttribute('data-cor') === cor);
+      var circ = o.querySelector('.personagem-circulo');
+      if (circ && o !== el) circ.classList.remove('pulso-personagem');
     });
     pulsoPersonagem(el.querySelector('.personagem-circulo'));
     tocarSprite(el.querySelector('.ave-wrap'));
@@ -2309,12 +2334,14 @@ function cartaHtml(card,opts){opts=opts||{};
     }
   }
   function stopScanner() {
+    ui.scannerCancelado = true;
     if (!ui.scanner) return;
     clearInterval(ui.scanner.timer);
     ui.scanner.stream.getTracks().forEach(function (t) { t.stop(); });
     ui.scanner = null;
   }
   function openScanner(onResult, onCancel) {
+    ui.scannerCancelado = false;
     openModal('<h2>Ler QR Code</h2>' +
       '<p class="legenda">Aponte a câmera para o QR Code no outro ' +
       'dispositivo.</p>' +
@@ -2340,6 +2367,10 @@ function cartaHtml(card,opts){opts=opts||{};
     navigator.mediaDevices.getUserMedia({
       video: { facingMode: { ideal: 'environment' } }, audio: false
     }).then(function (stream) {
+      if (ui.scannerCancelado) {
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        return;
+      }
       video.srcObject = stream;
       video.play();
       var canvas = document.createElement('canvas');
@@ -2361,6 +2392,7 @@ function cartaHtml(card,opts){opts=opts||{};
       }, 220);
       ui.scanner = { stream: stream, timer: timer };
     }).catch(function () {
+      if (ui.scannerCancelado) return;
       openModal('<h2>Câmera não liberada</h2><p class="legenda">Não ' +
         'consegui usar a câmera (permissão negada ou indisponível). ' +
         'Sem problema: entre com o código de 3 letras.</p>' +
@@ -2398,10 +2430,19 @@ function refreshView(cause){
    detectarMaoInicial(viewAnterior,ui.view);
   detectarBandoDescarte(viewAnterior,ui.view);
   detectarAnimacoesOponente(viewAnterior,ui.view);
+  /* v92: partida nova (lobby->rodada 1) ou volta ao lobby
+     zera as chaves anti-repetição das cenas de pinguim */
+  if(viewAnterior&&((viewAnterior.phase==='lobby'&&
+      ui.view.phase==='playing'&&ui.view.round===1)||
+     (viewAnterior.phase!=='lobby'&&ui.view.phase==='lobby'))){
+   ui.salvaPinguimChaves={};ui.salvaPinguimChave=null;
+   ui.perdaPinguimChave=null;}
   /* salva antes do contorno: o intervalo v73 já vale quando o
-     aviso da próxima vez é detectado, e ele espera a cena */
-  detectarSalvaPinguim(viewAnterior,ui.view);
-  detectarPerdaPinguim(viewAnterior,ui.view);
+     aviso da próxima vez é detectado, e ele espera a cena.
+     Snapshot de reconexão não dispara cenas do que passou. */
+  if(!cause||cause.kind==='action'){
+   detectarSalvaPinguim(viewAnterior,ui.view);
+   detectarPerdaPinguim(viewAnterior,ui.view);}
   detectarContornoVez(viewAnterior,ui.view);
   /* v59: se outra pessoa tocar Nova partida enquanto ESTE
      aparelho ainda está nas animações dos pinguins, o estado já
@@ -2537,7 +2578,7 @@ function doAction(action) {
         'continuo tentando de novo sozinho. Se não entrar, confira o ' +
         'código com quem está na sala.</p>' +
         '<button class="botao fantasma" ' +
-        'data-action="cancelar-entrada-servidor">Cancelar</button>','madeira');
+        'data-action="cancelar-entrada-servidor">Cancelar</button>','momento');
     }
     if (ui.role && ui.view) render();
   }
@@ -2774,8 +2815,11 @@ function doAction(action) {
     var nomes = ui.peer.state ? ui.peer.state.players.map(function (p) {
       return p.name;
     }) : [];
+    var cores = ui.peer.state ? ui.peer.state.players.map(function (p) {
+      return p.color;
+    }) : [];
     encryptInviteForCode(code, encodeInvite(relay.secret, brokerIndex),
-      { ts: Date.now(), nomes: nomes,
+      { ts: Date.now(), nomes: nomes, cores: cores,
         fase: ui.peer.state ? ui.peer.state.phase : null })
       .then(function (payload) {
         if (ui.relay === relay && relay.mqtt && relay.mqtt.connected &&
@@ -3158,7 +3202,7 @@ function doAction(action) {
           '<p class="legenda">Pedindo a partida a quem já está na ' +
           'sala. Mantenha esta página aberta.</p>' +
           '<button class="botao fantasma" ' +
-          'data-action="cancelar-entrada-servidor">Cancelar</button>','madeira');
+          'data-action="cancelar-entrada-servidor">Cancelar</button>','momento');
         connectRelay(relay);
         relay.joinTimer = setInterval(function () {
           if (ui.relay !== relay || !relay.joining) {
@@ -3183,14 +3227,14 @@ function doAction(action) {
                   'dispositivo.'
                 : '') + '</p>' +
               '<button class="botao" data-action="voltar-inicio">' +
-              'Voltar ao início</button>','madeira');
+              'Voltar ao início</button>','momento');
           }
         }, 2500);
       }).catch(function () {
         openModal('<h2>Não deu para entrar</h2><p class="legenda">Não ' +
           'consegui preparar a conexão neste navegador.</p>' +
           '<button class="botao" data-action="voltar-inicio">' +
-          'Voltar ao início</button>','madeira');
+          'Voltar ao início</button>','momento');
       });
   }
   function concluirEntrada() {
@@ -3220,7 +3264,7 @@ function doAction(action) {
     openModal('<h2>Não deu para entrar</h2><p class="legenda">' +
       esc(message) + '</p>' +
       '<button class="botao" data-action="voltar-inicio">' +
-      'Voltar ao início</button>','madeira');
+      'Voltar ao início</button>','momento');
   }
   /* Com o snapshot na mão, decide: retomar o lugar, assumir o nome que
      estava desconectado, entrar como jogador novo ou recusar. */
@@ -3287,8 +3331,11 @@ function doAction(action) {
   function joinedPlayersHtml() {
     if (!ui.view || !ui.view.players) return '';
     var chips = ui.view.players.map(function (p) {
+      var infoChip=playerColorInfo(p.color);
       return '<span class="chip-entrou' + (p.connected ? '' : ' fora') +
-        '">' + colorDotHtml(p, ui.view) + nomeDeHtml(p, true) +
+        '"><span class="chip-avatar" style="--cor-personagem:' +
+        infoChip.hex + '">' + aveHtml(infoChip.id, 'chip-ave') +
+        '</span>' + nomeDeHtml(p, true) +
         (p.star ? ' <span class="estrela">★</span>' : '') +
         (p.id === ui.view.youId ? ' (você)' : '') +
         (p.connected ? '' : ' · desconectado') + '</span>';
@@ -3504,7 +3551,7 @@ function doAction(action) {
           : 'Ainda procurando — se o código acabou de ser criado, ' +
             'ele pode levar alguns segundos para funcionar.') + '</p>' +
         '<button class="botao fantasma" ' +
-        'data-action="cancelar-busca-codigo">Cancelar</button>','madeira');
+        'data-action="cancelar-busca-codigo">Cancelar</button>','momento');
     }
     function tentar() {
       if (busca.cancelada) return;
@@ -3537,7 +3584,7 @@ function doAction(action) {
         '<button class="botao" data-action="entrar-sala">' +
         'Tentar de novo</button>' +
         '<button class="botao fantasma" data-action="cancelar-entrada">' +
-        'Cancelar</button>','madeira');
+        'Cancelar</button>','momento');
       return;
     }
     if (!resultado.salas.length) {
@@ -3552,7 +3599,7 @@ function doAction(action) {
         '<button class="botao" data-action="entrar-sala">' +
         'Tentar de novo</button>' +
         '<button class="botao fantasma" data-action="cancelar-entrada">' +
-        'Cancelar</button>','madeira');
+        'Cancelar</button>','momento');
       return;
     }
     if (resultado.salas.length > 1) {
@@ -3560,17 +3607,25 @@ function doAction(action) {
       var opcoes = resultado.salas.map(function (sala, i) {
         var nomes = sala.nomes && sala.nomes.length
           ? sala.nomes.join(', ') : 'jogadores sem nome no convite';
-        return '<button class="botao grande" ' +
+        var avatares = (sala.cores || []).map(function (cor) {
+          var info = playerColorInfo(cor);
+          return '<span class="opcao-sala-avatar" ' +
+            'style="--cor-personagem:' + info.hex + '">' +
+            aveHtml(info.id, 'opcao-sala-ave') + '</span>';
+        }).join('');
+        return '<button class="botao grande opcao-sala" ' +
           'data-action="escolher-sala-codigo" data-id="' + i + '">' +
-          'Sala de ' + esc(nomes) +
+          (avatares ? '<span class="opcao-sala-avatares">' + avatares +
+            '</span>' : '') +
+          '<span>Sala de ' + esc(nomes) +
           (sala.fase && sala.fase !== 'lobby' ? ' (jogando)' : '') +
-          '</button>';
+          '</span></button>';
       }).join('');
       openModal('<h2>Tem mais de uma sala com esse código</h2>' +
         '<p class="legenda">Confira quem já está na sua sala e toque ' +
         'nela:</p>' + opcoes +
         '<button class="botao fantasma" data-action="cancelar-entrada">' +
-        'Cancelar</button>','madeira');
+        'Cancelar</button>','momento');
       return;
     }
     acceptInvite(resultado.salas[0].invite, code);
@@ -3589,6 +3644,20 @@ function voltarAoInicio(){
  ui.ultimoEventoSeq=-1;ui.criandoSala=false;
  limparHashConvite();closeModal();renderHome();
  verificarAtualizacao(true);}
+/* v93 (11.01 aprovado): confirmação em placa madeira para
+   apagar a partida salva e sair da sala. Cancelar volta sem
+   efeito (reabrindo o menu, se veio dele); confirmar executa
+   exatamente a ação de antes. */
+function confirmarAcao(titulo, texto, rotulo, acao) {
+  ui.confirmacaoPendente = acao;
+  ui.confirmacaoDoMenu = $modal.classList.contains('menu-logo');
+  openModal('<h2>' + titulo + '</h2><p class="legenda">' + texto +
+    '</p><button class="botao confirmar-sim" ' +
+    'data-action="confirmar-acao">' + rotulo + '</button>' +
+    '<button class="botao fantasma confirmar-nao" ' +
+    'data-action="cancelar-confirmacao">Cancelar</button>',
+    'momento confirmacao');
+}
 function sairDaSala() {
     /* v78: sair do teste não anuncia, não apaga partida salva
        nem limpa código/sessão reais — só volta à inicial */
@@ -3606,7 +3675,7 @@ function sairDaSala() {
     }
     if (ui.peer) ui.peer.announceLeave();
     if (!outrosPresentes) clearRoomCode(relay);
-    openModal('<h2>Saindo…</h2><p class="legenda">Um instante.</p>','saindo');
+    openModal('<h2>Saindo…</h2><p class="legenda">Um instante.</p>','momento saindo');
     setTimeout(function () {
       voltarAoInicio();
       toast('Você saiu da sala. Os outros continuam jogando.');
@@ -4205,7 +4274,11 @@ function ligarAnimacaoPopup(){
 function pulsoPersonagem(el){
  if(!el||movimentoReduzido())return;
  el.classList.remove('pulso-personagem');void el.offsetWidth;
- el.classList.add('pulso-personagem');}
+ el.classList.add('pulso-personagem');
+ el.addEventListener('animationend',function limpar(ev){
+  if(ev.animationName.indexOf('pulso')!==0)return;
+  el.classList.remove('pulso-personagem');
+  el.removeEventListener('animationend',limpar);});}
 function avatarHtml(cor){
  var info=playerColorInfo(cor);
  return '<button type="button" class="avatar-personagem" data-action="cor-inicio" '+
@@ -4265,7 +4338,7 @@ function renderInviteLanding(){
  $app.innerHTML='<main class="tela inicial arvore">'+arvoreSvgHtml()+
  '<div class="inicial-conteudo"><div class="logo-area">'+arteHtml('arte-inicio')+
  '<p class="sub">Você foi convidado para uma sala</p></div>'+nomeCampoHtml()+
- '<div class="botoes-placas">'+placaBotaoHtml('aceitar-convite',persImg().interface.placaEntrar,'tucano','Entrar na sala',nomePreenchido(nome)?'':'cinza','ave-entrar')+'</div>'+
+ '<button class="btn-grande entrar convite-entrar" data-action="aceitar-convite">Entrar na sala</button>'+
  '<p id="aviso-nome" class="aviso-nome">Preencha seu nome para entrar</p>'+
  '<footer>Nanatoridori celulares · versão '+VERSAO_ATUAL+'</footer></div></main>';
  ligarCamposInicio();atualizarBotoesNome();}
@@ -4293,7 +4366,7 @@ function ligarCampoCodigo(){
 }
 function aceitarConviteTela(){if(!nomePreenchido(ui.nomeDigitado!=null?ui.nomeDigitado:myName())){
   avisarFaltaNome();return;}saveName();acceptInvite(ui.pendingInvite);}
-function renderLobby(){var v=ui.view;if(!v)return renderHome();
+function renderLobby(){var v=ui.view;if(!v)return renderHome();pararTimersInicio();ligarAnimacaoIndicador(null);
  var pode=v.players.length>=2&&v.players.every(function(p){return p.connected;});
  $app.innerHTML='<main class="tela inicial arvore lobby-tela">'+arvoreSvgHtml()+headerHtml()+
  '<section class="lobby">'+(ui.teste?''
@@ -4303,7 +4376,7 @@ function renderLobby(){var v=ui.view;if(!v)return renderHome();
  '<h2>Quem já entrou: '+v.players.length+' de 6</h2><ul class="jogadores">'+
  v.players.map(function(p){var info=playerColorInfo(p.color);
   return '<li class="lobby-jogador"><span class="lobby-avatar" style="--cor-personagem:'+info.hex+'">'+
-  aveHtml(info.id,'lobby-ave')+'</span><span class="lobby-nome">'+nomeDeHtml(p)+
+  aveHtml(info.id,'lobby-ave')+'</span><span class="lobby-nome">'+nomeDeHtml(p,true)+
   (p.id===ui.myId?' (você)':'')+(p.connected?'':' · desconectado')+'</span></li>';}).join('')+'</ul>'+
  (ui.teste?''
   :'<button class="btn-grande qr" data-action="mostrar-qr">Mostrar QR Code do convite</button>')+
@@ -4378,10 +4451,21 @@ function rotuloBandoHtml(dono,deslocamento){
   (dono?'<span class="bando-quem">'+nomeDeHtml(dono,true)+'</span>':'')+'</p>';}
 /* bando na mesa em leque adequado à tela (v17): atual e anterior
    lado a lado sem sobrepor, quantidade sempre visível */
-function larguraJanela(){return (typeof visualViewport!=='undefined'&&
- visualViewport.width)||(typeof innerWidth!=='undefined'?innerWidth:393);}
-function alturaJanela(){return (typeof visualViewport!=='undefined'&&
- visualViewport.height)||(typeof innerHeight!=='undefined'?innerHeight:852);}
+/* v93: visualViewport.width/height vêm divididos pelo zoom da
+   página (zoom automático do iOS ao focar campo com fonte <16px,
+   pinça). Usar esses valores crus fazia a mesa ser calculada
+   para uma tela menor que a real e aparecer ampliada/deslocada,
+   cortando logo, Placar, vez e monte. Multiplicar pela escala
+   devolve o tamanho de layout; com teclado/barras (escala 1)
+   nada muda. */
+function larguraJanela(){var vv=typeof visualViewport!=='undefined'?
+ visualViewport:null;
+ if(vv&&vv.width)return vv.width*(vv.scale||1);
+ return typeof innerWidth!=='undefined'?innerWidth:393;}
+function alturaJanela(){var vv=typeof visualViewport!=='undefined'?
+ visualViewport:null;
+ if(vv&&vv.height)return vv.height*(vv.scale||1);
+ return typeof innerHeight!=='undefined'?innerHeight:852;}
 function tipoAparelhoAtual(){
  var menor=Math.min(screen.width||innerWidth,screen.height||innerHeight);
  return tipoAparelhoTela(menor,'ontouchstart' in window,
@@ -4396,7 +4480,9 @@ function aplicarEscala(){
     e compacta a inicial sem substituir o campo focado (v28). */
  document.documentElement.style.setProperty('--altura-visivel',alturaJanela()+'px');
  document.documentElement.style.setProperty('--largura-visivel',larguraJanela()+'px');
- if(typeof scrollX!=='undefined'&&(scrollX||scrollY))scrollTo(0,0);
+ if(typeof scrollX!=='undefined'&&(scrollX||scrollY)&&
+  !(typeof visualViewport!=='undefined'&&visualViewport.scale>1.01))
+  scrollTo(0,0);
  if(document.documentElement.scrollTop)document.documentElement.scrollTop=0;
  if(document.body&&document.body.scrollTop)document.body.scrollTop=0;
  var esc=escalaAtual();
@@ -4502,7 +4588,7 @@ function ligarAnimacaoIndicador(chave){
  ui.indicadorTimer=setInterval(function(){
   if(document.hidden)return;
   tocarSprite(document.querySelector('.vez-logo .ave-wrap'));},10000);}
-function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
+function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();pararTimersInicio();
  var v=vReal;
  var minhaVez=vReal.currentId===ui.myId&&vReal.phase==='playing'&&!vReal.pending;
  var pendenteRealMeu=vReal.pending&&vReal.pending.playerId===ui.myId;
@@ -4629,10 +4715,15 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
     var perdeu=p.id===v.matchLoserId;
     return '<li class="'+(perdeu?'perdeu-ultimo':'')+'">'+
      '<span class="placar-avatar" style="--cor-personagem:'+info.hex+'">'+
-     aveHtml(info.id,'placar-ave')+'</span>'+nomeDeHtml(p,true)+
+     aveHtml(info.id,'placar-ave')+'</span>'+
+     '<span class="final-nome">'+nomeDeHtml(p,true)+
+     (perdeu?'<span class="final-perdeu">Perdeu o último pinguim</span>'
+      :'<span class="final-salvos">'+p.penguins+
+       (p.penguins===1?' pinguim salvo':' pinguins salvos')+'</span>')+
+     '</span>'+
      '<span class="final-pinguins">'+
-     (p.penguins?pinguinsHtml(p.color,p.penguins,'mini'):'')+'</span>'+
-     (perdeu?'<span class="final-perdeu">Perdeu o último pinguim</span>':'')+
+     (p.penguins?pinguinsHtml(p.color,p.penguins,'mini')
+      :'<span class="final-selo-perdeu">Perdeu</span>')+'</span>'+
      '</li>';}).join('')+'</ul>'+
    '<button class="btn-grande criar" data-action="nova-partida">Nova partida</button></section>';
  }
@@ -4672,7 +4763,7 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
  $app.innerHTML=html;atualizarBolinhaStatus();
  ligarAnimacaoIndicador(v.phase==='playing'&&!maoInicialAtiva()&&
   !animacaoPinguimRodando()&&!replayTesteAtivo()
-  ?(v.currentId+':'+(atual?atual.bird:'')+':'+(minhaVez||pendenteRealMeu?'eu':'outro')):null);
+  ?(v.round+':'+v.currentId+':'+(atual?atual.bird:'')+':'+(minhaVez||pendenteRealMeu?'eu':'outro')):null);
  if(chaveSutil)agendarDescarteSutil(chaveSutil);
  else{ui.descarteSutilChave=null;ui.descarteSutilMostrou=false;
   if(ui.descarteSutilTimer){clearTimeout(ui.descarteSutilTimer);
@@ -4694,12 +4785,12 @@ function render(){aplicarEscala();
  if(ui.view.phase==='lobby')renderLobby();else renderMesa();}
 function openPlacar(){var v=ui.view;if(!v)return;
  openModal('<h2>Placar</h2><ul class="jogadores">'+v.players.map(function(p){
-  return '<li><span class="placar-avatar" style="--cor-personagem:'+playerColorInfo(p.color).hex+'">'+aveHtml(playerColorInfo(p.color).id,'placar-ave')+'</span>'+nomeDeHtml(p,true)+
+  return '<li><span class="placar-avatar" style="--cor-personagem:'+playerColorInfo(p.color).hex+'">'+aveHtml(playerColorInfo(p.color).id,'placar-ave')+'</span><span class="placar-info">'+nomeDeHtml(p,true)+
   '<small class="placar-status">'+
   (p.penguins?pinguinsHtml(p.color,p.penguins,'mini'):'sem pinguim')+
-  (p.penguins===1?' <span class="perdeu">perdeu 1</span>':'')+
+  (p.penguins<2?' <span class="perdeu">perdeu '+(2-p.penguins)+'</span>':'')+
   ' · '+p.handCount+(p.handCount===1?' carta':' cartas')+
-  (p.out?' · saiu da rodada':'')+'</small></li>';}).join('')+'</ul><p class="placar-regra">Quem ficar por último com cartas perde um pinguim. Perder os dois perde o jogo.</p>'+'<button class="botao fantasma" data-action="fechar-modal">Fechar</button>','placar');}
+  (p.out?' · saiu da rodada':'')+'</small></span></li>';}).join('')+'</ul><p class="placar-regra">Quem ficar por último com cartas perde um pinguim. Perder os dois perde o jogo.</p>'+'<button class="botao fantasma" data-action="fechar-modal">Fechar</button>','placar');}
 /* Descarte à frente (v13): mesma animação das cartas de fora
    da Panela no Pipoca (foraFrenteHtml/animarAberturaFora) —
    fundo apagado, cartas nascem pequenas embaixo no centro
@@ -5464,13 +5555,13 @@ document.addEventListener('pointercancel',function(){
    direção. Arrastar cartas usa pointer events, sem efeito. */
 var toqueRolagemY=null;
 function rolagemInternaPermitida(ev,deltaY){
- var el=ev.target&&ev.target.closest?ev.target.closest('.como-corpo,.modal-caixa,.jogadores'):null;
+ var el=ev.target&&ev.target.closest?ev.target.closest('.como-corpo,.modal-caixa,.jogadores,.tela.inicial,.placar-final,.lobby'):null;
  while(el){
   if(el.scrollHeight>el.clientHeight+1){
    if(deltaY>0)return el.scrollTop>0;
    if(deltaY<0)return el.scrollTop+el.clientHeight<el.scrollHeight-1;
    return false;}
-  el=el.parentElement&&el.parentElement.closest?el.parentElement.closest('.como-corpo,.modal-caixa,.jogadores'):null;}
+  el=el.parentElement&&el.parentElement.closest?el.parentElement.closest('.como-corpo,.modal-caixa,.jogadores,.tela.inicial,.placar-final,.lobby'):null;}
  return false;}
 document.addEventListener('touchstart',function(ev){
  toqueRolagemY=ev.touches&&ev.touches[0]?ev.touches[0].clientY:null;},{passive:true});
@@ -5518,17 +5609,26 @@ document.addEventListener('click',function(ev){
   case 'cancelar-entrada-servidor':case 'voltar-inicio':closeModal();sairDaSala();break;
   case 'escolher-sala-codigo':{var cand=ui.codigoCandidatos,sala=cand&&cand.salas[+el.getAttribute('data-id')];if(sala)acceptInvite(sala.invite,cand.code);break;}
   case 'escolher-cor':openColorPicker();break;
-  case 'trocar-cor':if(doAction({type:'setColor',color:el.getAttribute('data-cor')}))selecionarPersonagem(el,el.getAttribute('data-cor'));break;
+  case 'trocar-cor':{var corTroca=el.getAttribute('data-cor');
+   if(doAction({type:'setColor',color:corTroca})){
+    ui.corInicial=corTroca;ui.corInicialManual=true;
+    try{localStorage.setItem('nanatoridori-cor',corTroca);}catch(e){}
+    selecionarPersonagem(el,corTroca);}break;}
   case 'criar':saveName();criarSala();break;
   case 'abrir-entrar':abrirPopupEntrar();break;
   case 'entrar-codigo':saveName();enterByCode(ui.codigoDigitado);break;
   case 'ler-qr':saveName();openScanner(function(text){acceptInvite(text);},function(){abrirPopupEntrar();});break;
   case 'continuar':continuarSalva();break;
-  case 'apagar-salva':apagarPartidaSalva();limparSessaoEmPartida();render();break;
+  case 'apagar-salva':confirmarAcao('Apagar partida salva?',
+   'A partida guardada neste aparelho será apagada.','Apagar',
+   'apagar-salva');break;
   case 'aceitar-convite':aceitarConviteTela();break;
   case 'cor-inicio':openColorPicker();break;
   case 'cor-inicial':case 'cor':{var cor=el.getAttribute('data-cor');
-   if(ui.view){if(doAction({type:'setColor',color:cor}))selecionarPersonagem(el,cor);}
+   if(ui.view){if(doAction({type:'setColor',color:cor})){
+     ui.corInicial=cor;ui.corInicialManual=true;
+     try{localStorage.setItem('nanatoridori-cor',cor);}catch(e){}
+     selecionarPersonagem(el,cor);}}
    else{ui.corInicial=cor;ui.corInicialManual=true;
     try{localStorage.setItem('nanatoridori-cor',cor);}catch(e){}
     selecionarPersonagem(el,cor);
@@ -5541,13 +5641,30 @@ document.addEventListener('click',function(ev){
   case 'fechar-personagem':closeModal();
    pulsoPersonagem(document.querySelector('.avatar-personagem'));break;
   case 'comecar':doAction({type:'start'});break;
-  case 'sair':sairDaSala();break;
+  case 'sair':confirmarAcao('Sair da sala?',
+   ui.teste?'O teste termina e você volta à tela inicial.'
+    :'Você sai desta sala. Os outros continuam jogando.',
+   'Sair','sair');break;
+  case 'confirmar-acao':{var pendente=ui.confirmacaoPendente;
+   ui.confirmacaoPendente=null;ui.confirmacaoDoMenu=false;
+   closeModal();
+   if(pendente==='apagar-salva'){apagarPartidaSalva();
+    limparSessaoEmPartida();render();}
+   else if(pendente==='sair')sairDaSala();
+   break;}
+  case 'cancelar-confirmacao':{var doMenu=ui.confirmacaoDoMenu;
+   ui.confirmacaoPendente=null;ui.confirmacaoDoMenu=false;
+   closeModal();if(doMenu)openMenuLogo();break;}
   case 'novo-codigo':case 'atualizar-codigo':gerarNovoCodigo();break;
   case 'alternar-qr':ui.qrAberto=!ui.qrAberto;openInviteModal(true);break;
-  case 'mostrar-qr':openInviteModal(true);break;
+  case 'mostrar-qr':ui.qrAberto=true;openInviteModal(true);break;
   case 'convite':openInviteModal();break;
   case 'menu-logo':openMenuLogo();break;
-  case 'cor-menu':if(doAction({type:'setColor',color:el.getAttribute('data-cor')}))openMenuLogo();break;
+  case 'cor-menu':{var corMenu=el.getAttribute('data-cor');
+   if(doAction({type:'setColor',color:corMenu})){
+    ui.corInicial=corMenu;ui.corInicialManual=true;
+    try{localStorage.setItem('nanatoridori-cor',corMenu);}catch(e){}
+    openMenuLogo();}break;}
   case 'como-jogar':openComoJogar();break;
   case 'ver-video':abrirVideo();break;
   case 'video-tentar-de-novo':abrirVideo(true);break;
@@ -5621,8 +5738,9 @@ if(typeof visualViewport!=='undefined'&&visualViewport.addEventListener){
 addEventListener('orientationchange',function(){
  setTimeout(conferirOrientacao,80);aoRedimensionar();});
 /* convite por QR: #entrar=... */
-(function(){var m=location.hash.match(/entrar=([A-Za-z0-9\-_]+)/);
- if(m){var inv=decodeInvite(m[1]);if(inv)ui.pendingInvite=inv;}})();
+(function(){var m=location.hash.match(/entrar=([0-9]+\.[A-Za-z0-9\-_]+)/);
+ if(m){try{var inv=decodeInvite(m[1]);if(inv)ui.pendingInvite=inv;}
+  catch(e){/* convite danificado: abre a inicial normal */}}})();
 setInterval(function(){
  if(replayTesteAtivo()||!minhaVezAgora()||!ui.view.active)return;
  var b=document.getElementById('baralho-pilha');if(!b)return;
