@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=90,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=91,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -1319,6 +1319,9 @@ function pinguinsHtml(cor,qtd,classe,classeUltimo,estiloUltimo){
    perdeu um pinguim"); o pinguim da direita lá do topo é que
    vai desaparecendo aos poucos (ver renderMesa). O nó fica fora
    do #app, então redesenho da mesa não reinicia a animação. */
+function resultadoAvatarHtml(cor,brilho){var info=playerColorInfo(cor);
+ return '<span class="resultado-avatar'+(brilho?' brilho':'')+
+  '" style="--cor-personagem:'+info.hex+'">'+aveHtml(info.id,'resultado-ave')+'</span>';}
 function mostrarPerdaPinguim(info){
  var el=document.getElementById('perda-pinguim');
  if(!el){el=document.createElement('div');el.id='perda-pinguim';
@@ -1328,7 +1331,8 @@ function mostrarPerdaPinguim(info){
   (cartasImg().pinguimIcone||cartasImg().pinguim)+
   '" style="filter:'+f+' drop-shadow(0 6px 8px rgba(23,58,77,.45))" alt="">';};
  var ultimo=info.depois===0;
- el.innerHTML=(info.eu?'':'<div class="perda-nome" style="color:'+
+ el.innerHTML=resultadoAvatarHtml(info.cor,false)+
+  (info.eu?'':'<div class="perda-nome" style="color:'+
    playerColorInfo(info.cor,true).texto+'">'+esc(info.nome)+'</div>')+
   '<div class="perda-frase">'+(info.eu?'Você perdeu ':'perdeu ')+
   (ultimo?'o último pinguim':'um pinguim')+'</div>'+
@@ -1411,7 +1415,8 @@ function mostrarSalvaPinguim(info){
  if(!el){el=document.createElement('div');el.id='salva-pinguim';
   el.setAttribute('aria-hidden','true');document.body.appendChild(el);}
  var par=pinguimGiroHtml(info.cor,'salva-giro unico',0);
- el.innerHTML=(info.eu?'':'<div class="salva-nome" style="color:'+
+ el.innerHTML=resultadoAvatarHtml(info.cor,true)+
+  (info.eu?'':'<div class="salva-nome" style="color:'+
    playerColorInfo(info.cor,true).texto+'">'+esc(info.nome)+'</div>')+
   '<div class="salva-frase">'+(info.eu?'Você salvou seu pinguim!':'salvou o pinguim!')+'</div>'+
   '<div class="salva-par">'+par+'</div>';
@@ -1542,6 +1547,18 @@ function detectarPerdaPinguim(antes,depois){
    que o voo termina (com um deslize curto de correção se a
    mesa mudou de geometria durante o voo). Movimento reduzido:
    sem voo, mesa já atualizada. */
+function abanarLeque(wrap){
+ if(!wrap||wrap._animando||movimentoReduzido())return;
+ var gemea=document.querySelectorAll('.ave-wrap[data-ave="periquito"]');
+ for(var gi=0;gi<gemea.length;gi++)
+  if(gemea[gi]!==wrap&&gemea[gi]._animando)return;
+ var img=wrap.querySelector('.ave-img');if(!img)return;
+ wrap._animando=true;
+ var leque=document.createElement('span');
+ leque.className='leque-periquito';
+ leque.style.backgroundImage='url('+img.src+')';
+ wrap.appendChild(leque);
+ setTimeout(function(){leque.remove();wrap._animando=false;},1250);}
 function movimentoReduzido(){
  return typeof matchMedia==='function'&&
   matchMedia('(prefers-reduced-motion: reduce)').matches;}
@@ -4036,8 +4053,8 @@ function openMenuLogo(){var v=ui.view;if(!v)return;
  var cor=eu?eu.color:corParaEntrar();
  var cores=PLAYER_COLORS.map(function(c){
   return '<button data-action="cor-menu" data-cor="'+c.id+'" '+
-   'style="background:'+c.hex+'" aria-label="Cor '+esc(c.name)+'"'+
-   (c.id===cor?' class="on"':'')+'></button>';}).join('');
+   'style="--cor-personagem:'+c.hex+'" aria-label="'+esc(c.name)+', '+esc(c.cor)+'"'+
+   (c.id===cor?' class="on"':'')+'>'+aveHtml(c.id,'menu-mini-ave')+'</button>';}).join('');
  openModal('<div class="menu-logo"><h2>Nanatoridori</h2>'+
   '<div class="menu-logo-selo">'+
   pinguinsHtml(cor,eu?eu.penguins:2,'menu-logo-pinguim')+'</div>'+
@@ -4097,6 +4114,7 @@ function tocarSprite(wrap){
  var id=wrap.getAttribute('data-ave'),sp=persImg().sprites[id];
  if(id==='coruja'){piscarCoruja(wrap,'grande');
   setTimeout(function(){piscarCoruja(wrap,'pequena');},180);return;}
+ if(id==='periquito'){abanarLeque(wrap);return;}
  var el=wrap.querySelector('.ave-sprite'),img=wrap.querySelector('.ave-img');
  if(!sp||!el||!img||wrap._animando)return;
  /* v88: a mesma ave nunca anima em dois lugares ao mesmo tempo
@@ -4159,14 +4177,12 @@ function ligarAnimacoesInicio(){
  /* v89: as duas corujas do Como jogar piscam sozinhas, em
     momentos aleatórios independentes (2,5–6s), fora do sorteio */
  ['corujaGrandeTimer','corujaPequenaTimer'].forEach(function(k,qi){
-  var agenda=function(){
-   ui[k]=setTimeout(function(){
-    if(!document.hidden)
-     piscarCoruja(document.querySelector(
-      '.mini-placa .ave-wrap[data-ave="coruja"]'),
-      qi?'pequena':'grande');
-    agenda();},2500+Math.random()*3500);};
-  agenda();});
+  var piscar=function(){if(!document.hidden)
+   piscarCoruja(document.querySelector(
+    '.mini-placa .ave-wrap[data-ave="coruja"]'),
+    qi?'pequena':'grande');};
+  ui[k]=setTimeout(function(){piscar();
+   ui[k]=setInterval(piscar,60000);},600+qi*900);});
  ui.avatarAnimDelay=setTimeout(function(){
   ui.avatarAnimTimer=setInterval(function(){
    if(document.hidden)return;
@@ -4205,7 +4221,7 @@ function placaBotaoHtml(acao,placa,ave,rotulo,extra,classeAve){
   '<span class="placa-texto">'+rotulo+'</span></button>';}
 function nomeCampoHtml(){var nome=ui.nomeDigitado!=null?ui.nomeDigitado:myName();
  var cor=corParaEntrar();
- return '<label class="nome-rotulo">Seu nome</label><div class="nome-linha">'+
+ return '<div class="nome-linha">'+
  avatarHtml(cor)+
  '<span class="campo-nome"><img class="campo-nome-img" src="'+persImg().interface.campoNome+'" alt="" draggable="false">'+
  '<input id="nome" maxlength="30" autocomplete="name" value="'+esc(nome)+'" placeholder="Seu nome"></span>'+
@@ -4279,14 +4295,16 @@ function aceitarConviteTela(){if(!nomePreenchido(ui.nomeDigitado!=null?ui.nomeDi
   avisarFaltaNome();return;}saveName();acceptInvite(ui.pendingInvite);}
 function renderLobby(){var v=ui.view;if(!v)return renderHome();
  var pode=v.players.length>=2&&v.players.every(function(p){return p.connected;});
- $app.innerHTML='<main class="tela">'+headerHtml()+
+ $app.innerHTML='<main class="tela inicial arvore lobby-tela">'+arvoreSvgHtml()+headerHtml()+
  '<section class="lobby">'+(ui.teste?''
   :'<p class="codigo-rotulo">Código da sala</p>'+
    '<div class="codigo-grande">'+esc(ui.relay&&ui.relay.roomCode||'···')+
    '<button class="btn-pequeno" data-action="novo-codigo" aria-label="Gerar outro código">↻</button></div>')+
  '<h2>Quem já entrou: '+v.players.length+' de 6</h2><ul class="jogadores">'+
- v.players.map(function(p){return '<li>'+colorDotHtml(p,v)+nomeDeHtml(p)+
-  (p.id===ui.myId?' (você)':'')+(p.connected?'':' · desconectado')+'</li>';}).join('')+'</ul>'+
+ v.players.map(function(p){var info=playerColorInfo(p.color);
+  return '<li class="lobby-jogador"><span class="lobby-avatar" style="--cor-personagem:'+info.hex+'">'+
+  aveHtml(info.id,'lobby-ave')+'</span><span class="lobby-nome">'+nomeDeHtml(p)+
+  (p.id===ui.myId?' (você)':'')+(p.connected?'':' · desconectado')+'</span></li>';}).join('')+'</ul>'+
  (ui.teste?''
   :'<button class="btn-grande qr" data-action="mostrar-qr">Mostrar QR Code do convite</button>')+
  '<button class="btn-grande criar'+(pode?'':' cinza')+'" data-action="comecar"'+
@@ -4604,10 +4622,18 @@ function renderMesa(){var vReal=ui.view;if(!vReal)return renderHome();
   var ml=v.players.filter(function(p){return p.id===v.matchLoserId;})[0];
   var vencedorUnico=v.players.length===2?
    v.players.filter(function(p){return p.id!==v.matchLoserId;})[0]:null;
-  html+='<section class="fim"><img class="pinguim-fim" src="'+cartasImg().pinguim+'" alt="">'+
-   '<h2>'+nomeDeHtml(ml)+' perdeu o último pinguim</h2><p>'+
+  html+='<section class="fim placar-final"><h2>Placar final</h2><p>'+
    (vencedorUnico?nomeDeHtml(vencedorUnico)+' venceu!'
-    :'Todos os outros vencem juntos!')+'</p>'+
+    :'Todos os outros vencem juntos!')+'</p><ul class="final-jogadores">'+
+   v.players.map(function(p){var info=playerColorInfo(p.color);
+    var perdeu=p.id===v.matchLoserId;
+    return '<li class="'+(perdeu?'perdeu-ultimo':'')+'">'+
+     '<span class="placar-avatar" style="--cor-personagem:'+info.hex+'">'+
+     aveHtml(info.id,'placar-ave')+'</span>'+nomeDeHtml(p,true)+
+     '<span class="final-pinguins">'+
+     (p.penguins?pinguinsHtml(p.color,p.penguins,'mini'):'')+'</span>'+
+     (perdeu?'<span class="final-perdeu">Perdeu o último pinguim</span>':'')+
+     '</li>';}).join('')+'</ul>'+
    '<button class="btn-grande criar" data-action="nova-partida">Nova partida</button></section>';
  }
  /* pendente: inserir ou descartar */
@@ -4668,7 +4694,7 @@ function render(){aplicarEscala();
  if(ui.view.phase==='lobby')renderLobby();else renderMesa();}
 function openPlacar(){var v=ui.view;if(!v)return;
  openModal('<h2>Placar</h2><ul class="jogadores">'+v.players.map(function(p){
-  return '<li>'+colorDotHtml(p,v)+nomeDeHtml(p,true)+
+  return '<li><span class="placar-avatar" style="--cor-personagem:'+playerColorInfo(p.color).hex+'">'+aveHtml(playerColorInfo(p.color).id,'placar-ave')+'</span>'+nomeDeHtml(p,true)+
   '<small class="placar-status">'+
   (p.penguins?pinguinsHtml(p.color,p.penguins,'mini'):'sem pinguim')+
   (p.penguins===1?' <span class="perdeu">perdeu 1</span>':'')+

@@ -595,3 +595,6 @@ v89 local (sem push): pacote consolidado v88. Indicador de turno com o personage
 
 ## v90 (sem push)
 Home com partida salva: logo completo sempre visível, Continuar em placa de madeira azul-clara orgânica com ramo, Apagar sublinhado abaixo, espaçamentos comprimidos pra caber sem rolagem. Sem salva, home inalterada.
+
+## v91 (sem push)
+Atualização consolidada: home sem rótulo externo, aviso #174C43, rolagem se tela baixa, periquito só leque, corujas 60s, pop-ups madeira, lobby avatares, placar/menu mini aves, resultados avatar sem painel, placar final todos. Relatórios relatorio-43-itens.csv e relatorio-telas-adequacao.md.

@@ -1219,3 +1219,56 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
 .placa-continuar:active{transform:translateY(2px)}
 .arvore .btn-texto.apagar-salva{display:block;margin:calc(2px*var(--esc-home)) auto 0;
  font-size:calc(15px*var(--esc-home));text-decoration:underline;color:#2c5a63}
+
+/* v91: atualização consolidada — madeira orgânica, sem cortes */
+.arvore .aviso-nome{color:#174C43}
+.tela.inicial{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.inicial-conteudo{min-height:100%;justify-content:flex-start}
+.modal-caixa{max-height:calc(var(--altura-visivel,100dvh) - 24px);overflow-y:auto}
+.leque-periquito{position:absolute;inset:0;background-size:100% 100%;background-repeat:no-repeat;pointer-events:none;z-index:3;clip-path:polygon(0 18%,46% 30%,42% 72%,8% 78%);transform-origin:38% 68%;animation:abanar-leque 1.25s ease-in-out}
+@keyframes abanar-leque{0%,100%{transform:rotate(0)}25%{transform:rotate(-11deg)}55%{transform:rotate(6deg)}80%{transform:rotate(-7deg)}}
+@media(prefers-reduced-motion:reduce){.leque-periquito{animation:none}}
+/* pop-ups madeira orgânica */
+.modal.entrar-popup .modal-caixa,.modal.ler-qr .modal-caixa{background:linear-gradient(180deg,#eef4c2,#cfe8ac 55%,#a9d6a4);color:#173a4d;border:3px solid #14532d;border-radius:34px 26px 38px 28px/28px 38px 26px 34px}
+.modal.entrar-popup #codigo{background:#fff7df;border:3px solid #14532d;border-radius:22px 16px 24px 18px;color:#174C43}
+.modal.entrar-popup .btn-grande,.modal.ler-qr .btn-grande,.modal.ler-qr .botao{border:3px solid #14532d;border-radius:26px 18px 28px 20px/20px 28px 18px 26px;box-shadow:none;color:#174C43;font-weight:900}
+.modal.entrar-popup [data-action="entrar-com-codigo"]{background:#bfe3a8}
+.modal.entrar-popup [data-action="ler-qr"]{background:#cfe3f5}
+.modal.entrar-popup .cancelar-popup,.modal.ler-qr [data-action="scanner-cancelar"]{background:#f6c9a8}
+.modal.ler-qr #scanner-voltar{background:#cfe3f5}
+.modal.entrar-popup .btn-grande.cinza{filter:none;opacity:1;color:rgba(23,76,67,.42)}
+.teste-qtd button{background:#f3e2b8;border:2px solid #14532d;border-radius:16px 12px 18px 13px;color:#174C43}
+.teste-qtd button.on{background:#cfe3f5}
+.teste-nome-linha input{background:#fff7df;border:2px solid #14532d;border-radius:16px 12px 18px 13px;color:#174C43}
+.modal.teste-config [data-action="teste-comecar"]{background:#f6cdd8}
+.modal.teste-config .cancelar-popup{background:#f6c9a8}
+/* sala de espera */
+.lobby-tela .lobby{position:relative;z-index:2}
+.lobby .codigo-grande{background:#fff7df;border:3px solid #14532d;border-radius:26px 18px 28px 20px;color:#174C43}
+.lobby .jogadores{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;list-style:none;padding:0}
+.lobby-jogador{display:flex;flex-direction:column;align-items:center;gap:4px;max-width:96px;text-align:center}
+.lobby-avatar,.placar-avatar{display:inline-flex;width:56px;height:56px;border-radius:50%;border:3px solid var(--cor-personagem);background:color-mix(in srgb,var(--cor-personagem) 13%,#fff);overflow:hidden;align-items:center;justify-content:center;flex:none}
+.lobby-ave,.placar-ave{width:88%}
+.lobby .btn-grande.qr{background:#cfe3f5;border:3px solid #14532d;color:#174C43;box-shadow:none}
+.lobby .btn-grande.criar{background:#bfe3a8;border:3px solid #14532d;color:#174C43;box-shadow:none}
+.lobby .btn-grande.criar.cinza{color:rgba(23,76,67,.45);filter:none;opacity:1}
+/* placar/menu/final */
+.placar-avatar{width:42px;height:42px;vertical-align:middle;margin-right:8px}
+.modal.menu-logo .menu-logo-cores button{width:44px;height:44px;border-radius:50%;border:3px solid var(--cor-personagem);background:color-mix(in srgb,var(--cor-personagem) 13%,#fff);overflow:hidden;padding:2px}
+.modal.menu-logo .menu-logo-cores button.on{box-shadow:0 0 0 3px var(--cor-personagem)}
+.menu-mini-ave{width:100%}
+.modal.menu-logo .menu-logo-botao{background:#bfe3a8;border:3px solid #14532d;color:#174C43;border-radius:24px 17px 26px 19px}
+.modal.menu-logo .menu-logo-botao.ver-video{background:#cfe3f5}
+.modal.menu-logo [data-action="sair"]{background:#f6c9a8;border:3px solid #14532d;color:#174C43;border-radius:24px 17px 26px 19px}
+.modal.menu-logo [data-action="fechar-modal"]{background:#fff7df;border:3px solid #14532d;color:#174C43;border-radius:24px 17px 26px 19px}
+.modal.como .abas button.ativa{background:#bfe3a8;border:2px solid #14532d}
+.placar-final{background:linear-gradient(180deg,#eef4c2,#cfe8ac 55%,#a9d6a4);border:3px solid #14532d;border-radius:34px 26px 38px 28px;color:#173a4d;max-height:calc(var(--altura-visivel,100dvh)*.72);overflow-y:auto;padding:16px}
+.final-jogadores{list-style:none;padding:0;text-align:left}
+.final-jogadores li{display:flex;align-items:center;gap:8px;padding:6px 4px}
+.final-jogadores li.perdeu-ultimo{color:#b71c1c}
+.final-perdeu{color:#c62828;font-size:13px;font-weight:700}
+.final-pinguins{margin-left:auto}
+/* resultados sem painel: avatar circular, brilho só conquista */
+.resultado-avatar{display:inline-flex;width:84px;height:84px;border-radius:50%;border:3px solid var(--cor-personagem);background:color-mix(in srgb,var(--cor-personagem) 13%,#fff);overflow:hidden;align-items:center;justify-content:center;margin:0 auto}
+.resultado-avatar.brilho{box-shadow:0 0 22px 6px rgba(255,193,7,.85)}
+.resultado-ave{width:88%}
