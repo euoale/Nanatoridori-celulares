@@ -638,3 +638,18 @@ novas em placa madeira para Apagar partida salva e Sair da sala
 (cancelar volta sem efeito). Corrigido também o convite recebido
 por link (#entrar=...), que quebrava a página em branco. Regras,
 sincronização/MQTT e PROTO 2 intactos. Assets ?v=93.
+
+## v94
+Enquadramento dentro da área visível mesmo com zoom preso: o
+palco (#app) e as camadas fixas (modal, descarte à frente,
+cenas de pinguim, brilho da vez, Vire, toast) são posicionados
+no retângulo do visualViewport (offset + tamanho) e a geometria
+(--esc, leques, mão) é calculada por essa área — com zoom
+(pinça, zoom que ficou de versão anterior, Safari que não
+desfaz ao fechar o teclado), o jogo se dimensiona como num
+aparelho do tamanho da área visível e cabe inteiro, sem cortar
+logo, Placar, vez, pinguins, monte ou mão. Sem zoom nada muda.
+Campos continuam >=16px; sem maximum-scale/user-scalable=no.
+Respiro inferior na mão para as cartas das pontas do leque não
+passarem da base. Regras, sincronização/MQTT e PROTO 2
+intactos. Assets ?v=94.

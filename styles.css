@@ -95,7 +95,7 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
 .vez-esperando-ave .ave-img{height:100%;width:auto}
 @keyframes vez-pulso{0%,100%{opacity:1}50%{opacity:.32}}
 .vez-logo.esperando{display:flex;align-items:flex-end;gap:calc(2.25px*var(--esc));height:calc(59.625px*var(--esc));max-width:100%}
-.vez-esperando-txt{position:relative;bottom:calc(3.375px*var(--esc));flex:none;font-family:Impact,"Arial Narrow Bold","Arial Narrow",sans-serif;font-weight:900;letter-spacing:.5625px;font-size:min(calc(19.8px*var(--esc)),calc((100vw - calc(105.75px*var(--esc))) / (var(--vez-chars,17) * .52)));line-height:1;white-space:nowrap;background:linear-gradient(180deg,#fff6c9,#ffd76a 45%,#e8a51c);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.125px #245b8f;filter:drop-shadow(0 2.25px 1.125px rgba(23,58,77,.35))}
+.vez-esperando-txt{position:relative;bottom:calc(3.375px*var(--esc));flex:none;font-family:Impact,"Arial Narrow Bold","Arial Narrow",sans-serif;font-weight:900;letter-spacing:.5625px;font-size:min(calc(19.8px*var(--esc)),calc((var(--largura-visivel,100vw) - calc(105.75px*var(--esc))) / (var(--vez-chars,17) * .52)));line-height:1;white-space:nowrap;background:linear-gradient(180deg,#fff6c9,#ffd76a 45%,#e8a51c);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-stroke:1.125px #245b8f;filter:drop-shadow(0 2.25px 1.125px rgba(23,58,77,.35))}
 .vez-esperando-ave{position:relative;flex:none;width:auto;height:calc(45px*var(--esc));max-width:calc(73.125px*var(--esc));margin-bottom:calc(3.375px*var(--esc));object-fit:contain;object-position:left bottom}
 .vez-esperando-ave.pavao{margin-bottom:calc(-4.5px*var(--esc))}
 .vez-esperando-ave.tucano{height:calc(38.25px*var(--esc))}
@@ -127,7 +127,7 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
  transform:translateX(-50%);font-weight:900;font-size:calc(19px*var(--esc));color:#fff8e7;
  text-shadow:0 2px 8px #000;white-space:nowrap}
 .descarte-fileiras{position:absolute;left:50%;bottom:calc(var(--altura-visivel,100dvh)*0.09);
- transform:translateX(-50%);width:min(100vw,calc(520px*var(--esc)));
+ transform:translateX(-50%);width:min(var(--largura-visivel,100vw),calc(520px*var(--esc)));
  padding-bottom:calc(var(--desc-w)*.42)}
 .descarte-fileira{position:relative;height:calc(var(--desc-w)*1.16)}
 .descarte-fileira .carta.descarte-frente-carta{position:absolute;left:50%;
@@ -165,7 +165,7 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
 /* v48: fim de partida em janela menor, semitransparente e no
    meio da tela (mesa aparece desfocada atrás, texto legível) */
 .tela.mesa>.fim{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
- z-index:20;width:min(78vw,calc(330px*var(--esc)));margin:0;
+ z-index:20;width:min(calc(var(--largura-visivel,100vw)*.78),calc(330px*var(--esc)));margin:0;
  padding:calc(16px*var(--esc)) calc(18px*var(--esc)) calc(14px*var(--esc));
  border-radius:calc(24px*var(--esc));color:#173a4d;
  background:linear-gradient(180deg,rgba(255,254,242,.68),rgba(238,247,216,.52));
@@ -186,7 +186,7 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
 /* v82: cartas iniciais desdobrando (só visual, sem som) */
 .mao{perspective:900px}
 .mao.desdobrando-inicial .carta{pointer-events:none}
-.mao .carta{width:min(calc(64px*var(--esc)),14.5vw,calc(var(--altura-visivel,100dvh)*0.12));margin-right:0;transform-origin:50% 118%;
+.mao .carta{width:min(calc(64px*var(--esc)),calc(var(--largura-visivel,100vw)*.145),calc(var(--altura-visivel,100dvh)*0.12));margin-right:0;transform-origin:50% 118%;
  transform:rotate(var(--rot,0deg)) translateY(var(--dy,0px));transition:transform .18s,box-shadow .18s;
  touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .mao .carta.arrastando{transition:none;z-index:40!important;cursor:grabbing;
@@ -196,13 +196,13 @@ footer{color:#8fc3c9;font-size:calc(13px*var(--esc-home));margin-top:auto;paddin
 .mao-vazia{margin:auto;color:#bfe8ec;font-weight:700}
 .modal{display:none;position:fixed;inset:0;background:#000a;z-index:50;padding:calc(18px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));overflow:hidden;overscroll-behavior:none;touch-action:none}
 .modal.aberto{display:flex;align-items:flex-start;justify-content:center}
-.modal-caixa{max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#0d4750;border-radius:22px;padding:calc(20px*var(--esc-home));max-width:min(92vw,calc(520px*var(--esc-home)));width:100%;margin:auto;font-size:calc(16px*var(--esc-home))}
+.modal-caixa{max-height:100%;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;background:#0d4750;border-radius:22px;padding:calc(20px*var(--esc-home));max-width:min(calc(var(--largura-visivel,100vw)*.92),calc(520px*var(--esc-home)));width:100%;margin:auto;font-size:calc(16px*var(--esc-home))}
 .botao{display:block;width:100%;margin:10px 0;padding:14px;border:0;border-radius:14px;background:#1faa59;color:#fff;font-weight:800}
 .botao.secundario{background:#2b7f8c}.botao.fantasma{background:transparent;border:2px solid #2b7f8c}
 .cores-grade{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cor-opcao{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;border:2px solid transparent;background:#083039;color:#fff;font-weight:700;text-align:left}
 .cor-opcao.atual{border-color:#ffd23e}.cor-opcao-sub{display:block;font-size:12px;color:#bfe8ec}
-canvas.qr{display:block;margin:12px auto;background:#fff;border-radius:14px;max-width:min(80vw,calc(280px*var(--esc-home)));width:100%}
+canvas.qr{display:block;margin:12px auto;background:#fff;border-radius:14px;max-width:min(calc(var(--largura-visivel,100vw)*.8),calc(280px*var(--esc-home)));width:100%}
 .btn-grande.qr{background:linear-gradient(#2b7f8c,#175d68);color:#fff}
 .codigo-sala-destaque{text-align:center}.codigo-sala-linha strong{font-size:calc(48px*var(--esc-home));letter-spacing:7px;color:#ffd23e}
 .atualizar-codigo{background:#175d68;color:#fff;border:0;border-radius:50%;width:calc(38px*var(--esc-home));height:calc(38px*var(--esc-home));font-size:calc(20px*var(--esc-home))}
@@ -212,7 +212,7 @@ canvas.qr{display:block;margin:12px auto;background:#fff;border-radius:14px;max-
 .como-corpo{max-height:calc(var(--altura-visivel,100dvh)*0.58);overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;line-height:1.45}
 .passo{display:flex;gap:10px;background:#083039;border-radius:14px;padding:10px;margin:8px 0}
 .passo p{margin:3px 0;color:#d8f2f4}.passo-n{flex:none;width:calc(30px*var(--esc-home));height:calc(30px*var(--esc-home));border-radius:50%;background:#ffd23e;color:#4a2408;font-weight:900;display:flex;align-items:center;justify-content:center}
-#toast{position:fixed;left:50%;bottom:calc(118px*var(--esc));font-size:calc(16px*var(--esc));transform:translate(-50%,80px);opacity:0;visibility:hidden;background:#123;color:#fff;padding:13px 18px;border-radius:14px;z-index:80;transition:.25s;max-width:92vw;text-align:center;font-weight:700;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:calc(118px*var(--esc));font-size:calc(16px*var(--esc));transform:translate(-50%,80px);opacity:0;visibility:hidden;background:#123;color:#fff;padding:13px 18px;border-radius:14px;z-index:80;transition:.25s;max-width:calc(var(--largura-visivel,100vw)*.92);text-align:center;font-weight:700;cursor:pointer}
 #toast.show{transform:translate(-50%,0);opacity:1;visibility:visible;animation:toast-vida var(--toast-ms,4200ms) forwards}
 @keyframes toast-vida{0%,82%{opacity:1;visibility:visible;transform:translate(-50%,0)}100%{opacity:0;visibility:hidden;transform:translate(-50%,80px)}}
 #vire{display:none;position:fixed;inset:0;z-index:100;background:#0b3b42;text-align:center;padding:18vh 28px}
@@ -242,7 +242,7 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
 .pilha.alvo .carta{outline:3px solid #ffd23e;outline-offset:2px}
 /* carta comprada flutuando acima da mão, arrastável */
 .carta-comprada{position:absolute;left:50%;top:calc(-118px*var(--esc));transform:translateX(-50%);z-index:46;touch-action:none;cursor:grab;animation:comprada-entra .65s cubic-bezier(.22,1,.36,1)}
-.carta-comprada .carta{width:min(calc(76px*var(--esc)),18vw,calc(var(--altura-visivel,100dvh)*0.16));pointer-events:none;filter:drop-shadow(0 0 10px #ffd23e88)}
+.carta-comprada .carta{width:min(calc(76px*var(--esc)),calc(var(--largura-visivel,100vw)*.18),calc(var(--altura-visivel,100dvh)*0.16));pointer-events:none;filter:drop-shadow(0 0 10px #ffd23e88)}
 .carta-comprada.arrastando{animation:none;cursor:grabbing}
 @keyframes comprada-entra{from{transform:translateX(-160%) translateY(-70px) scale(.55) rotate(-6deg);opacity:.4}to{transform:translateX(-50%);opacity:1}}
 @media(prefers-reduced-motion:reduce){#baralho-pilha.pisca .carta,.carta-comprada{animation:none}}
@@ -285,7 +285,7 @@ body.vire-celular #vire{display:block}.vire-celular-icone{font-size:64px;animati
  -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.88) 42%,rgba(0,0,0,.45) 74%,transparent 100%);
  mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.88) 42%,rgba(0,0,0,.45) 74%,transparent 100%)}
 .titulo-arte{margin-right:auto;display:flex;align-items:center;min-width:0;flex:1 1 auto;overflow:visible;background:none;border:0;padding:0;cursor:pointer;font:inherit}
-.arte-menu{display:block;width:min(calc(158px*var(--esc)),38vw);max-width:100%;height:auto;
+.arte-menu{display:block;width:min(calc(158px*var(--esc)),calc(var(--largura-visivel,100vw)*.38));max-width:100%;height:auto;
  object-fit:contain;filter:drop-shadow(0 1px 1px rgba(23,58,77,.25))}
 .menu-superior .topo-botoes{flex:none}
 .menu-superior .btn-pequeno{flex:none;white-space:nowrap;background:rgba(255,255,255,.28);
@@ -524,13 +524,13 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
 }
 .modal-video .modal-caixa {
   max-width: none; width: 100%; height: 100%; overflow: hidden;
-  height: 100dvh; margin: 0; padding: 0;
+  height: var(--altura-visivel,100dvh); margin: 0; padding: 0;
   border-radius: 0; background: #000; color: #fff;
   border: none; box-shadow: none;
 }
 .video-jogador {
   position: relative; width: 100%; height: 100%;
-  height: 100dvh; background: #000; overflow: hidden;
+  height: var(--altura-visivel,100dvh); background: #000; overflow: hidden;
   touch-action: manipulation;
   -webkit-user-select: none; user-select: none;
 }
@@ -690,7 +690,7 @@ html:has(.tela.mesa),body:has(.tela.mesa){background:#dff0b8}
    mesa aparece desfocada atrás */
 .modal.menu-logo{background:rgba(23,58,77,.28);
  -webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
-.modal.menu-logo .modal-caixa{width:100%;max-width:min(92vw,calc(380px*var(--esc-home)));
+.modal.menu-logo .modal-caixa{width:100%;max-width:min(calc(var(--largura-visivel,100vw)*.92),calc(380px*var(--esc-home)));
  border-radius:calc(26px*var(--esc-home));
  padding:calc(22px*var(--esc-home)) calc(20px*var(--esc-home)) calc(16px*var(--esc-home));
  background:linear-gradient(180deg,rgba(255,254,242,.62),rgba(238,247,216,.46));
@@ -1022,7 +1022,7 @@ body.vire-aparelho #vire{display:flex;flex-direction:column;
  align-items:flex-start;
  padding-top:calc(18px + env(safe-area-inset-top))}
 .modal.entrar-popup .modal-caixa{margin:0 auto;overflow-y:auto;
- max-width:min(92vw,calc(380px*var(--esc-home)));
+ max-width:min(calc(var(--largura-visivel,100vw)*.92),calc(380px*var(--esc-home)));
  max-height:min(calc(var(--altura-visivel,100dvh)*0.92),
   max(0px,calc(var(--altura-visivel,100dvh) - 36px
    - env(safe-area-inset-top) - env(safe-area-inset-bottom))));
@@ -1537,7 +1537,7 @@ html:has(.lobby),body:has(.lobby){background:linear-gradient(180deg,#e9f0b6 0%,#
 .leque-periquito{inset:auto}
 .placa-ave.ave-criar{transform:rotate(-4deg);transform-origin:50% 94%}
 .vez-logo.esperando{max-width:100%}
-.vez-esperando-txt{max-width:calc(100vw - 120px);overflow:hidden;text-overflow:ellipsis}
+.vez-esperando-txt{max-width:calc(var(--largura-visivel,100vw) - 120px);overflow:hidden;text-overflow:ellipsis}
 
 /* v92f: como jogar em tela baixa, pinguim que fica parado */
 .modal.como .modal-caixa{display:flex;flex-direction:column}
@@ -1625,7 +1625,7 @@ input,textarea,select{font-size:max(16px,1em)}
  background-image:repeating-linear-gradient(0deg,rgba(122,74,33,.05) 0 2px,transparent 2px 10px);
  color:#174C43;border:3px solid #14532d;
  border-radius:34px 26px 38px 28px/28px 38px 26px 34px;
- padding:28px 26px;max-width:min(92vw,420px);position:relative;
+ padding:28px 26px;max-width:min(calc(var(--largura-visivel,100vw)*.92),420px);position:relative;
  box-shadow:0 18px 44px rgba(0,0,0,.4)}
 .vire-placa::before{content:"";position:absolute;top:8px;left:12px;
  width:20px;height:13px;background:#57b34a;border:2px solid #14532d;
@@ -1704,9 +1704,51 @@ input,textarea,select{font-size:max(16px,1em)}
  display:flex;align-items:center;justify-content:center;
  background:transparent}
 .modal-video .video-espera{height:auto;min-height:calc(220px*var(--esc-home));
- width:min(92vw,430px);margin:auto;padding:26px 22px;
+ width:min(calc(var(--largura-visivel,100vw)*.92),430px);margin:auto;padding:26px 22px;
  box-shadow:0 18px 44px rgba(0,0,0,.4)}
 .lobby .btn-pequeno[data-action="novo-codigo"]{
  background-color:#cfe3f5;background-image:repeating-linear-gradient(0deg,rgba(23,76,67,.05) 0 2px,transparent 2px 7px);
  color:#174C43;border:2px solid #14532d;border-radius:14px 10px 15px 11px;
  box-shadow:0 2px 0 rgba(20,83,45,.35)}
+
+/* ===== v94: enquadramento dentro da área visível, mesmo com
+   zoom preso =====
+   A v93 normalizava a escala pelo zoom, mas o palco continuava
+   do tamanho do layout: com zoom presente, a área visível
+   (visualViewport) é menor e Placar/pinguins/mão ficavam fora
+   do enquadramento. Agora o palco (#app) e todas as camadas
+   fixas (modal, descarte à frente, cenas de pinguim, brilho da
+   vez, Vire, faixa do topo) são posicionados no retângulo
+   visível: left/top = offset do visualViewport, width/height =
+   tamanho visível (vars gravadas em aplicarEscala, atualizadas
+   em resize/scroll do visualViewport). A geometria interna
+   (--esc, leques, mão) é calculada por esse tamanho, então com
+   zoom o jogo se comporta como num aparelho menor e cabe
+   inteiro; sem zoom, offset 0 e tamanho = layout, igual ao de
+   antes. Sem maximum-scale/user-scalable=no. */
+:root{--largura-visivel:100vw;--vv-esquerda:0px;--vv-topo:0px}
+html,body{height:100dvh;max-height:100dvh}
+#app{position:fixed;left:var(--vv-esquerda,0px);
+ top:var(--vv-topo,0px);width:var(--largura-visivel,100vw);
+ height:var(--altura-visivel,100dvh);
+ max-height:var(--altura-visivel,100dvh);overflow:hidden}
+.tela{height:100%;max-height:100%}
+.modal,.descarte-frente,#vire,#perda-pinguim,#salva-pinguim,
+#perde-dois,.brilho-vez{left:var(--vv-esquerda,0px);
+ top:var(--vv-topo,0px);right:auto;bottom:auto;
+ width:var(--largura-visivel,100vw);
+ height:var(--altura-visivel,100dvh)}
+#faixa-topo{left:var(--vv-esquerda,0px);right:auto;
+ top:var(--vv-topo,0px);width:var(--largura-visivel,100vw)}
+#toast{left:calc(var(--vv-esquerda,0px) +
+  var(--largura-visivel,100vw)/2);
+ top:calc(var(--vv-topo,0px) + var(--altura-visivel,100dvh) -
+  118px*var(--esc));bottom:auto;
+ transform:translate(-50%,calc(-100% + 80px))}
+#toast.show{transform:translate(-50%,-100%)}
+@keyframes toast-vida{0%,82%{opacity:1;visibility:visible;
+ transform:translate(-50%,-100%)}100%{opacity:0;
+ visibility:hidden;transform:translate(-50%,calc(-100% + 80px))}}
+/* respiro inferior da mão: as cartas das pontas do leque,
+   giradas, passavam alguns px da base da tela */
+.mao{padding-bottom:calc(20px*var(--esc))}

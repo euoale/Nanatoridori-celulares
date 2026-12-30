@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=93,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=94,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -877,7 +877,7 @@ function sanitizeState(state){
      pra caber deitado. Funções puras pra testar qualquer aparelho. */
   function escalaTela(largura,altura){
     largura=largura||365;altura=altura||852;
-    return Math.max(.82,Math.min(largura/365,altura/620,1.8));}
+    return Math.max(.6,Math.min(largura/365,altura/620,1.8));}
   function encaixarLeque(n,disponivel,larguraMax,sobreposicao,passoMin){
     n=Math.max(1,n|0);disponivel=Math.max(60,disponivel);
     var w=Math.min(larguraMax,disponivel);
@@ -888,7 +888,7 @@ function sanitizeState(state){
       if(w<34){w=34;passo=Math.max(9,(disponivel-w)/(n-1));}}
     return{largura:w,passo:passo,total:w+(n-1)*passo};}
   function geometriaBandos(nAtual,nAnterior,largura,altura,reservaDireita){
-    largura=Math.max(280,largura||360);altura=altura||700;
+    largura=Math.max(200,largura||360);altura=altura||700;
     var esc=escalaTela(largura,altura);
     var comAnterior=nAnterior>0,sobreposicao=6*esc;
     var capAtual=Math.min((comAnterior?72:84)*esc,.17*altura);
@@ -927,7 +927,7 @@ function sanitizeState(state){
         largura-(inicio+grupo)):0,
       vao:-sobreposicao,sobreposicao:sobreposicao};}
   function geometriaMao(n,largura,altura){
-    n=Math.max(1,n|0);largura=Math.max(280,largura||360);
+    n=Math.max(1,n|0);largura=Math.max(200,largura||360);
     altura=altura||700;
     var esc=escalaTela(largura,altura);
     var angTotal=Math.min(34,(n-1)*3);
@@ -4451,21 +4451,29 @@ function rotuloBandoHtml(dono,deslocamento){
   (dono?'<span class="bando-quem">'+nomeDeHtml(dono,true)+'</span>':'')+'</p>';}
 /* bando na mesa em leque adequado à tela (v17): atual e anterior
    lado a lado sem sobrepor, quantidade sempre visível */
-/* v93: visualViewport.width/height vêm divididos pelo zoom da
-   página (zoom automático do iOS ao focar campo com fonte <16px,
-   pinça). Usar esses valores crus fazia a mesa ser calculada
-   para uma tela menor que a real e aparecer ampliada/deslocada,
-   cortando logo, Placar, vez e monte. Multiplicar pela escala
-   devolve o tamanho de layout; com teclado/barras (escala 1)
-   nada muda. */
-function larguraJanela(){var vv=typeof visualViewport!=='undefined'?
+/* v94: o palco do jogo mora DENTRO da área visível
+   (visualViewport: offsetLeft/offsetTop + width/height em px
+   CSS de layout), e toda a geometria é calculada por essa área.
+   A v93 multiplicava width/height pela escala para recuperar o
+   tamanho de layout — mas com zoom preso (pinça, zoom que ficou
+   de versão anterior, Safari que não desfaz ao fechar o
+   teclado/modal) a área visível é menor que o layout, e logo,
+   Placar, pinguins e mão continuavam fora do enquadramento.
+   Agora, com zoom, o jogo se dimensiona como num aparelho do
+   tamanho da área visível e fica inteiro dentro dela; sem zoom
+   (escala 1) visualViewport = layout e nada muda. Com teclado,
+   a altura visível encolhe e a página compacta, como desde a
+   v33. Campos continuam >=16px (sem gatilho de zoom do iOS) e
+   não usamos maximum-scale/user-scalable=no. */
+function janelaVisivel(){var vv=typeof visualViewport!=='undefined'?
  visualViewport:null;
- if(vv&&vv.width)return vv.width*(vv.scale||1);
- return typeof innerWidth!=='undefined'?innerWidth:393;}
-function alturaJanela(){var vv=typeof visualViewport!=='undefined'?
- visualViewport:null;
- if(vv&&vv.height)return vv.height*(vv.scale||1);
- return typeof innerHeight!=='undefined'?innerHeight:852;}
+ if(vv&&vv.width&&vv.height)return{x:vv.offsetLeft||0,
+  y:vv.offsetTop||0,largura:vv.width,altura:vv.height,
+  escala:vv.scale||1};
+ return{x:0,y:0,largura:typeof innerWidth!=='undefined'?innerWidth:393,
+  altura:typeof innerHeight!=='undefined'?innerHeight:852,escala:1};}
+function larguraJanela(){return janelaVisivel().largura;}
+function alturaJanela(){return janelaVisivel().altura;}
 function tipoAparelhoAtual(){
  var menor=Math.min(screen.width||innerWidth,screen.height||innerHeight);
  return tipoAparelhoTela(menor,'ontouchstart' in window,
@@ -4478,13 +4486,21 @@ function aplicarEscala(){
  /* v33: altura/largura visíveis reais (visualViewport) gravadas
     sem redesenhar — com o teclado aberto isto encolhe a página
     e compacta a inicial sem substituir o campo focado (v28). */
- document.documentElement.style.setProperty('--altura-visivel',alturaJanela()+'px');
- document.documentElement.style.setProperty('--largura-visivel',larguraJanela()+'px');
- if(typeof scrollX!=='undefined'&&(scrollX||scrollY)&&
-  !(typeof visualViewport!=='undefined'&&visualViewport.scale>1.01))
-  scrollTo(0,0);
- if(document.documentElement.scrollTop)document.documentElement.scrollTop=0;
- if(document.body&&document.body.scrollTop)document.body.scrollTop=0;
+ var jv=janelaVisivel(),raiz=document.documentElement.style;
+ raiz.setProperty('--altura-visivel',jv.altura+'px');
+ raiz.setProperty('--largura-visivel',jv.largura+'px');
+ raiz.setProperty('--vv-esquerda',jv.x+'px');
+ raiz.setProperty('--vv-topo',jv.y+'px');
+ if(document.body)document.body.classList.toggle('zoom-preso',
+  jv.escala>1.01);
+ /* sem zoom, página nunca rola; com zoom, não brigar com o
+    deslocamento da área visível (o palco segue o offset) */
+ if(jv.escala<=1.01){
+  if(typeof scrollX!=='undefined'&&(scrollX||scrollY))scrollTo(0,0);
+  if(document.documentElement.scrollTop)
+   document.documentElement.scrollTop=0;
+  if(document.body&&document.body.scrollTop)
+   document.body.scrollTop=0;}
  var esc=escalaAtual();
  var escHome=Math.min(esc,Math.max(.82,alturaJanela()/760));
  document.documentElement.style.setProperty('--esc',esc.toFixed(3));
