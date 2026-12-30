@@ -1,6 +1,6 @@
 # Nanatoridori celulares
 
-Versão 92.
+Versão 82 local (sem push).
 v82: cartas iniciais desdobrando (prévia
 preview-cartas-iniciais-desdobrando aprovada, SEM o som de
 cartas batendo — ele não gostou; só o efeito visual): no
@@ -597,23 +597,7 @@ v89 local (sem push): pacote consolidado v88. Indicador de turno com o personage
 Home com partida salva: logo completo sempre visível, Continuar em placa de madeira azul-clara orgânica com ramo, Apagar sublinhado abaixo, espaçamentos comprimidos pra caber sem rolagem. Sem salva, home inalterada.
 
 ## v91 (sem push)
-Atualização consolidada: home sem rótulo externo, aviso #174C43, rolagem se tela baixa, periquito só leque, corujas 60s, pop-ups madeira, lobby avatares, placar/menu mini aves, resultados avatar sem painel, placar final todos.
+Atualização consolidada: home sem rótulo externo, aviso #174C43, rolagem se tela baixa, periquito só leque, corujas 60s, pop-ups madeira, lobby avatares, placar/menu mini aves, resultados avatar sem painel, placar final todos. Relatórios relatorio-43-itens.csv e relatorio-telas-adequacao.md.
 
-## v92
-Auditoria item a item da grande atualização (43 itens) sobre a
-v91: corrigidas as lacunas que a v91 declarava mas não chegavam
-à tela (especificidade de CSS nos pop-ups Entrar/sala teste/
-convite/placar, lobby sem cartões escuros e com nomes legíveis,
-Mostrar QR abrindo já com o QR, presença real travando o
-Começar), rolagem de verdade em tela baixa/teclado sem esconder
-controles, nomes da partida salva sem reticências, seletor com
-recorte circular e Fechar legível, pulso de seleção sem encolher
-nem ficar preso, troca de personagem na sala persistida, leque
-do periquito sem fantasma e periquito inclinado apoiado na
-placa, resultados sobre jogo escurecido sem painel (salvou um/
-dois pinguins reais, avatar do perdedor e dos vencedores com
-aro dourado só na conquista, frase do último pinguim), placar
-final em janela madeira com selo Perdeu, câmera do QR sem
-vazamento ao cancelar/fechar, snapshot de reconexão sem repetir
-cenas e chaves anti-repetição zeradas na nova partida. Regras,
-sincronização/MQTT e PROTO 2 intactos. Assets ?v=92.
+## v92 (sem push)
+Adequação das telas restantes aprovada por Alexandre: erros/espera/código em modal madeira orgânica (Tentar de novo verde, Voltar/Cancelar pêssego, salas em placas creme), convite por link com placa pêssego igual Entrar, descarte ampliado com rótulo creme legível, vídeo com moldura madeira e Fechar pêssego, toasts em placa creme, vire o celular/iPad com fundo geométrico original e placa creme. Sem confirmação de sair no jogo (sair é direto; Sair do menu já era pêssego desde a v91). Só visual; textos/ações/fluxos preservados.
