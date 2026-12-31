@@ -1854,3 +1854,25 @@ body.instalado .tela.inicial.com-salva:has(>.inicial-conteudo){
 /* v103: no lobby, tocar no próprio personagem troca a ave */
 button.lobby-avatar.tocavel{cursor:pointer;padding:0}
 button.lobby-avatar.tocavel:active{transform:scale(.96)}
+
+/* v105: controle discreto de música (opção A) */
+.musica-botao{position:fixed;z-index:60;width:44px;height:44px;
+ top:calc(env(safe-area-inset-top,0px) + 2px);right:8px;
+ background:none;border:0;padding:12px;cursor:pointer;
+ -webkit-tap-highlight-color:transparent}
+.musica-botao svg{width:20px;height:20px;display:block}
+.musica-botao.em-partida{right:auto;left:calc(100vw - 232px)}
+@media (max-width:430px){.musica-botao.em-partida{left:calc(100vw - 222px)}}
+.musica-botao:focus-visible{outline:2px solid #2b5340;outline-offset:2px;border-radius:50%}
+.musica-ondas{position:absolute;inset:0;pointer-events:none}
+.musica-ondas i{position:absolute;left:50%;top:50%;width:18px;height:18px;
+ margin:-9px 0 0 -9px;border:1.5px solid rgba(43,83,64,.55);
+ border-radius:50%;opacity:0}
+.musica-ondas.saindo i{animation:musica-onda-sai 440ms ease-out forwards}
+.musica-ondas.voltando i{animation:musica-onda-volta 440ms ease-in forwards}
+.musica-ondas i:nth-child(2){animation-delay:120ms}
+.musica-ondas i:nth-child(3){animation-delay:240ms}
+@keyframes musica-onda-sai{0%{transform:scale(.5);opacity:.7}
+ 100%{transform:scale(3);opacity:0}}
+@keyframes musica-onda-volta{0%{transform:scale(3);opacity:0}
+ 30%{opacity:.7}100%{transform:scale(.5);opacity:0}}

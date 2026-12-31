@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=104,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=105,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -5911,3 +5911,60 @@ conferirOrientacao();aplicarEscala();render();verificarAtualizacao(true);
    e o connectRelay pede o snapshot oficial aos pares */
 if(!ui.pendingInvite&&sessaoEmPartida()&&savedGame())continuarSalva();
 })(typeof window!=='undefined'?window:globalThis);
+
+/* v105: música de fundo + controle discreto (opção A) */
+(function(){
+ var ICONE_ON='<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#2b5340" stroke="#2b5340" stroke-linejoin="round"><path d="M13 29V8L30 4V24" fill="none" stroke-width="3.2"/><ellipse cx="8" cy="30" rx="5" ry="3.6"/><ellipse cx="25" cy="25" rx="5" ry="3.6"/></g></svg>';
+ var ICONE_OFF='<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="#6f7a69" stroke="#6f7a69" stroke-linejoin="round"><path d="M13 29V8L30 4V24" fill="none" stroke-width="3.2"/><ellipse cx="8" cy="30" rx="5" ry="3.6"/><ellipse cx="25" cy="25" rx="5" ry="3.6"/></g><path d="M5 4L36 37" stroke="#e0e9c1" stroke-width="6" stroke-linecap="round"/><path d="M5 4L36 37" stroke="#755e50" stroke-width="2.7" stroke-linecap="round"/></svg>';
+ if(typeof document==='undefined')return;
+ var ligada=true;
+ try{ligada=localStorage.getItem('nanatoridori-musica')!=='0';}catch(e){}
+ var audio=null,btn=null;
+ function garantirAudio(){
+  if(audio)return audio;
+  audio=new Audio(window.NANATORIDORI_MUSICA);
+  audio.loop=true;audio.volume=.22;audio.preload='auto';
+  return audio;}
+ function pintar(){
+  if(!btn)return;
+  btn.innerHTML=(ligada?ICONE_ON:ICONE_OFF)+
+   '<span class="musica-ondas" aria-hidden="true"><i></i><i></i><i></i></span>';
+  btn.setAttribute('aria-pressed',ligada?'true':'false');
+  btn.setAttribute('aria-label',ligada?'Desligar música':'Ligar música');
+  btn.classList.toggle('desligada',!ligada);}
+ function ondas(saindo){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  var caixa=btn.querySelector('.musica-ondas');if(!caixa)return;
+  caixa.classList.remove('saindo','voltando');void caixa.offsetWidth;
+  caixa.classList.add(saindo?'saindo':'voltando');
+  setTimeout(function(){caixa.classList.remove('saindo','voltando');},760);}
+ function tocar(){garantirAudio().play().catch(function(){});}
+ function alternar(){
+  ligada=!ligada;
+  localStorage.setItem('nanatoridori-musica',ligada?'1':'0');
+  pintar();ondas(ligada);
+  if(ligada)tocar();else if(audio)audio.pause();}
+ function posicionar(){
+  if(!btn)return;
+  btn.classList.toggle('em-partida',!!document.querySelector('.tela.mesa'));}
+ function montar(){
+  if(btn||!document.body)return;
+  btn=document.createElement('button');
+  btn.type='button';btn.className='musica-botao';
+  btn.addEventListener('click',alternar);
+  document.body.appendChild(btn);pintar();posicionar();
+  new MutationObserver(posicionar).observe(document.getElementById('app'),
+   {childList:true});
+  if(ligada){
+   var gesto=function(){if(ligada&&audio&&audio.paused)tocar();
+    else if(ligada&&!audio)tocar();};
+   document.addEventListener('pointerdown',gesto,{once:true});
+   tocar();}
+  document.addEventListener('visibilitychange',function(){
+   if(!audio)return;
+   if(document.hidden)audio.pause();
+   else if(ligada)tocar();});}
+ if(document.readyState==='loading')
+  document.addEventListener('DOMContentLoaded',montar);
+ else montar();
+})();

@@ -768,3 +768,9 @@ o seletor "Seu personagem"; a troca sincroniza com os demais
 Fonte substituída pela Graveto do Bosque Legível v0.4
 (7 e t/T mais legíveis), embutida no CSS versionado.
 Assets ?v=104.
+
+## v105
+Música de fundo "Brincadeira no Bosque — sem flauta" em
+loop (musica-data.js), controle discreto opção A na home e
+junto aos controles na partida, ondas ao ligar/desligar,
+preferência salva. Assets ?v=105.
