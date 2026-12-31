@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=105,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=106,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -5944,9 +5944,21 @@ if(!ui.pendingInvite&&sessaoEmPartida()&&savedGame())continuarSalva();
   localStorage.setItem('nanatoridori-musica',ligada?'1':'0');
   pintar();ondas(ligada);
   if(ligada)tocar();else if(audio)audio.pause();}
+ var emVideo=false,tocavaAntesVideo=false;
  function posicionar(){
   if(!btn)return;
-  btn.classList.toggle('em-partida',!!document.querySelector('.tela.mesa'));}
+  var video=document.querySelector('video.video-jogador-video');
+  var agoraVideo=!!video;
+  if(agoraVideo&&!emVideo){
+   tocavaAntesVideo=ligada&&!!audio&&!audio.paused;
+   if(audio)audio.pause();}
+  if(!agoraVideo&&emVideo&&tocavaAntesVideo&&ligada)tocar();
+  emVideo=agoraVideo;
+  btn.classList.toggle('em-video',agoraVideo);
+  btn.classList.toggle('em-partida',!!document.querySelector('.tela.mesa'));
+  btn.classList.toggle('em-lobby',!!document.querySelector('.lobby-tela'));
+  var modal=document.getElementById('modal');
+  btn.classList.toggle('em-modal',!!(modal&&modal.classList.contains('aberto')));}
  function montar(){
   if(btn||!document.body)return;
   btn=document.createElement('button');
@@ -5955,6 +5967,16 @@ if(!ui.pendingInvite&&sessaoEmPartida()&&savedGame())continuarSalva();
   document.body.appendChild(btn);pintar();posicionar();
   new MutationObserver(posicionar).observe(document.getElementById('app'),
    {childList:true});
+  var modalEl=document.getElementById('modal');
+  if(modalEl)new MutationObserver(posicionar).observe(modalEl,
+   {childList:true,attributes:true,attributeFilter:['class']});
+  var retrato=innerHeight>=innerWidth;
+  addEventListener('resize',function(){
+   var agora=innerHeight>=innerWidth;
+   if(agora!==retrato){retrato=agora;
+    var v=document.querySelector('video.video-jogador-video');
+    if(v&&!v.paused)v.pause();}
+   posicionar();});
   if(ligada){
    var gesto=function(){if(ligada&&audio&&audio.paused)tocar();
     else if(ligada&&!audio)tocar();};

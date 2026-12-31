@@ -1876,3 +1876,8 @@ button.lobby-avatar.tocavel:active{transform:scale(.96)}
  100%{transform:scale(3);opacity:0}}
 @keyframes musica-onda-volta{0%{transform:scale(3);opacity:0}
  30%{opacity:.7}100%{transform:scale(.5);opacity:0}}
+
+/* v106: nota visível em cada tela; some no vídeo */
+.musica-botao.em-lobby{right:118px}
+.musica-botao.em-modal{right:20px;top:calc(env(safe-area-inset-top,0px) + 18px)}
+.musica-botao.em-video{display:none}

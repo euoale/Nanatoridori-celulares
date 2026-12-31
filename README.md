@@ -774,3 +774,9 @@ Música de fundo "Brincadeira no Bosque — sem flauta" em
 loop (musica-data.js), controle discreto opção A na home e
 junto aos controles na partida, ondas ao ligar/desligar,
 preferência salva. Assets ?v=105.
+
+## v106
+No vídeo: música para na hora, botão some e retoma ao sair
+só se estava tocando; girar o aparelho pausa o vídeo.
+Nota reposicionada no lobby (antes do Convite) e em modais
+(dentro do canto). Assets ?v=106.
