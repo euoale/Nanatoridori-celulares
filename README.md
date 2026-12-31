@@ -763,3 +763,8 @@ Assets ?v=102.
 Na sala de espera (lobby), tocar no próprio personagem abre
 o seletor "Seu personagem"; a troca sincroniza com os demais
 (mecanismo trocar-cor existente). Assets ?v=103.
+
+## v104
+Fonte substituída pela Graveto do Bosque Legível v0.4
+(7 e t/T mais legíveis), embutida no CSS versionado.
+Assets ?v=104.
