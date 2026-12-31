@@ -2,7 +2,7 @@
    código 3 letras/QR. Regra básica 2-6 (sem duelo/cartas da
    frente, decisão do Alexandre). Mão fixa. */
 (function(global){'use strict';
-var VERSAO_ATUAL=106,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
+var VERSAO_ATUAL=107,PROTO=2,MAX_JOGADORES=6,OK={ok:true};
 function err(m){return{ok:false,error:m};}
   /* v86: personagem = ave + cor, uma escolha só (7 aves do
      logotipo). PROTO segue 2: cor antiga de cliente velho ou
@@ -5944,17 +5944,24 @@ if(!ui.pendingInvite&&sessaoEmPartida()&&savedGame())continuarSalva();
   localStorage.setItem('nanatoridori-musica',ligada?'1':'0');
   pintar();ondas(ligada);
   if(ligada)tocar();else if(audio)audio.pause();}
- var emVideo=false,tocavaAntesVideo=false;
+ /* v107: sem música (e sem botão) na tela de jogo, nas cenas de
+    ganhou/perdeu e no vídeo; nos demais ambientes ela toca.
+    Ao sair, retoma só se estava tocando antes. */
+ var bloqueado=false,tocavaAntes=false;
+ function ambienteBloqueado(){
+  return !!document.querySelector('video.video-jogador-video')||
+   !!document.querySelector('.tela.mesa')||
+   !!document.querySelector('#perda-pinguim.rodando,'+
+    '#salva-pinguim.rodando,#perde-dois.rodando');}
  function posicionar(){
   if(!btn)return;
-  var video=document.querySelector('video.video-jogador-video');
-  var agoraVideo=!!video;
-  if(agoraVideo&&!emVideo){
-   tocavaAntesVideo=ligada&&!!audio&&!audio.paused;
+  var agora=ambienteBloqueado();
+  if(agora&&!bloqueado){
+   tocavaAntes=ligada&&!!audio&&!audio.paused;
    if(audio)audio.pause();}
-  if(!agoraVideo&&emVideo&&tocavaAntesVideo&&ligada)tocar();
-  emVideo=agoraVideo;
-  btn.classList.toggle('em-video',agoraVideo);
+  if(!agora&&bloqueado&&tocavaAntes&&ligada)tocar();
+  bloqueado=agora;
+  btn.classList.toggle('em-video',agora);
   btn.classList.toggle('em-partida',!!document.querySelector('.tela.mesa'));
   btn.classList.toggle('em-lobby',!!document.querySelector('.lobby-tela'));
   var modal=document.getElementById('modal');
@@ -5970,6 +5977,14 @@ if(!ui.pendingInvite&&sessaoEmPartida()&&savedGame())continuarSalva();
   var modalEl=document.getElementById('modal');
   if(modalEl)new MutationObserver(posicionar).observe(modalEl,
    {childList:true,attributes:true,attributeFilter:['class']});
+  new MutationObserver(function(muts){
+   for(var i=0;i<muts.length;i++){
+    var id=muts[i].target&&muts[i].target.id;
+    if(muts[i].type==='childList'||id==='perda-pinguim'||
+     id==='salva-pinguim'||id==='perde-dois'){
+     posicionar();return;}}}).observe(document.body,
+   {childList:true,attributes:true,attributeFilter:['class'],
+    subtree:true});
   var retrato=innerHeight>=innerWidth;
   addEventListener('resize',function(){
    var agora=innerHeight>=innerWidth;
@@ -5978,14 +5993,15 @@ if(!ui.pendingInvite&&sessaoEmPartida()&&savedGame())continuarSalva();
     if(v&&!v.paused)v.pause();}
    posicionar();});
   if(ligada){
-   var gesto=function(){if(ligada&&audio&&audio.paused)tocar();
+   var gesto=function(){if(bloqueado)return;
+    if(ligada&&audio&&audio.paused)tocar();
     else if(ligada&&!audio)tocar();};
    document.addEventListener('pointerdown',gesto,{once:true});
    tocar();}
   document.addEventListener('visibilitychange',function(){
    if(!audio)return;
    if(document.hidden)audio.pause();
-   else if(ligada)tocar();});}
+   else if(ligada&&!bloqueado)tocar();});}
  if(document.readyState==='loading')
   document.addEventListener('DOMContentLoaded',montar);
  else montar();

@@ -780,3 +780,12 @@ No vídeo: música para na hora, botão some e retoma ao sair
 só se estava tocando; girar o aparelho pausa o vídeo.
 Nota reposicionada no lobby (antes do Convite) e em modais
 (dentro do canto). Assets ?v=106.
+
+## v107
+Música de fundo só fora da partida: toca na tela inicial,
+criar/entrar, sala de teste (configuração), lobby e modais;
+na tela de jogo e nas animações de ganhou/perdeu (cenas de
+pinguim e placar final) ela para na hora e o botão da nota
+não existe, como já era no vídeo. Ao voltar para um ambiente
+permitido, retoma só se estava tocando; se estava desligada,
+continua desligada. Assets ?v=107.
